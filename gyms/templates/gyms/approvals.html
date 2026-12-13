@@ -16,10 +16,7 @@
         <div><dt>Asked</dt><dd>{{ role.created_at|date:"j M, g:i A" }}</dd></div>
       </dl>
       <div class="actions">
-        <form method="post" action="{% url 'gyms:approve' role.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="button">Approve</button>
-        </form>
+        <a class="button" href="{% url 'gyms:approve' role.pk %}">Approve…</a>
         <form method="post" action="{% url 'gyms:reject' role.pk %}">
           {% csrf_token %}
           <button type="submit" class="button button--secondary">Reject</button>

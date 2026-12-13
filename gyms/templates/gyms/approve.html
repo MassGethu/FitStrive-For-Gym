@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Approve {{ role.user.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'gyms:approvals' %}">← Approvals</a></p>
+  <h1>Approve {{ role.user.name }}</h1>
+  <p class="lead">Pick their plan and dates. You can record the payment on the next page.</p>
+
+  {% if has_plans %}
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.plan %}
+      {% include "core/includes/field.html" with field=form.start_date %}
+      {% include "core/includes/field.html" with field=form.end_date %}
+      <button type="submit" class="button">Approve</button>
+    </form>
+  {% else %}
+    <p class="empty">You have no plans yet. <a href="{% url 'memberships:plans' %}">Add a plan</a> first, then come back to approve.</p>
+  {% endif %}
+{% endblock %}
