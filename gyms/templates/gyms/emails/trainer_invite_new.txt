@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ user.get_short_name }},
+
+{{ gym.name }} has added you as a trainer on FitStrive, where you'll build programs for your clients and see their workouts.
+
+Set your password to get started:
+{{ link }}
+
+The link works once and expires in 24 hours. If it has expired, ask the gym to send it again.
+
+FitStrive
+{% endautoescape %}

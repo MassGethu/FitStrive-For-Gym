@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Before you join{% endblock %}
+{% block content %}
+  <p class="step">Step 2 of 2</p>
+  <h1>Before you join {{ gym.name }}</h1>
+  <p class="lead">Please read how your information is shared.</p>
+
+  {% include consent_template %}
+
+  {% if error %}<div class="notice" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+  <form method="post" class="form form--sticky">
+    {% csrf_token %}
+    <button type="submit" class="button">I agree</button>
+  </form>
+{% endblock %}

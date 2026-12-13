@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Trainers{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
+  <h1>Trainers</h1>
+
+  {% if trainer_roles %}
+    <ul class="list">
+      {% for role in trainer_roles %}
+        <li class="list__row">
+          <span><strong>{{ role.user.name }}</strong><br><span class="muted">{{ role.user.email }}</span></span>
+          {% if not role.user.has_usable_password %}<span class="badge badge--quiet">Invite sent</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No trainers yet. Add your first one below.</p>
+  {% endif %}
+
+  <section class="section">
+    <h2>Add a trainer</h2>
+    <p class="muted">They get an email with a link to set their password. To resend an invite, add the same email again.</p>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.name %}
+      {% include "core/includes/field.html" with field=form.email %}
+      <button type="submit" class="button">Send invite</button>
+    </form>
+  </section>
+{% endblock %}

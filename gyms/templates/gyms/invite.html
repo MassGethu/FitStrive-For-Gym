@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Invite link{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
+  <h1>Invite link</h1>
+
+  {% if gym.invite_enabled %}
+    <p class="lead">Share this link in your WhatsApp group or as a QR code at the front desk. Anyone can open it, so you approve each person before they join.</p>
+    <label for="invite-link" class="label">Your link</label>
+    <input id="invite-link" type="text" value="{{ link }}" readonly>
+    <div class="stack">
+      <a class="button" href="https://wa.me/?text={{ link|urlencode:'' }}" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <form method="post" action="{% url 'gyms:invite_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="enabled" value="0">
+        <button type="submit" class="button button--secondary">Switch link off</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="notice"><p><strong>The link is off.</strong> Anyone who opens it sees "link not active".</p></div>
+    <form method="post" action="{% url 'gyms:invite_toggle' %}" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="enabled" value="1">
+      <button type="submit" class="button">Switch link on</button>
+    </form>
+  {% endif %}
+
+  <section class="section">
+    <h2>Make a new link</h2>
+    <p class="muted">Use this if the link has spread too far. The old link stops working at once; people already waiting for approval stay on your list.</p>
+    <form method="post" action="{% url 'gyms:invite_regenerate' %}">
+      {% csrf_token %}
+      <button type="submit" class="button button--secondary">Make a new link</button>
+    </form>
+  </section>
+{% endblock %}

@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Sign up{% endblock %}
+{% block title %}Join {{ gym.name }}{% endblock %}
 {% block content %}
-  <h1>Create your account</h1>
-  <p class="lead">Your account is yours: your workouts stay with you even if you change gyms.</p>
+  {# Rendered by gyms.views.join: signup only happens through a gym's invite link. #}
+  <p class="step">Step 1 of 2</p>
+  <h1>Join {{ gym.name }}</h1>
+  <p class="lead">Create your FitStrive account. It's yours: your workouts stay with you even if you change gyms.</p>
 
   {% if form.email_taken %}
     {# PRD section 3: a second signup with the same email offers log-in, not a new account. #}
     <div class="notice" role="alert">
       <p><strong>You already have an account with this email.</strong></p>
-      <p><a href="{% url 'accounts:login' %}">Log in instead</a> or <a href="{% url 'accounts:password_reset' %}">reset your password</a>.</p>
+      <p><a href="{{ login_url }}">Log in instead</a> or <a href="{% url 'accounts:password_reset' %}">reset your password</a>.</p>
     </div>
   {% endif %}
 
@@ -18,10 +20,10 @@
     {% for field in form %}
       {% include "core/includes/field.html" with field=field %}
     {% endfor %}
-    <button type="submit" class="button">Create account</button>
+    <button type="submit" class="button">Continue</button>
   </form>
 
   <div class="alt">
-    <p>Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+    <p>Already have an account? <a href="{{ login_url }}">Log in</a></p>
   </div>
 {% endblock %}

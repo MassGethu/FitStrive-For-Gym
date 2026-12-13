@@ -3,10 +3,39 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from core.permissions import active_roles, owned_gym
+from gyms.models import GymRole
+from gyms.services import pending_members
+
 
 @login_required
 def home(request):
-    # Placeholder landing page after login. Later it will send each person to
-    # their screen: owner home, trainer view, member logging, or "waiting for
-    # approval" (PRD section 3).
-    return render(request, "core/home.html")
+    """
+    One home page that shows a section for each active role, since one person
+    can be owner, trainer and member at once (PRD section 3). The role
+    screens themselves come in later features.
+    """
+    user = request.user
+    roles = list(active_roles(user))
+
+    if not roles:
+        pending = GymRole.objects.filter(
+            user=user, role=GymRole.Role.MEMBER, status=GymRole.Status.PENDING
+        ).select_related("gym")
+        if pending:
+            # PRD section 3: "A pending member can log in but sees only a
+            # 'waiting for approval' screen."
+            return render(request, "core/waiting.html", {"pending": pending})
+        return render(request, "core/no_gym.html")
+
+    gym = owned_gym(user)
+    return render(
+        request,
+        "core/home.html",
+        {
+            "owner_gym": gym,
+            "pending_count": pending_members(gym).count() if gym else 0,
+            "trainer_gyms": [r.gym for r in roles if r.role == GymRole.Role.TRAINER],
+            "member_gyms": [r.gym for r in roles if r.role == GymRole.Role.MEMBER],
+        },
+    )

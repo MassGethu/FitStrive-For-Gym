@@ -2,6 +2,35 @@
 {% block title %}Home{% endblock %}
 {% block content %}
   <h1>Hi, {{ user.get_short_name }}</h1>
-  <p class="lead">You're logged in as {{ user.email }}.</p>
-  <p class="muted">Your gym screens will appear here once the gym features are built.</p>
+
+  {% if owner_gym %}
+    <section class="section">
+      <h2>{{ owner_gym.name }}</h2>
+      <nav class="menu">
+        <a class="menu__item" href="{% url 'gyms:approvals' %}">
+          <span>Approvals</span>
+          {% if pending_count %}<span class="badge">{{ pending_count }} waiting</span>{% else %}<span class="muted">None waiting</span>{% endif %}
+        </a>
+        <a class="menu__item" href="{% url 'gyms:invite' %}">
+          <span>Invite link</span>
+          <span class="muted">{{ owner_gym.invite_enabled|yesno:"On,Off" }}</span>
+        </a>
+        <a class="menu__item" href="{% url 'gyms:trainers' %}"><span>Trainers</span></a>
+      </nav>
+    </section>
+  {% endif %}
+
+  {% for gym in trainer_gyms %}
+    <section class="section">
+      <h2>Training at {{ gym.name }}</h2>
+      <p class="muted">Your clients and program templates will appear here.</p>
+    </section>
+  {% endfor %}
+
+  {% for gym in member_gyms %}
+    <section class="section">
+      <h2>Member at {{ gym.name }}</h2>
+      <p class="muted">Your program and workouts will appear here.</p>
+    </section>
+  {% endfor %}
 {% endblock %}

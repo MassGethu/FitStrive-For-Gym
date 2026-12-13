@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Waiting for approval{% endblock %}
+{% block content %}
+  <h1>Waiting for approval</h1>
+  {% for role in pending %}
+    <p class="lead">You've asked to join <strong>{{ role.gym.name }}</strong>. The gym will look at your request and approve it.</p>
+  {% endfor %}
+  <p class="muted">Once you're approved, your program and workouts will show here. You don't need to do anything else.</p>
+{% endblock %}
