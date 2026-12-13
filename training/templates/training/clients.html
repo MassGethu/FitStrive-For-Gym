@@ -3,15 +3,16 @@
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
   <h1>Your clients</h1>
-  <p class="lead">Members the owner has assigned to you at {{ gym.name }}.</p>
+  <p class="lead">Longest since their last workout first.</p>
 
-  {% if people %}
+  {% if rows %}
     <ul class="list">
-      {% for person in people %}
+      {% for row in rows %}
         <li>
-          <a class="list__row list__link" href="{% url 'training:client' person.pk %}">
-            <strong>{{ person.name }}</strong>
-            {% if person.active_program %}<span class="muted">{{ person.active_program.name }}</span>{% else %}<span class="badge badge--quiet">No program</span>{% endif %}
+          <a class="list__row list__link" href="{% url 'training:client' row.user.pk %}">
+            <span><strong>{{ row.user.name }}</strong><br>
+              <span class="muted">{% if row.last_workout %}{% if row.days_since == 0 %}Trained today{% elif row.days_since == 1 %}Last workout yesterday{% else %}Last workout {{ row.last_workout|date:"j M" }} · {{ row.days_since }} days ago{% endif %}{% else %}No workouts yet{% endif %}</span></span>
+            <span class="muted">{{ row.this_week }} this week</span>
           </a>
         </li>
       {% endfor %}

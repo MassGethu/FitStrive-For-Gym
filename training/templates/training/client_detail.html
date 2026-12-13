@@ -4,6 +4,54 @@
   <p class="crumb"><a href="{% url 'training:clients' %}">← Clients</a></p>
   <h1>{{ person.name }}</h1>
 
+  {# T8: log a workout for them, on the same logging screen they use. #}
+  <section class="section">
+    {% if days %}
+      <h2 class="subhead">Log a workout for {{ person.get_short_name }}</h2>
+      <div class="chips">
+        {% for day in days %}<a class="chip" href="{% url 'workouts:client_workout' person.pk %}?day={{ day.pk }}">{{ day.name }}</a>{% endfor %}
+        <a class="chip" href="{% url 'workouts:client_workout' person.pk %}">Empty workout</a>
+      </div>
+    {% else %}
+      <a class="button button--secondary" href="{% url 'workouts:client_workout' person.pk %}">Log a workout for {{ person.get_short_name }}</a>
+    {% endif %}
+  </section>
+
+  {# T6: recent sessions with all sets, and the best set per exercise. #}
+  <section class="section">
+    <div class="section__head">
+      <h2>Recent workouts</h2>
+      {% if session_total %}<a href="{% url 'workouts:client_progress' person.pk %}">Progress</a>{% endif %}
+    </div>
+    {% for session, blocks in recent %}
+      <details class="card session-card"{% if forloop.first %} open{% endif %}>
+        <summary class="section__head">
+          <span><strong>{{ session.title }}</strong><br><span class="muted small">{{ session.started_at|date:"D j M" }}{% if session.comments.all %} · commented{% endif %}</span></span>
+          <a href="{% url 'workouts:client_session' person.pk session.pk %}">{% if session.comments.all %}Open{% else %}Comment{% endif %}</a>
+        </summary>
+        {% for b in blocks %}
+          <p class="session-card__line"><strong>{{ b.name }}</strong>
+            <span class="muted">{% for s in b.sets %}{% include "workouts/_set.html" %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></p>
+        {% empty %}
+          <p class="muted">No sets marked done.</p>
+        {% endfor %}
+      </details>
+    {% empty %}
+      <p class="empty">No workouts yet.</p>
+    {% endfor %}
+  </section>
+
+  {% if bests %}
+    <section class="section">
+      <h2>Best sets</h2>
+      <ul class="list">
+        {% for ex in bests %}
+          <li class="list__row"><span>{{ ex.name }}</span><span>{% include "workouts/_set.html" with s=ex.best %}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   <section class="section">
     {% if program %}
       <div class="section__head">

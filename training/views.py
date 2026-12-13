@@ -17,7 +17,8 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from core.permissions import clients_of, programs_trainer_can_edit, trainer_required
+from core.permissions import clients_of, programs_trainer_can_edit, sessions_visible_to, trainer_required
+from workouts import services as workout_services
 
 from . import services
 from .forms import AssignForm, DayForm, ExerciseForm, TargetForm, TemplateForm
@@ -31,15 +32,9 @@ TEMPLATE, PROGRAM = "template", "program"
 
 @trainer_required
 def clients(request, gym):
-    people = list(clients_of(request.user, gym).order_by("name"))
-    programs = {
-        p.user_id: p
-        for p in Program.objects.filter(user__in=people, status=Program.Status.ACTIVE)
-    }
-    for person in people:
-        person.active_program = programs.get(person.pk)
-    # T5 sorts by days since the last workout; that column comes with logging.
-    return render(request, "training/clients.html", {"gym": gym, "people": people})
+    # T5: longest since their last workout first, so whoever needs a nudge is on top.
+    rows = workout_services.client_rows(request.user, gym)
+    return render(request, "training/clients.html", {"gym": gym, "rows": rows})
 
 
 def _client(request, gym, user_id):
@@ -51,6 +46,13 @@ def client_detail(request, gym, user_id):
     person = _client(request, gym, user_id)
     program = services.active_program(person)
     templates = Template.objects.filter(trainer=request.user)
+    # T6: recent sessions with all their sets, and the best set per exercise.
+    # Read through sessions_visible_to, which ends with the assignment.
+    sessions = sessions_visible_to(request.user, person)
+    recent = [
+        (session, workout_services.summary(session))
+        for session in sessions.prefetch_related("comments")[:5]
+    ]
     return render(
         request,
         "training/client_detail.html",
@@ -64,6 +66,9 @@ def client_detail(request, gym, user_id):
             "past_programs": person.programs.filter(status=Program.Status.ARCHIVED)[:5],
             "assign_form": AssignForm(templates=templates),
             "has_templates": templates.exists(),
+            "recent": recent,
+            "bests": workout_services.progress(sessions),
+            "session_total": sessions.count(),
         },
     )
 
