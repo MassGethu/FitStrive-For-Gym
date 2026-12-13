@@ -1,6 +1,9 @@
 """
 Tests for signup, login, logout and password reset (PRD section 3).
 
+Signup only happens through a gym's invite link, so the signup tests open one.
+The join steps after signup (consent, pending list) are tested in gyms/tests.py.
+
 Run with: python manage.py test accounts
 """
 
@@ -11,6 +14,8 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
+
+from gyms.models import Gym, GymRole
 
 User = get_user_model()
 
@@ -52,7 +57,10 @@ class UserManagerTests(TestCase):
 
 
 class SignupTests(TestCase):
-    url = reverse("accounts:signup")
+    def setUp(self):
+        self.gym = Gym.objects.create(name="Iron Temple")
+        self.url = reverse("gyms:join", kwargs={"code": self.gym.invite_code})
+        self.consent_url = reverse("gyms:join_consent", kwargs={"code": self.gym.invite_code})
 
     def test_page_shows_all_prd_fields(self):
         response = self.client.get(self.url)
@@ -63,7 +71,8 @@ class SignupTests(TestCase):
     def test_valid_signup_creates_account_and_logs_in(self):
         response = self.client.post(self.url, signup_data())
 
-        self.assertRedirects(response, reverse("core:home"))
+        # Next step is the consent screen (gyms/tests.py covers it).
+        self.assertRedirects(response, self.consent_url)
         user = User.objects.get()
         self.assertEqual(user.email, "priya@example.com")
         self.assertEqual(user.name, "Priya Sharma")
@@ -85,7 +94,8 @@ class SignupTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(User.objects.count(), 1)
         self.assertContains(response, "already have an account")
-        self.assertContains(response, reverse("accounts:login"))
+        # "Log in instead" comes back to this invite link after login.
+        self.assertContains(response, f'{reverse("accounts:login")}?next={self.url}')
         self.assertContains(response, reverse("accounts:password_reset"))
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -115,10 +125,14 @@ class SignupTests(TestCase):
         response = self.client.post(self.url, signup_data(date_of_birth="2099-01-01"))
         self.assertIn("date_of_birth", response.context["form"].errors)
 
-    def test_logged_in_person_is_sent_home(self):
+    def test_logged_in_person_skips_signup(self):
         user = User.objects.create_user(email="a@example.com", password=PASSWORD, name="A")
         self.client.force_login(user)
-        self.assertRedirects(self.client.get(self.url), reverse("core:home"))
+        self.assertRedirects(self.client.get(self.url), self.consent_url)
+
+    def test_plain_signup_page_is_gone(self):
+        # Accounts are only made through a gym's invite link.
+        self.assertEqual(self.client.get("/accounts/signup/").status_code, 404)
 
 
 class LoginTests(TestCase):
@@ -170,6 +184,8 @@ class LoginTests(TestCase):
         self.assertRedirects(response, home)
 
     def test_home_shows_the_logged_in_person(self):
+        gym = Gym.objects.create(name="Iron Temple")
+        GymRole.objects.create(user=self.user, gym=gym, role="member", status="active")
         self.client.force_login(self.user)
         self.assertContains(self.client.get(reverse("core:home")), "Hi, Arjun")
 
