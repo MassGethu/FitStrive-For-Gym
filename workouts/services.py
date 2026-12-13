@@ -356,3 +356,215 @@ def summary(session: WorkoutSession) -> list[ExerciseSummary]:
             )
         )
     return result
+
+
+# --- History, progress and best sets (M5, M6, T5, T6) ------------------------------------------
+
+
+def _week_start(day: datetime.date) -> datetime.date:
+    """Weeks start on Monday, in the gym's time zone (settings.TIME_ZONE)."""
+    return day - datetime.timedelta(days=day.weekday())
+
+
+def weekly_counts(sessions, weeks: int = 5) -> list[dict]:
+    """
+    M6: sessions this week and in each of the 4 weeks before it, newest
+    first. A week with no sessions is just 0: nothing here marks it as missed
+    (PRD: "a rest day is never shown as a miss"), and there are no streaks.
+    """
+    this_week = _week_start(timezone.localdate())
+    starts = [this_week - datetime.timedelta(weeks=i) for i in range(weeks)]
+    tally = dict.fromkeys(starts, 0)
+    since = timezone.make_aware(datetime.datetime.combine(starts[-1], datetime.time.min))
+    for started in sessions.filter(started_at__gte=since).values_list("started_at", flat=True):
+        week = _week_start(timezone.localtime(started).date())
+        if week in tally:
+            tally[week] += 1
+    top = max(tally.values()) or 1
+    return [
+        {"start": s, "count": tally[s], "is_current": s == this_week, "height": round(100 * tally[s] / top)}
+        for s in starts
+    ]
+
+
+@dataclass
+class ExerciseProgress:
+    exercise_id: int
+    name: str
+    best: SetLog  # best set ever
+    first_best: SetLog  # best set in the first session with this exercise
+    session_count: int
+    last_done: datetime.date
+    chart: dict | None  # SVG points for the chart, or None with fewer than 2 sessions
+
+    @property
+    def vs_first(self) -> str:
+        """M6: "vs your first session", in plain words."""
+        if self.session_count < 2:
+            return "Your first session with this one."
+        best, first = self.best, self.first_best
+        if best.weight_kg is not None and first.weight_kg is not None and best.weight_kg != first.weight_kg:
+            gain = best.weight_kg - first.weight_kg
+            return f"+{_plain(gain)} kg vs your first session ({_plain(first.weight_kg)} kg)"
+        if best.reps != first.reps:
+            return f"+{best.reps - first.reps} reps vs your first session ({first.reps})"
+        return "Same as your first session."
+
+
+def _plain(number: Decimal) -> str:
+    return f"{Decimal(number).normalize():f}"
+
+
+CHART_W, CHART_H, CHART_PAD = 300, 80, 6
+CHART_MAX_POINTS = 20
+
+
+def _chart(values: list[float]) -> dict | None:
+    """
+    Turn a list of numbers into SVG coordinates for a small line chart,
+    drawn by the template with no JavaScript or chart library. The y axis
+    spans the lowest to highest value, so small gains are visible.
+    """
+    if len(values) < 2:
+        return None
+    values = values[-CHART_MAX_POINTS:]
+    low, high = min(values), max(values)
+    span = (high - low) or 1
+    step = (CHART_W - 2 * CHART_PAD) / (len(values) - 1)
+    points = []
+    for i, v in enumerate(values):
+        x = CHART_PAD + i * step
+        # All equal: draw a flat line through the middle.
+        y = CHART_H / 2 if high == low else CHART_H - CHART_PAD - (v - low) / span * (CHART_H - 2 * CHART_PAD)
+        points.append((round(x, 1), round(y, 1)))
+    return {
+        "width": CHART_W,
+        "height": CHART_H,
+        "polyline": " ".join(f"{x},{y}" for x, y in points),
+        "points": points,
+        "low": low,
+        "high": high,
+        "count": len(values),
+    }
+
+
+def progress(sessions) -> list[ExerciseProgress]:
+    """
+    M6 and T6: for every exercise in these sessions, the best set ever, the
+    best set of the first session, and a chart of the best set per session.
+
+    "Best" is the heaviest set, then the most reps (as for personal bests).
+    The chart follows the weight, or the reps for an exercise only ever done
+    with bodyweight. Most recently done exercises come first.
+    """
+    sets = (
+        SetLog.objects.filter(session__in=sessions)
+        .select_related("exercise", "session")
+        .order_by("session__started_at", "session_id", "position", "set_no")
+    )
+    per_session: dict[int, dict[int, SetLog]] = {}  # exercise -> session -> best set, in time order
+    for s in sets:
+        bests = per_session.setdefault(s.exercise_id, {})
+        current = bests.get(s.session_id)
+        if current is None or _set_rank(s.weight_kg, s.reps) > _set_rank(current.weight_kg, current.reps):
+            bests[s.session_id] = s
+
+    result = []
+    for exercise_id, bests in per_session.items():
+        ordered = list(bests.values())  # dicts keep insertion order: oldest session first
+        weighted = any(s.weight_kg is not None for s in ordered)
+        values = [float(s.weight_kg or 0) if weighted else s.reps for s in ordered]
+        result.append(
+            ExerciseProgress(
+                exercise_id=exercise_id,
+                name=ordered[0].exercise.name,
+                best=max(ordered, key=lambda s: _set_rank(s.weight_kg, s.reps)),
+                first_best=ordered[0],
+                session_count=len(ordered),
+                last_done=timezone.localtime(ordered[-1].session.started_at).date(),
+                chart=_chart(values),
+            )
+        )
+    result.sort(key=lambda p: p.last_done, reverse=True)
+    return result
+
+
+def renumber_sets(session: WorkoutSession):
+    """After sets are deleted while editing, keep set numbers 1, 2, 3… per exercise."""
+    counters: dict[int, int] = {}
+    for s in session.sets.order_by("position", "set_no", "pk"):
+        counters[s.position] = counters.get(s.position, 0) + 1
+        if s.set_no != counters[s.position]:
+            s.set_no = counters[s.position]
+            s.save(update_fields=["set_no"])
+
+
+# --- Trainer: client list and comments (T5, T7) ------------------------------------------------
+
+
+@dataclass
+class ClientRow:
+    user: object
+    last_workout: datetime.date | None
+    this_week: int
+    program_name: str = ""
+
+    @property
+    def days_since(self) -> int | None:
+        if self.last_workout is None:
+            return None
+        return (timezone.localdate() - self.last_workout).days
+
+
+def client_rows(trainer, gym) -> list[ClientRow]:
+    """
+    T5: the trainer's clients, longest since their last workout first (never
+    logged at the very top), each with last workout date and sessions this
+    week. Clients come from clients_of, so only live assignments show.
+    """
+    from django.db.models import Count, Max, Q
+
+    from core.permissions import clients_of
+
+    this_monday = _week_start(timezone.localdate())
+    week_start = timezone.make_aware(datetime.datetime.combine(this_monday, datetime.time.min))
+    people = clients_of(trainer, gym).annotate(
+        last=Max("workout_sessions__started_at"),
+        this_week=Count("workout_sessions", filter=Q(workout_sessions__started_at__gte=week_start)),
+    )
+    programs = dict(
+        Program.objects.filter(user__in=people, status=Program.Status.ACTIVE).values_list("user", "name")
+    )
+    rows = [
+        ClientRow(
+            user=p,
+            last_workout=timezone.localtime(p.last).date() if p.last else None,
+            this_week=p.this_week,
+            program_name=programs.get(p.pk, ""),
+        )
+        for p in people
+    ]
+    # Never logged first, then the oldest last workout; ties by name.
+    rows.sort(key=lambda r: (r.last_workout is not None, r.last_workout or datetime.date.min, r.user.name))
+    return rows
+
+
+def save_comment(session: WorkoutSession, trainer, text: str):
+    """
+    T7: add, change or (with empty text) remove this trainer's comment.
+    Only the member's trainer, while assigned, may comment.
+    """
+    from core.permissions import is_assigned_trainer
+
+    from .models import SessionComment
+
+    if not is_assigned_trainer(trainer, session.user):
+        raise PermissionError("Only the member's current trainer can comment.")
+    text = " ".join(text.split())[: SessionComment.MAX_LENGTH]
+    if not text:
+        SessionComment.objects.filter(session=session, author=trainer).delete()
+        return None
+    comment, _ = SessionComment.objects.update_or_create(
+        session=session, author=trainer, defaults={"text": text, "author_name": trainer.name}
+    )
+    return comment
