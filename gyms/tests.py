@@ -19,6 +19,8 @@ from accounts import consent
 from accounts.models import Consent
 from accounts.services import age_on
 
+from memberships.models import Membership, MembershipPlan
+
 from .models import Gym, GymRole
 
 User = get_user_model()
@@ -201,18 +203,56 @@ class ApprovalTests(GymTestCase):
         response = self.client.get(reverse("gyms:approvals"))
         self.assertNotContains(response, "Ravi Elsewhere")
 
-    def test_approve_makes_them_an_active_member(self):
-        response = self.client.post(reverse("gyms:approve", args=[self.request.pk]))
-        self.assertRedirects(response, reverse("gyms:approvals"))
+    def test_approve_makes_them_an_active_member_with_a_membership(self):
+        # O5: approve attaches a plan and dates. The end date fills in from
+        # the plan when left empty (O2).
+        plan = MembershipPlan.objects.create(gym=self.gym, name="Monthly", duration_days=30, price=1500)
+        response = self.client.post(
+            reverse("gyms:approve", args=[self.request.pk]),
+            {"plan": plan.pk, "start_date": "2026-12-20", "end_date": ""},
+        )
+        membership = Membership.objects.get(user=self.priya, gym=self.gym)
+        self.assertRedirects(response, reverse("memberships:membership", args=[membership.pk]))
         self.request.refresh_from_db()
         self.assertEqual(self.request.status, Status.ACTIVE)
         self.assertIsNotNone(self.request.started_at)
+        self.assertEqual(membership.end_date, datetime.date(2027, 1, 18))
+        self.assertEqual(membership.price, 1500)
 
         # Their home now shows the member screen, not the waiting screen.
         self.client.force_login(self.priya)
         home = self.client.get(reverse("core:home"))
         self.assertTemplateUsed(home, "core/home.html")
         self.assertContains(home, "Member at Iron Temple")
+
+    def test_approve_without_a_plan_changes_nothing(self):
+        MembershipPlan.objects.create(gym=self.gym, name="Monthly", duration_days=30, price=1500)
+        response = self.client.post(
+            reverse("gyms:approve", args=[self.request.pk]), {"start_date": "2026-12-20"}
+        )
+        self.assertEqual(response.status_code, 200)  # the form again, with an error
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Status.PENDING)
+        self.assertFalse(Membership.objects.exists())
+
+    def test_approve_page_points_to_plans_when_there_are_none(self):
+        response = self.client.get(reverse("gyms:approve", args=[self.request.pk]))
+        self.assertContains(response, reverse("memberships:plans"))
+
+    def test_approve_refuses_archived_and_other_gyms_plans(self):
+        archived = MembershipPlan.objects.create(
+            gym=self.gym, name="Old", duration_days=30, price=1000, archived=True
+        )
+        theirs = MembershipPlan.objects.create(gym=self.other_gym, name="Theirs", duration_days=30, price=1)
+        for plan in (archived, theirs):
+            with self.subTest(plan.name):
+                response = self.client.post(
+                    reverse("gyms:approve", args=[self.request.pk]),
+                    {"plan": plan.pk, "start_date": "2026-12-20"},
+                )
+                self.assertEqual(response.status_code, 200)
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Status.PENDING)
 
     def test_reject_removes_only_the_link_to_the_gym(self):
         Consent.objects.create(user=self.priya, version=1)
@@ -231,12 +271,6 @@ class ApprovalTests(GymTestCase):
                 self.assertEqual(response.status_code, 404)
         elsewhere.refresh_from_db()
         self.assertEqual(elsewhere.status, Status.PENDING)
-
-    def test_approve_needs_post(self):
-        response = self.client.get(reverse("gyms:approve", args=[self.request.pk]))
-        self.assertEqual(response.status_code, 405)
-        self.request.refresh_from_db()
-        self.assertEqual(self.request.status, Status.PENDING)
 
 
 class OwnerPageAccessTests(GymTestCase):
