@@ -83,3 +83,32 @@ class SetLog(models.Model):
     def __str__(self):
         weight = f" × {self.weight_kg} kg" if self.weight_kg is not None else ""
         return f"{self.exercise} {self.reps}{weight}"
+
+
+class SessionComment(models.Model):
+    """
+    T7: a trainer's short note on a logged session, shown to the member on
+    that session. One per trainer per session (the trainer can edit theirs).
+
+    It belongs with the session, so the member keeps it after the trainer
+    is reassigned or leaves (PRD section 7).
+    """
+
+    MAX_LENGTH = 280
+
+    session = models.ForeignKey(WorkoutSession, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    # Kept so the member still sees who wrote it if the author's account goes.
+    author_name = models.CharField(max_length=150)
+    text = models.CharField(max_length=MAX_LENGTH)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "author"], name="one_comment_per_trainer_per_session"),
+        ]
+
+    def __str__(self):
+        return f"{self.author_name}: {self.text[:40]}"

@@ -132,10 +132,61 @@ def programs_trainer_can_edit(trainer):
 
 
 def own_sessions(user):
-    """A person's own workout sessions. The member sees all of theirs (PRD section 7)."""
+    """
+    A person's own workout sessions. The member sees all of theirs (PRD
+    section 7), even after leaving the gym: the data is theirs, not the gym's.
+    """
     from workouts.models import WorkoutSession  # here, not at the top: workouts imports this module
 
     return WorkoutSession.objects.filter(user=user)
+
+
+def sessions_visible_to(viewer, member):
+    """
+    The member's sessions as `viewer` may see them: all of them for the
+    member, all of them for their trainer *while assigned*, none for anyone
+    else. Trainer pages must read sessions through this, never by gym.
+    """
+    if viewer.pk == member.pk or is_assigned_trainer(viewer, member):
+        return own_sessions(member)
+    return own_sessions(member).none()
+
+
+def owner_activity(gym) -> dict:
+    """
+    O9: what the owner may know about workouts, and nothing more (PRD section
+    7): per member, the date of the last workout and sessions this week.
+    Never sets, weights or exercises.
+
+    Only members with an active member role here count, and only sessions
+    recorded at this gym: a workout someone logs elsewhere later isn't this
+    owner's business.
+    """
+    import datetime
+
+    from django.db.models import Count, Max, Q
+    from django.utils import timezone
+
+    from workouts.models import WorkoutSession
+
+    today = timezone.localdate()
+    monday = today - datetime.timedelta(days=today.weekday())
+    week_start = timezone.make_aware(datetime.datetime.combine(monday, datetime.time.min))
+    rows = (
+        WorkoutSession.objects.filter(
+            gym=gym,
+            user__gym_roles__gym=gym,
+            user__gym_roles__role=GymRole.Role.MEMBER,
+            user__gym_roles__status=GymRole.Status.ACTIVE,
+        )
+        .order_by()
+        .values("user")
+        .annotate(last=Max("started_at"), this_week=Count("pk", filter=Q(started_at__gte=week_start), distinct=True))
+    )
+    return {
+        r["user"]: {"last": timezone.localtime(r["last"]).date(), "this_week": r["this_week"]}
+        for r in rows
+    }
 
 
 def member_required(view):
