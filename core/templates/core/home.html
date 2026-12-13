@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  <h1>Hi, {{ user.get_short_name }}</h1>
+  <p class="lead">You're logged in as {{ user.email }}.</p>
+  <p class="muted">Your gym screens will appear here once the gym features are built.</p>
+{% endblock %}
