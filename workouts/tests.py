@@ -335,7 +335,12 @@ class HistoryTestCase(WorkoutTestCase):
         self.olga = self.person("olga@example.com", "Olga Owner", Role.OWNER)
 
     def log(self, user=None, sets=None, days_ago=0, day=None, exercise=None):
-        started = timezone.now() - datetime.timedelta(days=days_ago, hours=1)
+        # An hour before now, but never before the start of that local day: between
+        # midnight and 1am "an hour ago" would be yesterday (or last week on a Monday),
+        # and the "this week" and "days since" tests would fail.
+        now = timezone.localtime() - datetime.timedelta(days=days_ago)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        started = max(now - datetime.timedelta(hours=1), day_start)
         data = self.payload(day=day, exercise=exercise, started=started,
                             sets=[{**s, "done": True} for s in sets] if sets else None)
         return services.record_session(user or self.priya, data).session
