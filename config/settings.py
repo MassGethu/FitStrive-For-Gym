@@ -1,0 +1,160 @@
+"""
+Django settings for FitStrive Gym.
+
+Every value that differs between your laptop and the server (secrets, database,
+email, hosts) comes from environment variables. Locally they are read from a
+`.env` file in the project root (copy `.env.example`); on the host you set them
+in its dashboard. Nothing secret is ever written in this file.
+"""
+
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# django-environ reads env vars and converts them to the right Python type
+# (bool, list, database dict). The defaults here are only for values that are
+# safe to default; SECRET_KEY and DATABASE_URL have none on purpose, so a
+# missing setting fails loudly at startup instead of silently using a bad value.
+env = environ.Env(
+    DEBUG=(bool, False),
+)
+
+# Only read .env when it exists: on the host, real env vars are used instead.
+if (BASE_DIR / ".env").exists():
+    environ.Env.read_env(BASE_DIR / ".env")
+
+SECRET_KEY = env("SECRET_KEY")
+DEBUG = env("DEBUG")
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# Needed for HTTPS form posts behind a host's proxy, e.g. https://gym.example.com
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+
+# --- Applications -------------------------------------------------------------
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    # Our apps. Each one owns one area of the PRD (see AGENTS.md "Project layout").
+    "core",
+    "accounts",
+    "gyms",
+    "memberships",
+    "training",
+    "workouts",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        # Templates live inside each app (e.g. accounts/templates/accounts/).
+        # The shared base layout is in core/templates/base.html.
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+
+# --- Database -----------------------------------------------------------------
+# One URL holds host, port, user, password and name, which is how hosts like
+# Render and Railway hand the database to the app:
+#   postgres://user:password@localhost:5432/fitstrive
+DATABASES = {
+    "default": env.db("DATABASE_URL"),
+}
+# Reuse connections for 60 s instead of opening one per request.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+
+
+# --- Users and login ------------------------------------------------------------
+
+# Must be set before the first migration: every other table that points at a
+# user (memberships, programs, workout sessions) points at this model.
+AUTH_USER_MODEL = "accounts.User"
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "core:home"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# Password reset links stop working after 1 day (Django's default is 3 days).
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+
+# --- Email ----------------------------------------------------------------------
+# Locally the console backend prints emails (like password resets) in the
+# terminal running `runserver`. On the host, switch to SMTP and point it at the
+# transactional email service from PRD section 9.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FitStrive <no-reply@localhost>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+
+# --- Language and time ---------------------------------------------------------
+
+LANGUAGE_CODE = "en-in"
+# Store datetimes in UTC (USE_TZ) and show them in India time.
+TIME_ZONE = "Asia/Kolkata"
+USE_I18N = True
+USE_TZ = True
+
+
+# --- Static files ---------------------------------------------------------------
+
+STATIC_URL = "static/"
+# `collectstatic` copies every app's static files here for the server.
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# --- Production security -----------------------------------------------------------
+# These only switch on when DEBUG is off, so local http://localhost still works.
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    # Render/Railway end HTTPS at their proxy and pass this header on; without
+    # it Django would think every request is plain http and redirect forever.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
