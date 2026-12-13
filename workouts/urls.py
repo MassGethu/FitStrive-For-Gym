@@ -5,8 +5,19 @@ from . import views
 app_name = "workouts"
 
 urlpatterns = [
+    # Member (M1-M7)
     path("log/", views.today, name="today"),
     path("log/workout/", views.workout, name="workout"),
     path("log/sync/", views.sync, name="sync"),
+    path("log/history/", views.history, name="history"),
     path("log/sessions/<int:pk>/", views.session_detail, name="session"),
+    path("log/sessions/<int:pk>/edit/", views.session_edit, name="session_edit"),
+    path("log/sessions/<int:pk>/delete/", views.session_delete, name="session_delete"),
+    path("log/progress/", views.progress, name="progress"),
+    path("log/my-gym/", views.my_gym, name="my_gym"),
+    # Trainer, for one client (T6-T8)
+    path("train/clients/<int:user_id>/sessions/<int:pk>/", views.client_session, name="client_session"),
+    path("train/clients/<int:user_id>/progress/", views.client_progress, name="client_progress"),
+    path("train/clients/<int:user_id>/log/", views.client_workout, name="client_workout"),
+    path("train/clients/<int:user_id>/log/sync/", views.client_sync, name="client_sync"),
 ]

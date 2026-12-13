@@ -61,7 +61,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.375rem; min-w
 legend { padding: 0; }
 
 input[type="text"], input[type="email"], input[type="password"],
-input[type="tel"], input[type="date"], input[type="search"], select {
+input[type="tel"], input[type="date"], input[type="search"], select, textarea {
   width: 100%;
   min-height: var(--tap);
   padding: 0.625rem 0.75rem;
@@ -299,3 +299,28 @@ a.button.section { display: flex; }
 .sets-done li { font-variant-numeric: tabular-nums; padding: 0.125rem 0; }
 
 @media (prefers-reduced-motion: reduce) { .done { transition: none; } }
+
+/* --- History, progress, trainer client pages ------------------------------------------- */
+.section--tight { margin-top: 0; }
+.comment { margin: 0 0 0.75rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-radius: var(--radius); }
+.comment blockquote { margin: 0 0 0.25rem; }
+.comment figcaption { font-size: 0.8125rem; }
+.best { margin: 0.25rem 0 0; font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.chart { display: block; width: 100%; height: auto; margin-top: 0.75rem; color: var(--accent); fill: var(--accent); overflow: visible; }
+
+/* Five weeks as quiet bars. Zero is a short stub, never red: rest is fine. */
+.weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; align-items: end; height: 8.5rem; }
+.week { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; gap: 0.25rem; }
+.week__count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.week__bar { align-self: end; width: 100%; height: max(4px, var(--h)); background: var(--line); border-radius: 6px 6px 2px 2px; }
+.week--current .week__bar { background: var(--accent); }
+.week__label { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+
+.session-card summary { cursor: pointer; list-style: none; }
+.session-card summary::-webkit-details-marker { display: none; }
+.session-card__line { margin: 0.5rem 0 0; }
+
+.set--edit { grid-template-columns: 1.5rem 1fr 1fr auto; }
+.remove-check { display: flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--muted); }
+.set__error { grid-column: 1 / -1; margin: 0; }
+.button--danger { background: var(--danger); }

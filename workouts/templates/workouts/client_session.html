@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }} · {{ person.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:client' person.pk %}">← {{ person.name }}</a></p>
+  {% if just_finished %}<p class="eyebrow">Saved to {{ person.get_short_name }}'s history</p>{% endif %}
+  {% include "workouts/_session_head.html" %}
+
+  {% include "workouts/_blocks.html" %}
+
+  <section class="section">
+    <h2 class="subhead">Comment</h2>
+    {# Comments a previous trainer left stay visible; only your own is editable. #}
+    {% include "workouts/_comments.html" with comments=others %}
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.text %}
+      <button type="submit" class="button">{% if mine %}Update comment{% else %}Add comment{% endif %}</button>
+    </form>
+  </section>
+{% endblock %}

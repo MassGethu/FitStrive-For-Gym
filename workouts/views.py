@@ -1,6 +1,6 @@
 """
-Member pages for the Today screen, logging and the session summary (PRD
-M1-M4).
+Pages for logging, history and progress (PRD M1-M7), and the trainer's
+views of a client's workouts (T6-T8).
 
 workouts uses function-based views, like the other apps.
 
@@ -8,20 +8,46 @@ The logging page is mostly JavaScript (workouts/static/workouts/log.js),
 because it must keep working with no network. The server's part is to send
 the page everything it needs up front (the day's exercises with last time's
 numbers, and the exercise list), and to accept the finished workout once.
+
+Who may do what (PRD section 7):
+- Logging a new workout needs an active member role (@member_required).
+- Reading or editing your own past workouts needs only a login: a member
+  who left the gym keeps all their sessions.
+- Trainer pages read a client's sessions through sessions_visible_to, which
+  stops working the moment the assignment ends.
 """
 
 import json
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count
+from django.forms import modelformset_factory
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from core.permissions import active_roles, member_required, own_sessions
+from core.permissions import (
+    active_roles,
+    clients_of,
+    member_required,
+    own_sessions,
+    sessions_visible_to,
+    trained_gym,
+    trainer_required,
+)
 from gyms.models import GymRole
+from memberships import services as membership_services
+from training import services as training_services
 from training.models import Program, ProgramDay
 
 from . import services
+from .forms import CommentForm, SetEditForm
+from .models import SetLog, SessionComment
+
+# --- Today and logging (M1-M4) ---------------------------------------------------------------
 
 
 @member_required
@@ -41,34 +67,71 @@ def today(request):
     )
 
 
-def _storage_key(user):
+def _storage_key(user, logged_by=None):
     # One open workout per person per phone. The user id keeps two people
-    # sharing a phone from resuming each other's workout.
+    # sharing a phone from resuming each other's workout. A trainer logging
+    # for a client gets a separate key per client (T8).
+    if logged_by is not None and logged_by.pk != user.pk:
+        return f"fitstrive.workout.{logged_by.pk}.for.{user.pk}"
     return f"fitstrive.workout.{user.pk}"
+
+
+def _active_day(person, day_id):
+    """A day of the person's own active program, or None for an empty workout; anything else is a 404."""
+    if not day_id:
+        return None
+    return get_object_or_404(
+        ProgramDay.objects.filter(program__user=person, program__status=Program.Status.ACTIVE), pk=day_id
+    )
+
+
+def _logging_page(request, person, day, *, sync_url, back_url, page_url, logged_by=None):
+    """The logging screen for `person`, logged by themselves or by their trainer."""
+    config = {
+        "mode": "workout",
+        "storageKey": _storage_key(person, logged_by),
+        "syncUrl": sync_url,
+        "todayUrl": back_url,
+        "loginUrl": f"{reverse('accounts:login')}?next={page_url}",
+        "day": {"id": day.pk, "name": day.name} if day else None,
+        "exercises": services.day_plan(person, day),
+        "catalog": services.exercise_catalog(person),
+        "history": services.history_prefill(person),
+    }
+    return render(
+        request,
+        "workouts/workout.html",
+        {"config": config, "day": day, "person": person, "back_url": back_url, "on_behalf": logged_by is not None},
+    )
 
 
 @member_required
 def workout(request):
     """M2: the logging screen. ?day=<id> follows a program day; no day is an empty workout."""
-    day = None
-    if request.GET.get("day"):
-        # Only a day of the person's own active program; anything else is a 404.
-        day = get_object_or_404(
-            ProgramDay.objects.filter(program__user=request.user, program__status=Program.Status.ACTIVE),
-            pk=request.GET["day"],
-        )
-    config = {
-        "mode": "workout",
-        "storageKey": _storage_key(request.user),
-        "syncUrl": reverse("workouts:sync"),
-        "todayUrl": reverse("workouts:today"),
-        "loginUrl": f"{reverse('accounts:login')}?next={reverse('workouts:workout')}",
-        "day": {"id": day.pk, "name": day.name} if day else None,
-        "exercises": services.day_plan(request.user, day),
-        "catalog": services.exercise_catalog(request.user),
-        "history": services.history_prefill(request.user),
-    }
-    return render(request, "workouts/workout.html", {"config": config, "day": day})
+    day = _active_day(request.user, request.GET.get("day"))
+    return _logging_page(
+        request,
+        request.user,
+        day,
+        sync_url=reverse("workouts:sync"),
+        back_url=reverse("workouts:today"),
+        page_url=reverse("workouts:workout"),
+    )
+
+
+def _receive(request, person, logged_by, url_for):
+    """Save the JSON workout in the request body and answer in JSON."""
+    try:
+        data = json.loads(request.body)
+        saved = services.record_session(person, data, logged_by=logged_by)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Workout data is not in the expected format."}, status=400)
+    except services.SyncError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    return JsonResponse(
+        {"url": url_for(saved.session), "created": saved.created},
+        status=201 if saved.created else 200,
+    )
 
 
 @require_POST
@@ -81,32 +144,195 @@ def sync(request):
         return JsonResponse({"error": "login"}, status=401)
     if not active_roles(request.user).filter(role=GymRole.Role.MEMBER).exists():
         return JsonResponse({"error": "Only members can log workouts."}, status=403)
-    try:
-        data = json.loads(request.body)
-        saved = services.record_session(request.user, data)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"error": "Workout data is not in the expected format."}, status=400)
-    except services.SyncError as error:
-        return JsonResponse({"error": str(error)}, status=400)
-    return JsonResponse(
-        {"url": reverse("workouts:session", args=[saved.session.pk]), "created": saved.created},
-        status=201 if saved.created else 200,
+    return _receive(request, request.user, request.user, lambda s: reverse("workouts:session", args=[s.pk]))
+
+
+# --- History, edit, delete (M4, M5) ---------------------------------------------------------------
+
+
+@login_required
+def history(request):
+    """M5: the person's past sessions, newest first, 20 per page."""
+    # order_by is needed: Django drops Meta.ordering on a query with Count.
+    sessions = (
+        own_sessions(request.user)
+        .prefetch_related("comments")
+        .annotate(set_count=Count("sets"))
+        .order_by("-started_at", "-pk")
     )
+    page = Paginator(sessions, 20).get_page(request.GET.get("page"))
+    return render(request, "workouts/history.html", {"page": page})
 
 
-@member_required
-def session_detail(request, pk):
-    """M4: the summary after Finish, with any new personal bests."""
-    session = get_object_or_404(own_sessions(request.user), pk=pk)
+def _session_context(session, **extra):
     blocks = services.summary(session)
+    return {
+        "session": session,
+        "blocks": blocks,
+        "new_bests": [b for b in blocks if b.is_new_best],
+        "set_count": sum(len(b.sets) for b in blocks),
+        "comments": session.comments.all(),
+        **extra,
+    }
+
+
+@login_required
+def session_detail(request, pk):
+    """M4/M5: one session with its sets, personal bests and any trainer comment."""
+    session = get_object_or_404(own_sessions(request.user), pk=pk)
     return render(
         request,
         "workouts/session.html",
+        _session_context(session, just_finished=request.GET.get("done") == "1"),
+    )
+
+
+SetFormSet = modelformset_factory(SetLog, form=SetEditForm, extra=0, can_delete=True)
+
+
+@login_required
+def session_edit(request, pk):
+    """
+    M5: fix the reps and weights of a logged session, or remove sets. Uses a
+    Django formset: one small form per set, saved together.
+    """
+    session = get_object_or_404(own_sessions(request.user), pk=pk)
+    queryset = session.sets.select_related("exercise").order_by("position", "set_no")
+    formset = SetFormSet(request.POST or None, queryset=queryset)
+    if request.method == "POST" and formset.is_valid():
+        formset.save()
+        services.renumber_sets(session)
+        messages.success(request, "Workout updated.")
+        return redirect("workouts:session", pk=session.pk)
+    return render(request, "workouts/session_edit.html", {"session": session, "formset": formset})
+
+
+@login_required
+def session_delete(request, pk):
+    """M5: delete one of your own sessions, after a confirmation page."""
+    session = get_object_or_404(own_sessions(request.user), pk=pk)
+    if request.method == "POST":
+        session.delete()
+        messages.success(request, f"Deleted “{session.title}” from {session.started_at:%d %b}.")
+        return redirect("workouts:history")
+    return render(request, "workouts/session_delete.html", {"session": session})
+
+
+# --- Progress and my gym (M6, M7) -----------------------------------------------------------------
+
+
+@login_required
+def progress(request):
+    """M6: per-exercise bests with a chart, and sessions per week."""
+    sessions = own_sessions(request.user)
+    return render(
+        request,
+        "workouts/progress.html",
         {
-            "session": session,
-            "blocks": blocks,
-            "new_bests": [b for b in blocks if b.is_new_best],
-            "set_count": sum(len(b.sets) for b in blocks),
-            "just_finished": request.GET.get("done") == "1",
+            "exercises": services.progress(sessions),
+            "weeks": services.weekly_counts(sessions),
+            "person": request.user,
+            "is_self": True,
         },
+    )
+
+
+@login_required
+def my_gym(request):
+    """M7: for each gym where the person is an active member: trainer, plan and end date."""
+    gyms = []
+    for role in active_roles(request.user).filter(role=GymRole.Role.MEMBER).select_related("gym"):
+        membership = membership_services.current_membership(request.user, role.gym)
+        gyms.append(
+            {
+                "gym": role.gym,
+                "trainer": training_services.current_trainer(request.user, role.gym),
+                "membership": membership,
+                "row": membership_services.MemberRow(
+                    user=request.user, current_end=membership.end_date if membership else None
+                ),
+            }
+        )
+    return render(request, "workouts/my_gym.html", {"gyms": gyms})
+
+
+# --- Trainer views of a client (T6-T8) ---------------------------------------------------------------
+
+
+def _client(request, gym, user_id):
+    """A client of this trainer right now, or 404 (also after reassignment)."""
+    return get_object_or_404(clients_of(request.user, gym), pk=user_id)
+
+
+@trainer_required
+def client_session(request, gym, user_id, pk):
+    """T6/T7: one of the client's sessions with all sets, and the trainer's comment form."""
+    person = _client(request, gym, user_id)
+    session = get_object_or_404(sessions_visible_to(request.user, person), pk=pk)
+    mine = SessionComment.objects.filter(session=session, author=request.user).first()
+    form = CommentForm(request.POST or None, initial={"text": mine.text if mine else ""})
+    if request.method == "POST" and form.is_valid():
+        comment = services.save_comment(session, request.user, form.cleaned_data["text"])
+        messages.success(request, "Comment saved." if comment else "Comment removed.")
+        return redirect("workouts:client_session", user_id=person.pk, pk=session.pk)
+    return render(
+        request,
+        "workouts/client_session.html",
+        _session_context(
+            session, person=person, form=form, mine=mine,
+            others=session.comments.exclude(author=request.user),
+            just_finished=request.GET.get("done") == "1",
+        ),
+    )
+
+
+@trainer_required
+def client_progress(request, gym, user_id):
+    """M6 as the trainer sees it (PRD section 7: progress, view, while assigned)."""
+    person = _client(request, gym, user_id)
+    sessions = sessions_visible_to(request.user, person)
+    return render(
+        request,
+        "workouts/progress.html",
+        {
+            "exercises": services.progress(sessions),
+            "weeks": services.weekly_counts(sessions),
+            "person": person,
+            "is_self": False,
+        },
+    )
+
+
+@trainer_required
+def client_workout(request, gym, user_id):
+    """T8: the trainer logs a workout for their client on the same logging screen."""
+    person = _client(request, gym, user_id)
+    day = _active_day(person, request.GET.get("day"))
+    return _logging_page(
+        request,
+        person,
+        day,
+        sync_url=reverse("workouts:client_sync", args=[person.pk]),
+        back_url=reverse("training:client", args=[person.pk]),
+        page_url=reverse("workouts:client_workout", args=[person.pk]),
+        logged_by=request.user,
+    )
+
+
+@require_POST
+def client_sync(request, user_id):
+    """
+    T8: receive a workout the trainer logged for a client. Like `sync`, it
+    answers only in JSON, so it does the login and trainer checks itself
+    instead of using @trainer_required (which would redirect or show a page).
+    """
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "login"}, status=401)
+    gym = trained_gym(request.user)
+    person = clients_of(request.user, gym).filter(pk=user_id).first() if gym else None
+    if person is None:
+        return JsonResponse({"error": "This member isn't your client any more."}, status=403)
+    return _receive(
+        request, person, request.user,
+        lambda s: reverse("workouts:client_session", args=[person.pk, s.pk]),
     )

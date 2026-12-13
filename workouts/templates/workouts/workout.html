@@ -4,7 +4,8 @@
 {% block content %}
   {# Everything below #log is drawn by log.js from what's saved on this phone. #}
   {% csrf_token %}
-  <p class="crumb"><a href="{% url 'workouts:today' %}">← Today</a></p>
+  <p class="crumb"><a href="{{ back_url }}">← {% if on_behalf %}{{ person.name }}{% else %}Today{% endif %}</a></p>
+  {% if on_behalf %}<p class="eyebrow">Logging for {{ person.name }}</p>{% endif %}
   <h1 id="log-title">{% if day %}{{ day.name }}{% else %}Workout{% endif %}</h1>
   <p id="log-status" class="log-status" role="status" aria-live="polite"></p>
 

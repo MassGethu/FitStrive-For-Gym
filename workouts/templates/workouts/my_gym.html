@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My gym{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>My gym</h1>
+  {% for g in gyms %}
+    <section class="section">
+      <h2>{{ g.gym.name }}</h2>
+      <dl class="facts">
+        <div><dt>Trainer</dt><dd>{{ g.trainer.name|default:"Not assigned yet" }}</dd></div>
+        <div><dt>Plan</dt><dd>{{ g.membership.plan.name|default:"No membership yet" }}</dd></div>
+        {% if g.membership %}
+          <div><dt>Ends</dt><dd>{{ g.membership.end_date|date:"j M Y" }}
+            {% include "memberships/_status.html" with status=g.row.status days_left=g.row.days_left %}</dd></div>
+        {% endif %}
+      </dl>
+      <p class="help">To renew or change your plan, speak to the front desk.</p>
+    </section>
+  {% empty %}
+    <p class="empty">You're not a member of a gym right now. Your workout history is still yours.</p>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load units %}
+{% block title %}Progress{% endblock %}
+{% block content %}
+  {% if is_self %}
+    <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
+    <h1>Your progress</h1>
+  {% else %}
+    <p class="crumb"><a href="{% url 'training:client' person.pk %}">← {{ person.name }}</a></p>
+    <h1>{{ person.get_short_name }}'s progress</h1>
+  {% endif %}
+
+  {# M6 weekly: counts only. A quiet week is just a short bar, never a "miss". #}
+  <section class="section">
+    <h2 class="subhead">Sessions per week</h2>
+    <ol class="weeks" aria-label="Sessions in this and the last 4 weeks">
+      {% for w in weeks reversed %}
+        <li class="week{% if w.is_current %} week--current{% endif %}">
+          <span class="week__count">{{ w.count }}</span>
+          <span class="week__bar" style="--h: {{ w.height }}%"></span>
+          <span class="week__label">{% if w.is_current %}This week{% else %}{{ w.start|date:"j M" }}{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2 class="subhead">By exercise</h2>
+    {% for ex in exercises %}
+      <article class="card">
+        <div class="section__head">
+          <h3 class="card__title">{{ ex.name }}</h3>
+          <span class="muted small">{{ ex.session_count }} session{{ ex.session_count|pluralize }}</span>
+        </div>
+        <p class="best">Best {% include "workouts/_set.html" with s=ex.best %}</p>
+        <p class="muted small">{{ ex.vs_first }}</p>
+        {% if ex.chart %}
+          {# Best set per session, oldest on the left. Drawn on the server: no chart library. #}
+          <svg class="chart" viewBox="0 0 {{ ex.chart.width }} {{ ex.chart.height }}" role="img"
+               aria-label="Best set per session over the last {{ ex.chart.count }} sessions, from {{ ex.chart.low|kg }} to {{ ex.chart.high|kg }}">
+            <polyline points="{{ ex.chart.polyline }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+            {% for x, y in ex.chart.points %}<circle cx="{{ x }}" cy="{{ y }}" r="3"/>{% endfor %}
+          </svg>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="empty">Nothing yet. Progress shows up after the first workout.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

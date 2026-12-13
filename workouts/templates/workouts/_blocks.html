@@ -1,0 +1,14 @@
+{# A session's sets grouped by exercise. Needs `blocks` (services.summary). #}
+{% for b in blocks %}
+  <article class="card">
+    <div class="section__head">
+      <h3 class="card__title">{{ b.name }}</h3>
+      {% if b.is_new_best %}<span class="badge">Personal best</span>{% endif %}
+    </div>
+    <ol class="plain sets-done">
+      {% for s in b.sets %}<li>{% include "workouts/_set.html" %}</li>{% endfor %}
+    </ol>
+  </article>
+{% empty %}
+  <p class="empty">No sets were marked done in this workout.</p>
+{% endfor %}

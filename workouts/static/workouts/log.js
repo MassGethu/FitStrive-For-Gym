@@ -339,7 +339,7 @@
         });
       })
       .then(function (result) {
-        if (result.status === 200 || result.status === 201) {
+        if ((result.status === 200 || result.status === 201) && result.body.url) {
           clear(); // only now: the server has it
           window.location.assign(result.body.url + "?done=1");
         } else if (result.status === 401 || result.status === 403) {

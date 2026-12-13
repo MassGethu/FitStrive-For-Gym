@@ -64,6 +64,11 @@
     <section class="section">
       <h2>Member at {{ gym.name }}</h2>
       <a class="button" href="{% url 'workouts:today' %}">Today's workout</a>
+      <nav class="menu menu--spaced">
+        <a class="menu__item" href="{% url 'workouts:history' %}"><span>History</span></a>
+        <a class="menu__item" href="{% url 'workouts:progress' %}"><span>Progress</span></a>
+        <a class="menu__item" href="{% url 'workouts:my_gym' %}"><span>My gym</span></a>
+      </nav>
     </section>
   {% endfor %}
 {% endblock %}

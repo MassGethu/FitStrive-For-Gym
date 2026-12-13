@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ session.title }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'workouts:session' session.pk %}">← {{ session.title }}</a></p>
+  <h1>Delete this workout?</h1>
+  <p class="lead">“{{ session.title }}” on {{ session.started_at|date:"l j M" }}, with all its sets{% if session.comments.exists %} and your trainer's comment{% endif %}. This can't be undone.</p>
+  <form method="post" class="form">
+    {% csrf_token %}
+    <button type="submit" class="button button--danger">Delete workout</button>
+    <a class="button button--secondary" href="{% url 'workouts:session' session.pk %}">Keep it</a>
+  </form>
+{% endblock %}

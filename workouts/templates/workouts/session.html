@@ -1,13 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ session.title }}{% endblock %}
 {% block content %}
-  <p class="crumb"><a href="{% url 'workouts:today' %}">← Today</a></p>
+  <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
   {% if just_finished %}<p class="eyebrow">Workout saved</p>{% endif %}
-  <h1>{{ session.title }}</h1>
-  <p class="lead">
-    {{ session.started_at|date:"l j M, g:i A" }} · {{ session.duration_minutes }} min · {{ set_count }} set{{ set_count|pluralize }}
-    {% if session.auto_closed %}<br>Closed automatically after 12 hours; the sets you logged are kept.{% endif %}
-  </p>
+  {% include "workouts/_session_head.html" %}
 
   {% if new_bests %}
     <section class="notice notice--best">
@@ -21,16 +17,21 @@
     </section>
   {% endif %}
 
-  {% for b in blocks %}
-    <article class="card">
-      <h2 class="card__title">{{ b.name }}</h2>
-      <ol class="plain sets-done">
-        {% for s in b.sets %}<li>{% include "workouts/_set.html" %}</li>{% endfor %}
-      </ol>
-    </article>
-  {% empty %}
-    <p class="empty">No sets were marked done in this workout.</p>
-  {% endfor %}
+  {% if comments %}
+    <section class="section section--tight">
+      <h2 class="subhead">From your trainer</h2>
+      {% include "workouts/_comments.html" %}
+    </section>
+  {% endif %}
 
-  {% if just_finished %}<a class="button section" href="{% url 'core:home' %}">Done</a>{% endif %}
+  {% include "workouts/_blocks.html" %}
+
+  {% if just_finished %}
+    <a class="button section" href="{% url 'core:home' %}">Done</a>
+  {% else %}
+    <p class="row-actions section">
+      <a class="button button--secondary" href="{% url 'workouts:session_edit' session.pk %}">Edit sets</a>
+      <a class="link-button link-button--danger" href="{% url 'workouts:session_delete' session.pk %}">Delete workout</a>
+    </p>
+  {% endif %}
 {% endblock %}

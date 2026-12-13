@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ session.title }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'workouts:session' session.pk %}">← {{ session.title }}</a></p>
+  <h1>Edit sets</h1>
+  <p class="lead">{{ session.started_at|date:"l j M" }}. Fix a number, or tick Remove to drop a set.</p>
+
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<p class="error">{{ formset.non_form_errors|join:" " }}</p>{% endif %}
+    {% for form in formset %}
+      {% ifchanged form.instance.position %}
+        {% if not forloop.first %}</ol></article>{% endif %}
+        <article class="card"><h2 class="card__title">{{ form.instance.exercise.name }}</h2><ol class="sets">
+      {% endifchanged %}
+      <li class="set set--edit">
+        {{ form.id }}
+        <span class="set__no">{{ form.instance.set_no }}</span>
+        <label class="set__field">{{ form.reps }}<span>reps</span></label>
+        <label class="set__field">{{ form.weight_kg }}<span>kg</span></label>
+        <label class="remove-check">{{ form.DELETE }} Remove</label>
+        {% if form.errors %}<p class="error set__error">{% for field, errors in form.errors.items %}{{ errors|join:" " }} {% endfor %}</p>{% endif %}
+      </li>
+      {% if forloop.last %}</ol></article>{% endif %}
+    {% empty %}
+      <p class="empty">This workout has no sets.</p>
+    {% endfor %}
+    <button type="submit" class="button">Save changes</button>
+  </form>
+{% endblock %}

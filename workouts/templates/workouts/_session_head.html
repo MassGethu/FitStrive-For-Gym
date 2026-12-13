@@ -1,0 +1,7 @@
+{# Title line for one session. Needs `session` and `set_count`. #}
+<h1>{{ session.title }}</h1>
+<p class="lead">
+  {{ session.started_at|date:"l j M, g:i A" }} · {{ session.duration_minutes }} min · {{ set_count }} set{{ set_count|pluralize }}
+  {% if session.logged_by_id and session.logged_by_id != session.user_id %}<br>Logged by {{ session.logged_by.name }}{% endif %}
+  {% if session.auto_closed %}<br>Closed automatically after 12 hours; the sets logged are kept.{% endif %}
+</p>

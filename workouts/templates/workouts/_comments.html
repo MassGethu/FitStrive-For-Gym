@@ -1,0 +1,7 @@
+{# Trainer comments on a session (T7). Needs `comments`. #}
+{% for c in comments %}
+  <figure class="comment">
+    <blockquote>{{ c.text }}</blockquote>
+    <figcaption class="muted">{{ c.author_name }}, {{ c.updated_at|date:"j M" }}</figcaption>
+  </figure>
+{% endfor %}
