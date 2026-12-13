@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitStrive Gym · Design directions</title>
+<!-- Board only. The real app would self-host whichever fonts we pick (no Google request from members' phones). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Board chrome (neutral, so each direction reads on its own) ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: #E3E4E6; color: #1A1917; font: 15px/1.55 "Public Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 40px 28px 80px; }
+.board-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+.board-head img { width: 64px; height: 64px; }
+.board-head h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; line-height: 1.1; }
+.board-head p { margin: 2px 0 0; color: #5d5a54; }
+.kicker { font: 600 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: #625e57; margin: 48px 0 14px; }
+
+/* Architecture */
+.arch { display: grid; grid-template-columns: 1.05fr 1fr; gap: 28px; align-items: start; }
+.layers { display: grid; gap: 6px; }
+.layer { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: baseline; padding: 12px 16px; background: #F6F5F2; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.layer b { font: 600 12px/1.3 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; }
+.layer span { color: #3e3b36; }
+.layer code, .notes code { font: 500 12.5px "IBM Plex Mono", monospace; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }
+.layer:nth-child(1) { background: linear-gradient(90deg, #11163a 0%, #5a0f22 100%); color: #fff; }
+.layer:nth-child(1) span { color: #e3e1ea; }
+.focal { background: #F6F5F2; border-radius: 12px; padding: 18px 20px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.focal h2 { margin: 0 0 10px; font-size: 15px; }
+.focal table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.focal td { padding: 7px 0; border-top: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+.focal td:first-child { width: 34%; font-weight: 600; padding-right: 10px; }
+.keep { margin-top: 14px; font-size: 14px; color: #3e3b36; }
+.keep li { margin: 3px 0; }
+
+/* Direction rows */
+.dir { display: grid; grid-template-columns: 330px 1fr; gap: 36px; padding: 36px 0; border-top: 1px solid rgba(0,0,0,.1); }
+.dir:first-of-type { border-top: 0; }
+.notes h2 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.notes .feel { margin: 4px 0 16px; font: 500 13px "IBM Plex Mono", monospace; color: #5c5851; }
+.notes p { margin: 0 0 12px; }
+.notes h3 { margin: 18px 0 6px; font: 600 11.5px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .07em; color: #5c5851; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.sw { width: 50px; }
+.sw i { display: block; height: 38px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.sw small { display: block; font: 500 10px/1.3 "IBM Plex Mono", monospace; color: #5d5a54; margin-top: 4px; word-break: break-all; }
+.refs { padding-left: 16px; margin: 0; }
+.refs li { margin: 2px 0; }
+.rec { display: inline-block; margin-bottom: 10px; padding: 3px 9px; border-radius: 99px; background: #1A1917; color: #fff; font: 600 11px "IBM Plex Mono", monospace; letter-spacing: .05em; text-transform: uppercase; }
+.phones { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.phone-cap { font: 500 12px "IBM Plex Mono", monospace; color: #5c5851; margin: 10px 0 0; text-align: center; }
+
+/* A phone frame. Screens are 330 × 680 CSS px, close to a real Android in the hand. */
+.phone { width: 346px; padding: 8px; border-radius: 44px; background: #0d0d0e; box-shadow: 0 30px 60px -30px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.4); }
+.scr { position: relative; height: 690px; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; }
+.statusbar { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font: 600 13px "Public Sans", sans-serif; }
+.body { flex: 1; overflow: hidden; padding: 0 18px; }
+.tb { display: flex; align-items: center; gap: 9px; height: 52px; }
+.tb img { width: 30px; height: 30px; }
+.tb .gym { margin-left: auto; font-size: 13px; }
+
+@media (max-width: 1000px) { .arch, .dir { grid-template-columns: 1fr; } }
+
+/* =================================================================================
+   DIRECTION A · FORGE  (dark, closest to the original FitStrive)
+   ================================================================================= */
+.forge {
+  --night: #0A0D1C;      /* the deepest navy of the shield */
+  --night-2: #10152A;    /* card: +3% light */
+  --night-3: #171D38;    /* active / raised: +6% */
+  --well: #070915;       /* inputs sit *below* the surface */
+  --chrome: #ECEEF3;     /* text: the polished S */
+  --steel: #98A0B4;      /* secondary text */
+  --slate: #7F89A3;      /* tertiary */
+  --seam: rgba(236,238,243,.08);
+  --crimson: #E5262F;    /* the red F. One accent, used for action only. */
+  --crimson-deep: #A3121F;
+  --cut: 10px;           /* the facet: chamfered corner size */
+  font-family: "Archivo", sans-serif; font-stretch: 100%;
+}
+.forge .scr { background: radial-gradient(120% 40% at 100% 0%, rgba(163,18,31,.28), transparent 60%), radial-gradient(90% 35% at 0% 0%, rgba(40,44,120,.35), transparent 60%), var(--night); color: var(--chrome); }
+.forge .tb b { font-stretch: 75%; font-weight: 800; font-size: 19px; letter-spacing: .01em; text-transform: uppercase; }
+.forge .tb .gym { color: var(--steel); }
+.forge .eyebrow { margin: 6px 0 2px; font: 700 11px "Archivo"; font-stretch: 100%; letter-spacing: .14em; text-transform: uppercase; color: #FF5C63; }
+.forge h1 { margin: 0; font-size: 40px; line-height: .95; font-weight: 850; font-stretch: 68%; text-transform: uppercase; letter-spacing: -.005em; }
+.forge .saved { margin: 8px 0 14px; font-size: 12.5px; color: var(--steel); display: flex; align-items: center; gap: 6px; }
+.forge .saved::before { content: ""; width: 6px; height: 6px; background: #3DBE7A; transform: rotate(45deg); }
+.forge .ex { background: var(--night-2); padding: 14px 14px 12px; margin-bottom: 10px; box-shadow: 0 0 0 1px var(--seam);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.forge .ex-h { display: flex; justify-content: space-between; align-items: baseline; }
+.forge .ex-h b { font-size: 17px; font-weight: 700; }
+.forge .ex-h span { font-size: 12px; color: var(--slate); }
+.forge .last { margin: 2px 0 10px; font-size: 12.5px; color: var(--steel); }
+.forge .set { display: grid; grid-template-columns: 18px 1fr 1fr 48px; gap: 8px; align-items: center; margin-top: 7px; }
+.forge .no { font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; text-align: center; }
+.forge .num { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; background: var(--well); box-shadow: inset 0 0 0 1px var(--seam); border-radius: 4px;
+  font-size: 22px; font-weight: 700; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.forge .num small { font-size: 11px; font-weight: 500; color: var(--slate); font-stretch: 100%; }
+.forge .set.done .num { background: transparent; color: var(--steel); }
+.forge .set.now .num { box-shadow: inset 0 0 0 1.5px var(--chrome); }
+/* The signature: the "done" control is a gem cut from the shield. */
+.forge .gem { width: 48px; height: 46px; display: grid; place-items: center; }
+.forge .gem i { width: 30px; height: 30px; transform: rotate(45deg); border: 2px solid var(--slate); display: grid; place-items: center; border-radius: 3px; }
+.forge .gem i::after { content: "✓"; transform: rotate(-45deg); font-style: normal; font-weight: 900; font-size: 15px; color: transparent; }
+.forge .done .gem i { background: linear-gradient(135deg, var(--crimson) 0%, var(--crimson-deep) 100%); border-color: var(--crimson); }
+.forge .done .gem i::after { color: #fff; }
+.forge .ex.closed { padding-bottom: 14px; }
+.forge .finish { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px 26px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(transparent, var(--night) 28%); }
+.forge .finish small { color: var(--steel); font-size: 12.5px; }
+.forge .finish small b { color: var(--chrome); font-size: 15px; }
+.forge .btn { height: 52px; padding: 0 30px; display: inline-flex; align-items: center; background: var(--crimson); color: #fff; font-weight: 800; font-stretch: 80%; font-size: 18px; text-transform: uppercase; letter-spacing: .04em;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.forge .count { display: flex; align-items: flex-end; gap: 12px; margin: 10px 0 4px; }
+.forge .count strong { font-size: 84px; line-height: .8; font-weight: 900; font-stretch: 62%; color: var(--crimson); }
+.forge .count span { font-size: 14px; color: var(--steel); line-height: 1.3; padding-bottom: 4px; }
+.forge .lead { color: var(--steel); font-size: 13px; margin: 8px 0 14px; }
+.forge .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--seam); }
+.forge .row div { flex: 1; min-width: 0; }
+.forge .row b { display: block; font-size: 16px; font-weight: 650; }
+.forge .row div > span { font-size: 12.5px; color: var(--steel); }
+.forge .pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 3px; margin-left: 4px; background: rgba(229,38,47,.14); color: #FF8A8F; }
+.forge .pill.warn { background: rgba(245,166,35,.14); color: #F6C46A; }
+.forge .wa { height: 40px; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(61,190,122,.45); color: #6FE0A2; font-size: 13.5px; font-weight: 650; }
+.forge .group { margin: 16px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--slate); }
+
+/* =================================================================================
+   DIRECTION B · CHALK  (light, high contrast, the gym's whiteboard)
+   ================================================================================= */
+.chalk {
+  --chalk: #F2F0EB;      /* chalk-dusted floor */
+  --board: #FFFFFF;
+  --rubber: #121212;     /* rubber plates, black ink */
+  --graphite: #5C5B57;
+  --dust: #6E6C66;
+  --rule: rgba(18,18,18,.12);
+  --crimson: #C81F28;    /* still the red F: action + "done" marks */
+  --navy: #17204A;       /* the shield's navy for the header band */
+  font-family: "Familjen Grotesk", sans-serif;
+}
+.chalk .scr { background: var(--chalk); color: var(--rubber); }
+.chalk .statusbar { background: var(--navy); color: #fff; }
+.chalk .band { background: var(--navy); color: #fff; padding: 0 18px 16px; }
+.chalk .tb { height: 46px; }
+.chalk .tb b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.chalk .tb .gym { color: #B9BEDA; }
+.chalk .mono { font-family: "IBM Plex Mono", monospace; }
+.chalk .tag { font: 500 11px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #B9BEDA; margin: 4px 0 2px; }
+.chalk h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+.chalk .band .meta { display: flex; gap: 16px; margin-top: 10px; font: 500 12px "IBM Plex Mono", monospace; color: #DCDFF0; }
+.chalk .body { padding-top: 6px; }
+.chalk .exh { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 6px; border-bottom: 2px solid var(--rubber); }
+.chalk .exh b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.chalk .exh span { font: 500 11.5px "IBM Plex Mono"; color: var(--graphite); }
+.chalk .cols { display: grid; grid-template-columns: 28px 1fr 1fr 46px; gap: 8px; font: 500 11.5px "IBM Plex Mono"; letter-spacing: .06em; text-transform: uppercase; color: var(--dust); padding: 8px 0 2px; }
+.chalk .set { position: relative; display: grid; grid-template-columns: 28px 1fr 1fr 46px; gap: 8px; align-items: center; height: 54px; border-bottom: 1px solid var(--rule); }
+.chalk .no { font: 500 13px "IBM Plex Mono"; color: var(--dust); }
+.chalk .num { font: 600 26px/1 "IBM Plex Mono", monospace; letter-spacing: -.03em; }
+.chalk .num small { font-size: 12px; font-weight: 500; color: var(--graphite); margin-left: 3px; letter-spacing: 0; }
+.chalk .set.now { background: var(--board); margin: 0 -18px; padding: 0 18px; box-shadow: inset 4px 0 0 var(--crimson); }
+.chalk .set.now .num { border-bottom: 2px solid var(--rubber); padding-bottom: 3px; width: fit-content; }
+.chalk .tick { width: 40px; height: 40px; border: 2px solid var(--rubber); border-radius: 6px; justify-self: end; }
+.chalk .done .tick { background: var(--rubber); position: relative; }
+.chalk .done .tick::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; }
+.chalk .done .num { color: var(--graphite); }
+/* The signature: a chalk stroke drawn through a finished set. */
+.chalk .done .strike { position: absolute; left: 30px; right: 54px; top: 50%; height: 14px; transform: translateY(-50%); pointer-events: none; }
+.chalk .next { padding: 14px 0; display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); color: var(--graphite); }
+.chalk .next b { color: var(--rubber); font-weight: 600; }
+.chalk .finish { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px 26px; background: var(--board); border-top: 2px solid var(--rubber); display: flex; justify-content: space-between; align-items: center; }
+.chalk .finish small { font: 500 12px "IBM Plex Mono"; color: var(--graphite); }
+.chalk .btn { height: 52px; padding: 0 28px; display: inline-flex; align-items: center; background: var(--crimson); color: #fff; font-weight: 700; font-size: 17px; border-radius: 8px; }
+.chalk .tally { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; border-top: 2px solid var(--rubber); }
+.chalk .tally div { padding: 10px 8px 12px 0; border-right: 1px solid var(--rule); padding-left: 10px; }
+.chalk .tally div:first-child { padding-left: 0; }
+.chalk .tally div:last-child { border-right: 0; }
+.chalk .tally strong { display: block; font: 600 30px/1.1 "IBM Plex Mono"; letter-spacing: -.04em; }
+.chalk .tally span { font: 500 11.5px "IBM Plex Mono"; text-transform: uppercase; letter-spacing: .06em; color: var(--graphite); }
+.chalk .tally .hot strong { color: var(--crimson); }
+.chalk .row { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.chalk .row div { flex: 1; min-width: 0; }
+.chalk .row b { display: block; font-size: 16.5px; font-weight: 600; }
+.chalk .row div > span { font: 500 12.5px "IBM Plex Mono"; color: var(--graphite); }
+.chalk .row em { font-style: normal; color: var(--crimson); font-weight: 600; }
+.chalk .wa { height: 42px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 8px; background: #1F7A3F; color: #fff; font-size: 14px; font-weight: 600; }
+.chalk .section-t { margin: 18px 0 0; font: 600 11px "IBM Plex Mono"; letter-spacing: .08em; text-transform: uppercase; color: var(--graphite); padding-bottom: 6px; border-bottom: 2px solid var(--rubber); }
+
+/* =================================================================================
+   DIRECTION C · REGISTER  (warm paper, the gym's own register book)
+   ================================================================================= */
+.reg {
+  --paper: #FBF7EE;
+  --paper-deep: #F2EAD8;
+  --print: #1F1C17;      /* printed text: labels, names */
+  --faded: #706857;
+  --ruled: #D6DEEC;      /* faint blue ruling */
+  --margin: #C8202B;     /* the red margin line (and the red F) */
+  --ballpoint: #1E3A8F;  /* blue ink = what *you* wrote: reps, kg, payments */
+  --stamp: #B3202A;
+  font-family: "Public Sans", sans-serif;
+}
+.reg .scr { background: var(--paper); color: var(--print); }
+.reg .body { position: relative; padding-left: 58px; padding-right: 16px;
+  background: repeating-linear-gradient(to bottom, transparent 0 41px, var(--ruled) 41px 42px); background-position: 0 6px; }
+.reg .body::before { content: ""; position: absolute; top: 0; bottom: 0; left: 46px; width: 0; border-left: 1.5px solid var(--margin); opacity: .75; }
+.reg .tb { margin-left: -40px; height: 48px; }
+.reg .tb b { font-family: "Source Serif 4", serif; font-size: 19px; font-weight: 600; }
+.reg .tb .gym { color: var(--faded); font-size: 12.5px; }
+.reg .marg { position: absolute; left: 6px; width: 36px; text-align: right; font: 600 10.5px/1.2 "Public Sans"; color: var(--faded); text-transform: uppercase; letter-spacing: .03em; }
+.reg h1 { margin: 6px 0 0; font-family: "Source Serif 4", serif; font-weight: 600; font-size: 31px; line-height: 1.1; letter-spacing: -.015em; }
+.reg .sub { margin: 4px 0 6px; color: var(--faded); font-size: 13px; line-height: 21px; }
+.reg .exh { position: relative; height: 42px; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 7px; }
+.reg .exh b { font-family: "Source Serif 4", serif; font-size: 19px; font-weight: 600; }
+.reg .exh span { font-size: 12px; color: var(--faded); }
+.reg .set { position: relative; height: 42px; display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; align-items: center; }
+.reg .set .marg { top: 13px; left: -52px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.reg .num { font-size: 22px; font-weight: 600; color: var(--ballpoint); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.reg .num small { font-size: 12px; color: var(--faded); font-weight: 500; margin-left: 2px; }
+.reg .set.now .num { background: #fff; box-shadow: 0 0 0 1px var(--ruled), 0 1px 0 1px rgba(30,58,143,.25); border-radius: 5px; padding: 3px 8px; margin-left: -8px; width: fit-content; }
+.reg .box { width: 34px; height: 34px; border: 1.5px solid var(--faded); border-radius: 50%; justify-self: end; display: grid; place-items: center; font-weight: 800; color: transparent; }
+.reg .done .box { border-color: var(--ballpoint); color: var(--ballpoint); }
+.reg .later { position: relative; height: 42px; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; color: var(--faded); font-size: 14px; }
+.reg .later b { font-family: "Source Serif 4", serif; font-weight: 600; color: var(--print); font-size: 16px; }
+.reg .finish { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 26px 58px; background: var(--paper-deep); box-shadow: 0 -1px 0 rgba(0,0,0,.08); display: flex; justify-content: space-between; align-items: center; }
+.reg .finish small { font-size: 12.5px; color: var(--faded); }
+.reg .btn { height: 50px; padding: 0 26px; display: inline-flex; align-items: center; background: var(--print); color: var(--paper); font-weight: 700; font-size: 16px; border-radius: 10px; }
+/* The signature: status is a rubber stamp, not a coloured pill. */
+.reg .stampd { display: inline-block; transform: rotate(-4deg); border: 1.8px solid currentColor; border-radius: 4px; padding: 0 6px; font: 800 12px/18px "Public Sans"; letter-spacing: .08em; text-transform: uppercase; color: var(--stamp); }
+.reg .stampd.soon { color: #8A4E00; }
+.reg .entry { position: relative; height: 84px; display: flex; align-items: center; gap: 8px; }
+.reg .entry .marg { top: 14px; left: -52px; font-size: 11px; }
+.reg .entry div { flex: 1; min-width: 0; }
+.reg .entry b { display: block; font-family: "Source Serif 4", serif; font-size: 18px; font-weight: 600; line-height: 22px; }
+.reg .entry div > span:not(.stampd) { display: block; font-size: 12.5px; color: var(--faded); line-height: 20px; }
+.reg .wa { height: 40px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 9px; border: 1.5px solid #1F7A3F; color: #1F7A3F; font-size: 13.5px; font-weight: 700; background: #fff; }
+.reg .money { color: var(--ballpoint); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="board-head">
+    <img src="FitStrive_logo.png" alt="FitStrive logo">
+    <div>
+      <h1>FitStrive Gym: three design directions</h1>
+      <p>One architecture underneath, three skins on top. Pick one (or mix), then I build it into <code>core/static/core/app.css</code>.</p>
+    </div>
+  </header>
+
+  <!-- ===================================================== ARCHITECTURE -->
+  <p class="kicker">01 · The design architecture (same for every direction)</p>
+  <section class="arch">
+    <div class="layers">
+      <div class="layer"><b>Brand</b><span>Your logo is the source: shield navy, the red F, the chrome S. Every colour in the app traces back to it.</span></div>
+      <div class="layer"><b>Tokens</b><span>About 20 CSS variables at the top of <code>app.css</code>: colours, type scale (1.25 ratio), 4px spacing grid, radius, motion timings. Changing a direction means changing this layer.</span></div>
+      <div class="layer"><b>Base</b><span>Type, links, focus rings, form fields, 48px tap targets, safe areas. One font pairing, self-hosted.</span></div>
+      <div class="layer"><b>Components</b><span>The classes the templates already use: <code>.button</code> <code>.card</code> <code>.list</code> <code>.set</code> <code>.done</code> <code>.status</code> <code>.finish-bar</code> <code>.sheet</code>. Restyled, not renamed, so templates barely change.</span></div>
+      <div class="layer"><b>Screens</b><span>Each screen gets <em>one</em> focal point (table on the right). Everything else steps back.</span></div>
+      <div class="layer"><b>Motion</b><span>Three moments only: ticking a set, finishing a workout (new bests), opening the add-exercise sheet. Under 300ms, CSS only, calm with reduced motion.</span></div>
+    </div>
+    <div class="focal">
+      <h2>One focal point per screen</h2>
+      <table>
+        <tr><td>Member · Today</td><td>The Start button for the next program day</td></tr>
+        <tr><td>Member · Logging</td><td>The set you're on: big numbers, a big tick</td></tr>
+        <tr><td>Member · Summary</td><td>New personal bests (the "peak" moment)</td></tr>
+        <tr><td>Owner · Home</td><td>How many memberships end this week + approvals waiting</td></tr>
+        <tr><td>Owner · Expiring</td><td>The list itself, with WhatsApp in thumb reach</td></tr>
+        <tr><td>Trainer · Clients</td><td>Who trained and who didn't, last workout date</td></tr>
+      </table>
+      <ul class="keep">
+        <li><b>Stays the same:</b> Django templates, server-rendered pages, no new JS libraries, PRD scope.</li>
+        <li><b>Left out on purpose:</b> the original FitStrive's ranks and scores (PRD §11 defers them).</li>
+        <li><b>Logo use:</b> full shield on login / join / consent; small (30px) in the top bar.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="kicker">02 · Three directions (shown on the two screens that matter most)</p>
+
+  <!-- ===================================================== A · FORGE -->
+  <section class="dir">
+    <div class="notes">
+      <span class="rec">My pick</span>
+      <h2>A · Forge</h2>
+      <p class="feel">charged · steel · focused</p>
+      <p>Your original FitStrive, grown up. The navy-to-crimson glow you used as the page background stays, but only as a faint light at the top of each screen. Red is saved for action: Start, the tick, Finish.</p>
+      <h3>Palette</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#0A0D1C"></i><small>night #0A0D1C</small></div>
+        <div class="sw"><i style="background:#10152A"></i><small>night-2</small></div>
+        <div class="sw"><i style="background:#ECEEF3"></i><small>chrome</small></div>
+        <div class="sw"><i style="background:#98A0B4"></i><small>steel</small></div>
+        <div class="sw"><i style="background:#E5262F"></i><small>crimson #E5262F</small></div>
+      </div>
+      <h3>Type</h3>
+      <p><b>Archivo</b>, one variable family: squeezed narrow and heavy for titles and numbers, normal width for reading.</p>
+      <h3>Signature</h3>
+      <p>The <b>facet</b> from the shield. Cards and buttons have one cut corner, and the "done" tick is a little gem that lights up crimson. On the summary, new personal bests get the same glow.</p>
+      <h3>References</h3>
+      <ul class="refs">
+        <li><a href="https://www.whoop.com">WHOOP app</a>: dark, data-first, one accent</li>
+        <li><a href="https://www.strong.app">Strong</a>: set rows that work one-handed</li>
+        <li><a href="https://linear.app">Linear</a>: quiet layering on dark</li>
+      </ul>
+      <h3>Watch out</h3>
+      <p>Dark screens wash out in direct sun. Text contrast is kept at AA+ to compensate.</p>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone forge"><div class="scr">
+          <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+          <div class="body">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Andheri Fitness Club</span></div>
+            <p class="eyebrow">Day 2 of 4 · 18 min</p>
+            <h1>Push Day A</h1>
+            <p class="saved">Saved on this phone</p>
+            <div class="ex">
+              <div class="ex-h"><b>Bench Press</b><span>Set 3 of 4</span></div>
+              <p class="last">Last time: 8 × 40 kg</p>
+              <div class="set done"><span class="no">1</span><span class="num">10<small>reps</small></span><span class="num">40<small>kg</small></span><span class="gem"><i></i></span></div>
+              <div class="set done"><span class="no">2</span><span class="num">8<small>reps</small></span><span class="num">42.5<small>kg</small></span><span class="gem"><i></i></span></div>
+              <div class="set now"><span class="no">3</span><span class="num">8<small>reps</small></span><span class="num">42.5<small>kg</small></span><span class="gem"><i></i></span></div>
+              <div class="set"><span class="no">4</span><span class="num" style="color:var(--slate)">8<small>reps</small></span><span class="num" style="color:var(--slate)">42.5<small>kg</small></span><span class="gem"><i></i></span></div>
+            </div>
+            <div class="ex closed"><div class="ex-h"><b>Incline Dumbbell Press</b><span>3 × 10</span></div></div>
+            <div class="ex closed"><div class="ex-h"><b>Cable Fly</b><span>3 × 12</span></div></div>
+          </div>
+          <div class="finish"><small><b>1 of 5</b> exercises</small><span class="btn">Finish</span></div>
+        </div></div>
+        <p class="phone-cap">Member · logging a workout</p>
+      </div>
+      <div>
+        <div class="phone forge"><div class="scr">
+          <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+          <div class="body">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Owner</span></div>
+            <p class="eyebrow">Andheri Fitness Club</p>
+            <h1>Expiring</h1>
+            <div class="count"><strong>6</strong><span>memberships end<br>in the next 7 days</span></div>
+            <p class="lead">Tap WhatsApp to send a renewal message.</p>
+            <p class="group">This week</p>
+            <div class="row"><div><b>Rohan Mehta</b><span>Monthly ₹1,500<em class="pill warn" style="font-style:normal">2 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <div class="row"><div><b>Priya Nair</b><span>Quarterly ₹4,000<em class="pill warn" style="font-style:normal">4 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <div class="row"><div><b>Arjun Singh</b><span>Monthly ₹1,500<em class="pill warn" style="font-style:normal">6 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <p class="group">Ended recently</p>
+            <div class="row"><div><b>Kavya Reddy</b><span>Monthly ₹1,500<em class="pill" style="font-style:normal">ended 9 Dec</em></span></div><span class="wa">WhatsApp</span></div>
+            <div class="row"><div><b>Imran Shaikh</b><span>Half-yearly ₹7,500<em class="pill" style="font-style:normal">ended 2 Dec</em></span></div><span class="wa">WhatsApp</span></div>
+          </div>
+        </div></div>
+        <p class="phone-cap">Owner · expiring list</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== B · CHALK -->
+  <section class="dir">
+    <div class="notes">
+      <h2>B · Chalk</h2>
+      <p class="feel">bright · blunt · scoreboard</p>
+      <p>The gym's whiteboard: chalk-white floor, rubber-plate black, numbers in a monospace like a scoreboard. Rows on ruled lines instead of cards. The shield navy becomes a header band, and red is the "you are here" mark.</p>
+      <h3>Palette</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#F2F0EB"></i><small>chalk #F2F0EB</small></div>
+        <div class="sw"><i style="background:#121212"></i><small>rubber</small></div>
+        <div class="sw"><i style="background:#5C5B57"></i><small>graphite</small></div>
+        <div class="sw"><i style="background:#17204A"></i><small>navy</small></div>
+        <div class="sw"><i style="background:#C81F28"></i><small>crimson</small></div>
+      </div>
+      <h3>Type</h3>
+      <p><b>Familjen Grotesk</b> for words, <b>IBM Plex Mono</b> for every number: reps, kg, ₹, dates. Numbers never jump around as they change.</p>
+      <h3>Signature</h3>
+      <p>A <b>chalk stroke</b> is drawn through each set as you tick it, like crossing it off the board. Quick (200ms) and once per set.</p>
+      <h3>References</h3>
+      <ul class="refs">
+        <li><a href="https://www.hevyapp.com">Hevy</a>: light mode, clear set tables</li>
+        <li><a href="https://teenage.engineering">Teenage Engineering</a>: mono labels, blunt utility</li>
+        <li>A CrossFit box whiteboard (the WOD board)</li>
+      </ul>
+      <h3>Watch out</h3>
+      <p>Furthest from the original FitStrive look. Strongest in sunlight and on cheap screens.</p>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone chalk"><div class="scr">
+          <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+          <div class="band">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Andheri Fitness Club</span></div>
+            <p class="tag">Day 2 of 4 · saved on this phone</p>
+            <h1>Push Day A</h1>
+            <div class="meta"><span>18:24 elapsed</span><span>1 of 5 done</span></div>
+          </div>
+          <div class="body">
+            <div class="exh"><b>Bench Press</b><span>last: 8 × 40</span></div>
+            <div class="cols"><span>Set</span><span>Reps</span><span>Kg</span><span></span></div>
+            <div class="set done"><span class="no">01</span><span class="num">10</span><span class="num">40</span><span class="tick"></span>
+              <svg class="strike" viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M2 9 C 40 5, 80 10, 120 6 S 180 4, 198 7" fill="none" stroke="#C81F28" stroke-width="3" stroke-linecap="round"/></svg></div>
+            <div class="set done"><span class="no">02</span><span class="num">8</span><span class="num">42.5</span><span class="tick"></span>
+              <svg class="strike" viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M2 6 C 50 9, 90 4, 130 8 S 182 6, 198 5" fill="none" stroke="#C81F28" stroke-width="3" stroke-linecap="round"/></svg></div>
+            <div class="set now"><span class="no">03</span><span class="num">8</span><span class="num">42.5</span><span class="tick"></span></div>
+            <div class="set"><span class="no">04</span><span class="num" style="color:var(--dust)">8</span><span class="num" style="color:var(--dust)">42.5</span><span class="tick" style="border-color:var(--dust)"></span></div>
+            <div class="next"><b>Incline Dumbbell Press</b><span class="mono" style="font-size:12px">3 × 10</span></div>
+          </div>
+          <div class="finish"><small>1 of 5 exercises</small><span class="btn">Finish workout</span></div>
+        </div></div>
+        <p class="phone-cap">Member · logging a workout</p>
+      </div>
+      <div>
+        <div class="phone chalk"><div class="scr">
+          <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+          <div class="band">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Owner</span></div>
+            <p class="tag">Andheri Fitness Club</p>
+            <h1>Expiring</h1>
+          </div>
+          <div class="body">
+            <div class="tally">
+              <div class="hot"><strong>6</strong><span>this week</span></div>
+              <div><strong>4</strong><span>ended</span></div>
+              <div><strong>2</strong><span>approvals</span></div>
+            </div>
+            <p class="section-t">This week</p>
+            <div class="row"><div><b>Rohan Mehta</b><span>₹1,500 · <em>2 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <div class="row"><div><b>Priya Nair</b><span>₹4,000 · <em>4 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <div class="row"><div><b>Arjun Singh</b><span>₹1,500 · <em>6 days left</em></span></div><span class="wa">WhatsApp</span></div>
+            <p class="section-t">Ended recently</p>
+            <div class="row"><div><b>Kavya Reddy</b><span>₹1,500 · ended 09 Dec</span></div><span class="wa">WhatsApp</span></div>
+          </div>
+        </div></div>
+        <p class="phone-cap">Owner · expiring list</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== C · REGISTER -->
+  <section class="dir">
+    <div class="notes">
+      <h2>C · Register</h2>
+      <p class="feel">trusted · familiar · handwritten</p>
+      <p>Most Indian gyms already run on a register book: ruled paper, a red margin, entries in blue ballpoint. FitStrive becomes the register that does the maths. Logo red is the margin line; logo navy is the ink.</p>
+      <h3>Palette</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#FBF7EE"></i><small>paper #FBF7EE</small></div>
+        <div class="sw"><i style="background:#1F1C17"></i><small>print</small></div>
+        <div class="sw"><i style="background:#1E3A8F"></i><small>ballpoint</small></div>
+        <div class="sw"><i style="background:#C8202B"></i><small>margin red</small></div>
+        <div class="sw"><i style="background:#D6DEEC"></i><small>ruling</small></div>
+      </div>
+      <h3>Type</h3>
+      <p><b>Source Serif 4</b> for names and titles (printed), <b>Public Sans</b> for the interface. Anything a person entered (reps, kg, ₹) is in blue ink, so you can see what's yours.</p>
+      <h3>Signature</h3>
+      <p><b>Rubber stamps</b> for status: EXPIRES IN 2 DAYS, EXPIRED, PAID, stamped a little crooked. Dates sit in the margin, just like the paper register.</p>
+      <h3>References</h3>
+      <ul class="refs">
+        <li>The paper register at the front desk of most Indian gyms</li>
+        <li><a href="https://mercury.com">Mercury</a>: calm, trustworthy money screens</li>
+        <li><a href="https://bear.app">Bear</a>: warm paper and serif done well</li>
+      </ul>
+      <h3>Watch out</h3>
+      <p>Feels calm and administrative. Great for the owner, softer energy for members mid-workout.</p>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone reg"><div class="scr">
+          <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+          <div class="body">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Andheri Fitness Club</span></div>
+            <h1>Push Day A</h1>
+            <p class="sub">Day 2 of 4 · saved on this phone</p>
+            <div class="exh"><b>Bench Press</b><span>last 8 × 40 kg</span></div>
+            <div class="set done"><span class="marg">1</span><span class="num">10<small>reps</small></span><span class="num">40<small>kg</small></span><span class="box">✓</span></div>
+            <div class="set done"><span class="marg">2</span><span class="num">8<small>reps</small></span><span class="num">42.5<small>kg</small></span><span class="box">✓</span></div>
+            <div class="set now"><span class="marg" style="color:var(--margin)">3</span><span class="num">8<small>reps</small></span><span class="num">42.5<small>kg</small></span><span class="box"></span></div>
+            <div class="set"><span class="marg">4</span><span class="num" style="color:#62729f">8<small>reps</small></span><span class="num" style="color:#62729f">42.5<small>kg</small></span><span class="box" style="border-color:#8f8673"></span></div>
+            <div class="later"><b>Incline Dumbbell Press</b><span>3 × 10</span></div>
+            <div class="later"><b>Cable Fly</b><span>3 × 12</span></div>
+          </div>
+          <div class="finish"><small>1 of 5 exercises</small><span class="btn">Finish</span></div>
+        </div></div>
+        <p class="phone-cap">Member · logging a workout</p>
+      </div>
+      <div>
+        <div class="phone reg"><div class="scr">
+          <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+          <div class="body">
+            <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="gym">Owner</span></div>
+            <h1>Expiring</h1>
+            <p class="sub">6 end this week · 4 ended in the last 30 days</p>
+            <div class="entry"><span class="marg">15<br>Dec</span><div><b>Rohan Mehta</b><span>Monthly · <span class="money" style="display:inline">₹1,500</span></span><span class="stampd soon">2 days left</span></div><span class="wa">WhatsApp</span></div>
+            <div class="entry"><span class="marg">17<br>Dec</span><div><b>Priya Nair</b><span>Quarterly · <span class="money" style="display:inline">₹4,000</span></span><span class="stampd soon">4 days left</span></div><span class="wa">WhatsApp</span></div>
+            <div class="entry"><span class="marg">19<br>Dec</span><div><b>Arjun Singh</b><span>Monthly · <span class="money" style="display:inline">₹1,500</span></span><span class="stampd soon">6 days left</span></div><span class="wa">WhatsApp</span></div>
+            <div class="entry"><span class="marg">9<br>Dec</span><div><b>Kavya Reddy</b><span>Monthly · <span class="money" style="display:inline">₹1,500</span></span><span class="stampd">Expired</span></div><span class="wa">WhatsApp</span></div>
+            <div class="entry"><span class="marg">2<br>Dec</span><div><b>Imran Shaikh</b><span>Half-yearly · <span class="money" style="display:inline">₹7,500</span></span><span class="stampd">Expired</span></div><span class="wa">WhatsApp</span></div>
+          </div>
+        </div></div>
+        <p class="phone-cap">Owner · expiring list</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

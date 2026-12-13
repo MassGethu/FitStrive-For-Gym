@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitStrive Gym · Forge type options</title>
+<!-- Board only. The app would self-host the chosen fonts (no Google request from members' phones). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Anek+Latin:wdth,wght@75..125,300..800&family=Chakra+Petch:wght@500;600;700&family=Hanken+Grotesk:wght@400..800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #E3E4E6; color: #1A1917; font: 15px/1.55 "Public Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 40px 28px 80px; }
+.head h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+.head p { margin: 4px 0 0; color: #4a4741; max-width: 760px; }
+.kicker { font: 600 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: #5c5851; margin: 40px 0 14px; }
+
+/* What changed: the size scale, shown once */
+.scale { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.scale div { background: #F6F5F2; border-radius: 10px; padding: 12px 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.scale b { display: block; font: 600 22px/1 "IBM Plex Mono", monospace; }
+.scale span { font-size: 13.5px; color: #4a4741; }
+
+.opt { display: grid; grid-template-columns: 320px 1fr; gap: 36px; padding: 36px 0; border-top: 1px solid rgba(0,0,0,.1); }
+.notes h2 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.notes .pair { margin: 4px 0 14px; font: 500 13px "IBM Plex Mono", monospace; color: #5c5851; }
+.notes p { margin: 0 0 12px; }
+.notes h3 { margin: 18px 0 6px; font: 600 11.5px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .07em; color: #5c5851; }
+.rec { display: inline-block; margin-bottom: 10px; padding: 3px 9px; border-radius: 99px; background: #1A1917; color: #fff; font: 600 11px "IBM Plex Mono", monospace; letter-spacing: .05em; text-transform: uppercase; }
+.specimen { background: #0A0D1C; color: #ECEEF3; border-radius: 12px; padding: 16px 18px; }
+.specimen .s1 { font-family: var(--display); font-weight: var(--display-wght); font-size: 32px; line-height: 1.05; letter-spacing: var(--display-track); font-stretch: var(--display-wdth); }
+.specimen .s2 { font-family: var(--num); font-weight: 600; font-size: 30px; font-variant-numeric: tabular-nums; margin: 8px 0 4px; font-stretch: var(--display-wdth); }
+.specimen .s3 { font-family: var(--text); font-size: 16px; color: #C9CEDA; margin: 0; }
+.phones { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.cap { font: 500 12px "IBM Plex Mono", monospace; color: #5c5851; margin: 10px 0 0; text-align: center; }
+@media (max-width: 1000px) { .opt { grid-template-columns: 1fr; } }
+
+/* ---------- Forge (unchanged colours; new type tokens) ---------- */
+.forge {
+  --night: #0A0D1C; --night-2: #10152A; --night-3: #171D38; --well: #070915;
+  --chrome: #ECEEF3; --steel: #A3AABD; --slate: #8089A2; --seam: rgba(236,238,243,.09);
+  --crimson: #E5262F; --crimson-deep: #A3121F; --crimson-text: #FF6B71; --cut: 10px;
+
+  /* Type scale for a 330px-wide phone, ratio ~1.25 from a 16px body.
+     Nothing that carries meaning goes below 13px. */
+  --fs-label: 13px;   /* column headers, group titles */
+  --fs-meta: 14px;    /* plan, last time, days left */
+  --fs-body: 16px;
+  --fs-name: 17px;    /* a member's name, an exercise in a list */
+  --fs-card: 20px;    /* exercise card title */
+  --fs-num: 26px;     /* reps and kg while logging */
+  --fs-h1: 32px;
+  --fs-hero: 72px;    /* the one big number on owner home / expiring */
+}
+.t-barlow { --display: "Barlow Semi Condensed", sans-serif; --display-wght: 700; --display-track: -0.005em; --display-wdth: 100%; --text: "Barlow", sans-serif; --num: "Barlow Semi Condensed", sans-serif; }
+.t-anek   { --display: "Anek Latin", sans-serif; --display-wght: 680; --display-track: -0.01em; --display-wdth: 88%; --text: "Anek Latin", sans-serif; --num: "Anek Latin", sans-serif; }
+.t-petch  { --display: "Chakra Petch", sans-serif; --display-wght: 700; --display-track: -0.01em; --display-wdth: 100%; --text: "Hanken Grotesk", sans-serif; --num: "Chakra Petch", sans-serif; }
+.t-anek .forge .ttl, .t-anek .forge .num, .t-anek .forge .btn, .t-anek .forge .count strong { font-stretch: 88%; }
+
+.phone { width: 346px; padding: 8px; border-radius: 44px; background: #0d0d0e; box-shadow: 0 30px 60px -30px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.4); }
+.forge .scr { position: relative; height: 690px; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+  background: radial-gradient(120% 40% at 100% 0%, rgba(163,18,31,.26), transparent 60%), radial-gradient(90% 35% at 0% 0%, rgba(40,44,120,.33), transparent 60%), var(--night);
+  color: var(--chrome); font-family: var(--text); font-size: var(--fs-body); line-height: 1.45; }
+.forge .statusbar { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font: 600 13px "Public Sans"; }
+.forge .body { flex: 1; overflow: hidden; padding: 0 18px; }
+.forge .tb { display: flex; align-items: center; gap: 9px; height: 52px; }
+.forge .tb img { width: 30px; height: 30px; }
+.forge .tb b { font-family: var(--display); font-weight: var(--display-wght); font-size: 19px; letter-spacing: .01em; }
+.forge .tb .who { margin-left: auto; font-size: var(--fs-meta); color: var(--steel); }
+
+.forge .ttl { margin: 10px 0 0; font-family: var(--display); font-weight: var(--display-wght); font-size: var(--fs-h1); line-height: 1.05; letter-spacing: var(--display-track); text-wrap: balance; }
+.forge .meta { margin: 6px 0 16px; font-size: var(--fs-meta); color: var(--steel); display: flex; align-items: center; gap: 8px; }
+.forge .meta i { width: 6px; height: 6px; background: #3DBE7A; transform: rotate(45deg); }
+
+.forge .ex { background: var(--night-2); padding: 14px 14px 12px; margin-bottom: 10px; box-shadow: 0 0 0 1px var(--seam);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.forge .ex-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.forge .ex-h b { font-family: var(--display); font-weight: var(--display-wght); font-size: var(--fs-card); letter-spacing: var(--display-track); }
+.forge .ex-h span { font-size: var(--fs-meta); color: var(--steel); white-space: nowrap; }
+.forge .last { margin: 2px 0 8px; font-size: var(--fs-meta); color: var(--steel); }
+.forge .cols { display: grid; grid-template-columns: 20px 1fr 1fr 48px; gap: 8px; font-size: var(--fs-label); font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: .06em; }
+.forge .cols span:nth-child(2), .forge .cols span:nth-child(3) { padding-left: 12px; }
+.forge .set { display: grid; grid-template-columns: 20px 1fr 1fr 48px; gap: 8px; align-items: center; margin-top: 7px; }
+.forge .no { font-size: var(--fs-meta); color: var(--slate); font-variant-numeric: tabular-nums; text-align: center; }
+.forge .num { height: 50px; display: flex; align-items: center; padding: 0 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--seam); border-radius: 4px;
+  font-family: var(--num); font-size: var(--fs-num); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.forge .set.done .num { background: transparent; color: var(--steel); }
+.forge .set.now .num { box-shadow: inset 0 0 0 1.5px var(--chrome); }
+.forge .set.todo .num { color: var(--slate); }
+.forge .gem { width: 48px; height: 50px; display: grid; place-items: center; }
+.forge .gem i { width: 30px; height: 30px; transform: rotate(45deg); border: 2px solid var(--slate); display: grid; place-items: center; border-radius: 3px; }
+.forge .gem i::after { content: "✓"; transform: rotate(-45deg); font-style: normal; font-weight: 900; font-size: 15px; color: transparent; font-family: "Public Sans"; }
+.forge .done .gem i { background: linear-gradient(135deg, var(--crimson), var(--crimson-deep)); border-color: var(--crimson); }
+.forge .done .gem i::after { color: #fff; }
+.forge .ex.closed { padding: 15px 14px; }
+.forge .ex.closed b { font-size: var(--fs-name); }
+
+.forge .finish { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px 26px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(transparent, var(--night) 26%); }
+.forge .finish small { color: var(--steel); font-size: var(--fs-meta); }
+.forge .finish small b { color: var(--chrome); font-size: var(--fs-body); }
+.forge .btn { height: 54px; padding: 0 32px; display: inline-flex; align-items: center; background: var(--crimson); color: #fff; font-family: var(--display); font-weight: var(--display-wght); font-size: 18px; letter-spacing: .02em;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+
+.forge .count { display: flex; align-items: flex-end; gap: 14px; margin: 14px 0 6px; }
+.forge .count strong { font-family: var(--num); font-size: var(--fs-hero); line-height: .82; font-weight: var(--display-wght); color: var(--crimson-text); font-variant-numeric: tabular-nums; }
+.forge .count span { font-size: var(--fs-body); color: var(--steel); line-height: 1.35; padding-bottom: 2px; }
+.forge .group { margin: 18px 0 2px; font-size: var(--fs-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--slate); }
+.forge .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--seam); }
+.forge .row > div { flex: 1; min-width: 0; }
+.forge .row b { display: block; font-size: var(--fs-name); font-weight: 600; line-height: 1.3; }
+.forge .row div > span { font-size: var(--fs-meta); color: var(--steel); }
+.forge .row em { font-style: normal; color: #F6C46A; white-space: nowrap; }
+.forge .row em.gone { color: var(--crimson-text); }
+.forge .wa { height: 44px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(61,190,122,.5); color: #74E3A6; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <h1>Forge: better type</h1>
+    <p>Same colours and facet as before. The font is now chosen for reading on a phone between sets, at real sizes: titles are no longer squeezed and all-caps, and nothing important is smaller than 13px.</p>
+  </header>
+
+  <p class="kicker">The new size scale (same for every option)</p>
+  <div class="scale">
+    <div><b>32</b><span>Page title (was 40, squeezed, all caps)</span></div>
+    <div><b>26</b><span>Reps and kg while logging (was 22)</span></div>
+    <div><b>20</b><span>Exercise card title (was 17)</span></div>
+    <div><b>17</b><span>Member and exercise names (was 16)</span></div>
+    <div><b>16</b><span>Body text (was 12.5 in places)</span></div>
+    <div><b>14</b><span>Secondary: plan, last time, days left (was 12.5)</span></div>
+    <div><b>13</b><span>Smallest: column and group labels (was 11)</span></div>
+  </div>
+
+  <!-- ============ OPTION 1 -->
+  <section class="opt t-barlow">
+    <div class="notes">
+      <span class="rec">My pick</span>
+      <h2>1 · Barlow</h2>
+      <p class="pair">Barlow Semi Condensed + Barlow</p>
+      <p>Based on road and stadium signs, so it reads fast at a glance from arm's length. The semi-condensed cut gives titles and numbers a sporty feel without squeezing them.</p>
+      <div class="specimen"><div class="s1">Push Day A</div><div class="s2">8 × 42.5 kg</div><p class="s3">Last time: 8 × 40 kg. Rohan Mehta · Monthly ₹1,500</p></div>
+      <h3>Why</h3>
+      <p>Very readable at 14–16px, numbers are clear and stay the same width, and it comes in many weights. One family, so the screen stays calm.</p>
+    </div>
+    <div class="phones">
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Push Day A</h1>
+          <p class="meta"><i></i>Day 2 of 4 · 18 min · saved on this phone</p>
+          <div class="ex">
+            <div class="ex-h"><b>Bench Press</b><span>Set 3 of 4</span></div>
+            <p class="last">Last time: 8 × 40 kg</p>
+            <div class="cols"><span></span><span>Reps</span><span>Kg</span><span></span></div>
+            <div class="set done"><span class="no">1</span><span class="num">10</span><span class="num">40</span><span class="gem"><i></i></span></div>
+            <div class="set done"><span class="no">2</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set now"><span class="no">3</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set todo"><span class="no">4</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+          </div>
+          <div class="ex closed"><div class="ex-h"><b>Incline Dumbbell Press</b><span>3 × 10</span></div></div>
+        </div>
+        <div class="finish"><small><b>1 of 5</b> exercises</small><span class="btn">Finish</span></div>
+      </div></div><p class="cap">Member · logging</p></div>
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Expiring</h1>
+          <div class="count"><strong>6</strong><span>memberships end<br>in the next 7 days</span></div>
+          <p class="group">This week</p>
+          <div class="row"><div><b>Rohan Mehta</b><span>Monthly ₹1,500 · <em>2 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Priya Nair</b><span>Quarterly ₹4,000 · <em>4 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Arjun Singh</b><span>Monthly ₹1,500 · <em>6 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <p class="group">Ended recently</p>
+          <div class="row"><div><b>Kavya Reddy</b><span>Monthly ₹1,500 · <em class="gone">ended 9 Dec</em></span></div><span class="wa">WhatsApp</span></div>
+        </div>
+      </div></div><p class="cap">Owner · expiring</p></div>
+    </div>
+  </section>
+
+  <!-- ============ OPTION 2 -->
+  <section class="opt t-anek">
+    <div class="notes">
+      <h2>2 · Anek Latin</h2>
+      <p class="pair">Anek Latin, one family</p>
+      <p>Made by Ek Type, a Mumbai type studio. Its width can be adjusted, so titles and numbers are slightly narrower than the text, all in one font. It also has matching versions for Hindi, Marathi, Tamil and others if regional languages come later.</p>
+      <div class="specimen"><div class="s1">Push Day A</div><div class="s2">8 × 42.5 kg</div><p class="s3">Last time: 8 × 40 kg. Rohan Mehta · Monthly ₹1,500</p></div>
+      <h3>Why</h3>
+      <p>Friendly, round and clearly Indian-made. Softer than Barlow, with less of a sports feel.</p>
+    </div>
+    <div class="phones">
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Push Day A</h1>
+          <p class="meta"><i></i>Day 2 of 4 · 18 min · saved on this phone</p>
+          <div class="ex">
+            <div class="ex-h"><b>Bench Press</b><span>Set 3 of 4</span></div>
+            <p class="last">Last time: 8 × 40 kg</p>
+            <div class="cols"><span></span><span>Reps</span><span>Kg</span><span></span></div>
+            <div class="set done"><span class="no">1</span><span class="num">10</span><span class="num">40</span><span class="gem"><i></i></span></div>
+            <div class="set done"><span class="no">2</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set now"><span class="no">3</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set todo"><span class="no">4</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+          </div>
+          <div class="ex closed"><div class="ex-h"><b>Incline Dumbbell Press</b><span>3 × 10</span></div></div>
+        </div>
+        <div class="finish"><small><b>1 of 5</b> exercises</small><span class="btn">Finish</span></div>
+      </div></div><p class="cap">Member · logging</p></div>
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Expiring</h1>
+          <div class="count"><strong>6</strong><span>memberships end<br>in the next 7 days</span></div>
+          <p class="group">This week</p>
+          <div class="row"><div><b>Rohan Mehta</b><span>Monthly ₹1,500 · <em>2 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Priya Nair</b><span>Quarterly ₹4,000 · <em>4 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Arjun Singh</b><span>Monthly ₹1,500 · <em>6 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <p class="group">Ended recently</p>
+          <div class="row"><div><b>Kavya Reddy</b><span>Monthly ₹1,500 · <em class="gone">ended 9 Dec</em></span></div><span class="wa">WhatsApp</span></div>
+        </div>
+      </div></div><p class="cap">Owner · expiring</p></div>
+    </div>
+  </section>
+
+  <!-- ============ OPTION 3 -->
+  <section class="opt t-petch">
+    <div class="notes">
+      <h2>3 · Chakra Petch</h2>
+      <p class="pair">Chakra Petch + Hanken Grotesk</p>
+      <p>Chakra Petch has cut-off corners on its letters, the same facet as the shield and the Forge buttons. It's used only for titles, numbers and the Finish button; everything you read is in Hanken Grotesk, a clean sans.</p>
+      <div class="specimen"><div class="s1">Push Day A</div><div class="s2">8 × 42.5 kg</div><p class="s3">Last time: 8 × 40 kg. Rohan Mehta · Monthly ₹1,500</p></div>
+      <h3>Why</h3>
+      <p>The most "on brand" with the logo. The risk is a gaming look if it spreads beyond titles and numbers.</p>
+    </div>
+    <div class="phones">
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>7:12</span><span>●●● 82%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Push Day A</h1>
+          <p class="meta"><i></i>Day 2 of 4 · 18 min · saved on this phone</p>
+          <div class="ex">
+            <div class="ex-h"><b>Bench Press</b><span>Set 3 of 4</span></div>
+            <p class="last">Last time: 8 × 40 kg</p>
+            <div class="cols"><span></span><span>Reps</span><span>Kg</span><span></span></div>
+            <div class="set done"><span class="no">1</span><span class="num">10</span><span class="num">40</span><span class="gem"><i></i></span></div>
+            <div class="set done"><span class="no">2</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set now"><span class="no">3</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+            <div class="set todo"><span class="no">4</span><span class="num">8</span><span class="num">42.5</span><span class="gem"><i></i></span></div>
+          </div>
+          <div class="ex closed"><div class="ex-h"><b>Incline Dumbbell Press</b><span>3 × 10</span></div></div>
+        </div>
+        <div class="finish"><small><b>1 of 5</b> exercises</small><span class="btn">Finish</span></div>
+      </div></div><p class="cap">Member · logging</p></div>
+      <div><div class="phone forge"><div class="scr">
+        <div class="statusbar"><span>9:40</span><span>●●● 64%</span></div>
+        <div class="body">
+          <div class="tb"><img src="FitStrive_logo.png" alt=""><b>FitStrive</b><span class="who">Andheri Fitness Club</span></div>
+          <h1 class="ttl">Expiring</h1>
+          <div class="count"><strong>6</strong><span>memberships end<br>in the next 7 days</span></div>
+          <p class="group">This week</p>
+          <div class="row"><div><b>Rohan Mehta</b><span>Monthly ₹1,500 · <em>2 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Priya Nair</b><span>Quarterly ₹4,000 · <em>4 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <div class="row"><div><b>Arjun Singh</b><span>Monthly ₹1,500 · <em>6 days left</em></span></div><span class="wa">WhatsApp</span></div>
+          <p class="group">Ended recently</p>
+          <div class="row"><div><b>Kavya Reddy</b><span>Monthly ₹1,500 · <em class="gone">ended 9 Dec</em></span></div><span class="wa">WhatsApp</span></div>
+        </div>
+      </div></div><p class="cap">Owner · expiring</p></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
