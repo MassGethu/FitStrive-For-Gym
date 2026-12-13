@@ -47,6 +47,7 @@
   --radius: 6px;
   --cut: 10px;      /* the facet: size of the cut-off corner */
   --tap: 48px;      /* minimum height for anything you tap with a thumb */
+  --sidebar: 16.5rem; /* laptop sidebar width */
 
   /* Type: Barlow for reading, Barlow Semi Condensed for titles, numbers and buttons. */
   --font: "Barlow", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -69,7 +70,7 @@
 }
 
 /* The facet, reused. A polygon that cuts the top-left and bottom-right corners. */
-.button, .card, .menu, .list, .finish-bar .button {
+.button, .card, .menu, .list, .finish-bar .button, .tile, .hero-card {
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
 
@@ -118,7 +119,11 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thi
 .brand-hero img { width: 128px; height: 128px; }
 .brand-hero span { font-family: var(--font-display); font-weight: 800; font-size: 2.75rem; line-height: 1; letter-spacing: 0.005em; }
 
-.page { padding: 1rem 1rem 3rem; max-width: 30rem; margin: 0 auto; }
+.page { padding: 1rem 1rem 3rem; max-width: 30rem; margin: 0 auto; animation: rise 240ms var(--ease-out) backwards; }
+/* Each page settles in from 6px below. "backwards" (not "both") so no transform is left
+   on .page afterwards: a leftover transform would change how sticky/fixed children behave. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.sidebar { display: none; }  /* laptops only: see "Laptop layout" at the end */
 
 h1, h2, .card__title { font-family: var(--font-display); font-weight: 700; }
 h1 { font-size: var(--fs-h1); line-height: 1.1; letter-spacing: -0.005em; margin: 0.5rem 0 0.5rem; text-wrap: balance; }
@@ -315,13 +320,68 @@ h3 { font-size: var(--fs-name); margin: 0 0 0.5rem; }
 a.button.section { display: flex; }
 
 @media (prefers-reduced-motion: reduce) {
-  .button { transition: none; }
+  .button, .tile, .hero-card, .hero-card__go { transition: none; }
+  .page { animation: none; }
 }
 
 @media (min-width: 40rem) {
   .page { padding-top: 2rem; }
   h1 { font-size: 2.5rem; }
 }
+
+/* --- Home: page head, number tiles, today card ------------------------------------- */
+.page-head { margin-bottom: 1.5rem; }
+.page-head h1 { margin: 0.25rem 0; }
+.page-head .lead { margin: 0; }
+.go { color: var(--faint); font-size: 1.375rem; line-height: 1; }
+
+/* The owner's four numbers. Big display figures; the label is quiet underneath. */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.tile {
+  display: grid; align-content: space-between; gap: 0.75rem;
+  min-height: 7rem; padding: 1rem 1rem 0.875rem;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink); text-decoration: none;
+  transition: transform var(--t-press) var(--ease-out), background-color var(--t-press) var(--ease-out);
+}
+.tile__num { font-family: var(--font-display); font-weight: 700; font-size: 2.75rem; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tile__label { font-size: var(--fs-meta); font-weight: 600; color: var(--muted); }
+/* "Act on this": a red-lit tile. Used only when the number is above zero. */
+.tile--act {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 24%, var(--surface)) 0%, var(--surface) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.tile--act .tile__num { color: var(--accent-text); }
+.tile--act .tile__label { color: var(--ink); }
+.tile:active { transform: scale(0.98); }
+.tiles__note { margin: 0.75rem 0 0; font-size: var(--fs-meta); }
+.tiles__note a { color: var(--muted); }
+
+/* Two columns side by side once there's room; stacked on phones. */
+.split { display: grid; gap: 0 1.5rem; align-items: start; }
+
+/* The member's focal point on home: a big card that opens Today. */
+.hero-card {
+  position: relative; display: grid; align-content: end; gap: 0.375rem;
+  min-height: 10rem; padding: 1.25rem 1.25rem 1.375rem;
+  color: var(--ink); text-decoration: none;
+  /* The original FitStrive crimson glow, in the corner the arrow sits in. */
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(217, 35, 48, 0.34), transparent 60%),
+    linear-gradient(160deg, #1A2142, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: transform var(--t-press) var(--ease-out);
+}
+.hero-card__title { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; line-height: 1.1; }
+.hero-card__note { color: var(--muted); font-size: var(--fs-meta); }
+.hero-card__go { position: absolute; top: 0.875rem; right: 1.25rem; font-size: 1.625rem; color: var(--accent-text); transition: transform 200ms var(--ease-out); }
+.hero-card:active { transform: scale(0.98); }
+.split > .hero-card { margin-bottom: 1rem; }
+.split > .menu--spaced { margin-top: 0; }
+
+/* Cards in a grid (progress by exercise): one column on phones. */
+.card-grid { display: grid; gap: 1rem; margin-top: 1rem; }
+.card-grid > .card { margin-top: 0; }
 
 /* --- Logging (workouts) ------------------------------------------------------------- */
 .button--big { min-height: 3.75rem; font-size: 1.375rem; }
@@ -436,3 +496,87 @@ a.button.section { display: flex; }
 .numbers th { font-size: var(--fs-label); color: var(--muted); font-weight: 600; }
 .numbers tr:last-child td { border-bottom: 0; }
 .numbers--good { font-weight: 700; }
+
+/* ---------- 5. Bigger screens -------------------------------------------------------- */
+
+/* Mouse users get hover states; touch screens skip them (they'd stick after a tap). */
+@media (hover: hover) {
+  .menu__item:hover, .list__link:hover, .pick:hover { background: var(--raised); }
+  .tile:hover { background-color: var(--raised); }
+  .tile--act:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+  .hero-card:hover .hero-card__go { transform: translateX(4px); }
+  .chip:hover { box-shadow: inset 0 0 0 1px var(--muted); }
+  .crumb a:hover { color: var(--ink); }
+}
+
+@media (min-width: 40rem) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile__num { font-size: 3rem; }
+}
+
+@media (min-width: 48rem) {
+  .split { grid-template-columns: 1fr 1fr; }
+  .split > .hero-card { margin-bottom: 0; min-height: 100%; }
+  /* Trainer links in one row of three. */
+  .menu--grid { grid-template-columns: repeat(3, 1fr); }
+  .menu--grid .menu__item + .menu__item { border-top: 0; border-left: 1px solid var(--line); }
+  /* Tablets have no sidebar: let wide pages (home, progress) use more of the screen. */
+  .page--wide { max-width: 46rem; }
+  body:has(.page--wide) .topbar { max-width: 46rem; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Laptop layout: a fixed sidebar on the left replaces the top bar, and pages widen.
+   body:has(> .sidebar) means "a page that shows the sidebar", so log-in pages
+   (which don't) keep their narrow centred column. */
+@media (min-width: 64rem) {
+  body:has(> .sidebar) { padding-left: var(--sidebar); }
+  body:has(> .sidebar) .topbar { display: none; }
+  body:has(> .sidebar) .page { max-width: 48rem; padding: 2.75rem 2.5rem 4rem; }
+  body:has(> .sidebar) .page--wide { max-width: 70rem; }
+  body:has(> .sidebar) .page--narrow { max-width: 36rem; }
+  body:has(> .sidebar) .form { max-width: 34rem; }
+  /* The sidebar already has "Your profile". */
+  body:has(> .sidebar) .home-profile { display: none; }
+
+  .sidebar {
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0 auto 0 0; z-index: 10;
+    width: var(--sidebar); padding: 1.25rem 0.875rem 1rem;
+    background: rgba(7, 9, 21, 0.55);
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+  }
+  .sidebar .brand { padding: 0 0.5rem; margin-bottom: 0.5rem; }
+  .sidebar .brand img { width: 40px; height: 40px; }
+  .sidebar .brand span { font-size: 1.375rem; }
+  .sidebar__nav { flex: 1; }
+  .sidebar__title {
+    margin: 1.375rem 0.75rem 0.375rem;
+    font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .sidebar__link {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    min-height: 40px; padding: 0 0.75rem 0 1.625rem; border-radius: 4px;
+    color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9375rem;
+    transition: background-color var(--t-press) var(--ease-out), color var(--t-press) var(--ease-out);
+  }
+  .sidebar__link:hover { background: var(--surface); color: var(--ink); }
+  .sidebar__link--current { background: var(--raised); color: var(--ink); font-weight: 600; }
+  /* The current page is marked with the same red gem as a finished set. */
+  .sidebar__link--current::before {
+    content: ""; position: absolute; left: 0.625rem; top: 50%;
+    width: 7px; height: 7px; border-radius: 1px; background: var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .sidebar__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+  .sidebar__me { display: grid; min-width: 0; padding: 0.375rem 0.75rem; border-radius: 4px; color: var(--ink); text-decoration: none; }
+  .sidebar__me:hover { background: var(--surface); }
+  .sidebar__me strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar__me span { font-size: var(--fs-label); color: var(--muted); }
+  .sidebar form { margin: 0; }
+  .sidebar .link-button { color: var(--muted); font-size: var(--fs-meta); }
+  .sidebar .link-button:hover { color: var(--ink); }
+}

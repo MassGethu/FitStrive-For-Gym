@@ -17,8 +17,10 @@
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
 <body>
-  {# Pages with the big brand block (log in, sign up) replace this with it. #}
+  {# Pages with the big brand block (log in, sign up) replace this whole block, #}
+  {# so they get neither the top bar nor the sidebar. #}
   {% block topbar %}
+    {# Phones: the top bar. Hidden on laptops, where the sidebar takes over. #}
     <header class="topbar">
       <a class="brand" href="{% url 'core:home' %}">
         {# alt is empty: the word next to it already says FitStrive. #}
@@ -33,9 +35,42 @@
         </form>
       {% endif %}
     </header>
+
+    {% if user.is_authenticated %}
+      {# Laptops: the sidebar. Links come from core/context_processors.py (nav). #}
+      <aside class="sidebar" aria-label="Main">
+        <a class="brand" href="{% url 'core:home' %}">
+          <img src="{% static 'core/img/logo-96.png' %}" alt="" width="40" height="40">
+          <span>FitStrive</span>
+        </a>
+        <nav class="sidebar__nav">
+          {% for section in nav_sections %}
+            <p class="sidebar__title">{{ section.title }}</p>
+            <ul>
+              {% for link in section.links %}
+                <li><a href="{{ link.url }}" class="sidebar__link{% if link.current %} sidebar__link--current{% endif %}"{% if link.current %} aria-current="page"{% endif %}>
+                  <span>{{ link.label }}</span>{% if link.badge %}<span class="badge">{{ link.badge }}</span>{% endif %}
+                </a></li>
+              {% endfor %}
+            </ul>
+          {% endfor %}
+        </nav>
+        <div class="sidebar__foot">
+          <a class="sidebar__me" href="{% url 'accounts:profile' %}">
+            <strong>{{ user.get_short_name|default:user.email }}</strong>
+            <span>Your profile</span>
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Log out</button>
+          </form>
+        </div>
+      </aside>
+    {% endif %}
   {% endblock %}
 
-  <main class="page">
+  {# page_class: page--wide for grids (home, progress), page--narrow for the logging screen. #}
+  <main class="page {% block page_class %}{% endblock %}">
     {% if messages %}
       <ul class="messages">
         {% for message in messages %}<li class="message message--{{ message.tags }}">{{ message }}</li>{% endfor %}

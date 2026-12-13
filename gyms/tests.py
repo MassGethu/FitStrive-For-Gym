@@ -451,7 +451,9 @@ class HomeTests(GymTestCase):
         self.pending(make_user("priya@example.com"))
         self.client.force_login(self.owner)
         response = self.client.get(reverse("core:home"))
-        self.assertContains(response, "1 waiting")
+        # The count is the big number on the "Waiting for approval" tile.
+        self.assertContains(response, '<span class="tile__num">1</span>', html=True)
+        self.assertContains(response, "Waiting for approval")
         self.assertContains(response, reverse("gyms:approvals"))
 
     def test_owner_who_also_trains_sees_both_sections(self):

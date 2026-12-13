@@ -399,7 +399,9 @@ class CountsAndMemberListTests(OwnerTestCase):
 
     def test_owner_home_shows_counts_that_open_their_lists(self):
         page = self.client.get(reverse("core:home"))
-        self.assertContains(page, "1 waiting")
+        # The count is the big number on the "Waiting for approval" tile.
+        self.assertContains(page, '<span class="tile__num">1</span>', html=True)
+        self.assertContains(page, "Waiting for approval")
         self.assertContains(page, f'{reverse("memberships:members")}?status=active')
         self.assertContains(page, reverse("memberships:expiring"))
 

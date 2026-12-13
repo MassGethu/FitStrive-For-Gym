@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if day %}{{ day.name }}{% else %}Workout{% endif %}{% endblock %}
+{% block page_class %}page--narrow{% endblock %}
 {% block content %}
   {# Everything below #log is drawn by log.js from what's saved on this phone. #}
   {% csrf_token %}
