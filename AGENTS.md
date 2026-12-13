@@ -60,6 +60,7 @@ createdb fitstrive            # once
 LC_ALL=en_US.UTF-8 /opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 start
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver
+.venv/bin/python manage.py demo_data --reset   # optional: a demo gym with someone in every state (local only)
 ```
 
 `LC_ALL` avoids a macOS Postgres startup error ("postmaster became multithreaded"). Emails print in the `runserver` terminal locally.
@@ -91,7 +92,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
 4. ✅ Exercises, templates, programs, assignments (done Dec 13), plus O7 trainer assignment.
 5. ✅ Logging screen (done Dec 13): Today screen, logging saved on the phone and sent once on Finish (`workouts/static/workouts/log.js`), summary with personal bests.
 6. ✅ History, progress, trainer views (done Dec 13): M5–M7, T5–T8 and the O9 last-workout column. Who sees workouts is decided in `core/permissions.py` (`own_sessions`, `sessions_visible_to`, `owner_activity`).
-7. Permission tests and a real-phone walkthrough in every role
+7. Permission tests and a real-phone walkthrough in every role. Tests done Dec 13: `core/tests.py` checks PRD section 7 row by row over HTTP, plus reassignment, leaving (the owner's "Remove from gym") and every private URL refusing logged-out visitors. Still to do: the real-phone walkthrough in `docs/WALKTHROUGH.md`.
 8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
 
 Until deploy, test on phones through a Cloudflare tunnel (see below).

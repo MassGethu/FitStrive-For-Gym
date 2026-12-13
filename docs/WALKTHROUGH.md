@@ -1,0 +1,66 @@
+# Phone walkthrough
+
+A check of every role on a real phone, before the pilot (AGENTS.md build item 7) and again on the live site after deploy. About 30 minutes. Use two phones if you can (one member, one trainer or owner), or two browsers on one phone.
+
+## Set up
+
+```bash
+.venv/bin/python manage.py demo_data --reset      # prints the password for every demo account
+.venv/bin/python manage.py runserver
+cloudflared tunnel --url http://localhost:8000    # second terminal; open the https address on the phone
+```
+
+Demo accounts (all `@demo.test`, same password): `owner`, `karan` and `tanvi` (trainers), `asha` (4 weeks of workouts), `bina` (no workouts, membership ends in 3 days), `chirag` (expired), `dev` (waiting for approval), `esha` (left the gym).
+
+Write down anything that looks wrong, is hard to tap or is slow, with the step number. Stop the tunnel (Ctrl+C) when you finish.
+
+## 1. Joining (new person, phone 1)
+
+1. Log in as `owner`, open **Invite link**, and send it to the phone (WhatsApp to yourself).
+2. On the phone, open the link in a private tab and sign up as a new person. Check that the date picker, the phone keyboard and the consent screen are all easy to use.
+3. Try a birth date under 18: you should be refused, kindly.
+4. After signing up you should see "waiting for approval" and nothing else.
+
+## 2. Owner
+
+1. Home: the counts (approvals, expiring, active, expired) match the demo data.
+2. **Approvals**: approve the person from step 1 and also `dev`. Both disappear from the list.
+3. **Expiring this week**: Bina is there. Tap the WhatsApp button and check that the message is right and goes to her number (don't send it).
+4. Open Bina: add a payment of ₹750. The amount she owes drops to ₹0.
+5. Open Chirag (expired): **Renew**. The new membership starts today.
+6. Change Asha's trainer to Tanvi, then back to Karan.
+7. Members list and Asha's page: you see the last workout date and "this week" count, and **no** sets, weights, exercises or comments.
+8. Remove the person you approved in step 2 (bottom of their page). They drop off the list.
+
+## 3. Trainer (`karan`)
+
+1. **Your clients**: Bina is on top ("No workouts yet"), then Asha. Esha (left the gym) is not there.
+2. Open Asha: recent workouts, best sets, Progress link. You see no phone number, email or birth date.
+3. Open her latest workout and edit the comment. Save an empty comment and the comment is removed. Write one again.
+4. **Templates**: open "Strength base", change a weight, and check that Asha's own program did **not** change.
+5. Open Asha's program and change a target. Log in as Asha (step 4) and check that she sees the change.
+6. Bina: **Log a workout for Bina**, do two sets, Finish. It shows "Logged by Karan Mehta".
+7. Log in as `tanvi`: she sees Chirag only, and opening Asha's address (copy it from Karan's phone) gives "not found".
+
+## 4. Member (`asha`, ideally at the gym on mobile data)
+
+1. Home → **Today's workout** → start Day A.
+2. Log every set with one thumb. Change a weight, mark a set done, add a set, remove one.
+3. **Offline test:** turn on airplane mode halfway, log two more sets, lock the phone, unlock it, reload the page. Nothing is lost. Tap Finish: it waits. Turn airplane mode off: it sends, and the summary shows personal bests.
+4. **History**: the workout is there with Karan's comment on the earlier one. Edit a set and delete a test workout.
+5. **Progress**: week bars (empty weeks are grey, never red), squat chart going up, "+… kg vs your first session".
+6. **My program**, **My gym** (plan, end date, payments) and **Your profile** (change your phone number).
+
+## 5. Leaving (`esha`)
+
+1. Log in as `esha`: home says she's not in a gym, and **Your records** still opens her history, progress and program.
+2. **My program** has no edit buttons; **Today's workout** is gone.
+3. As `karan`, Esha's old address gives "not found".
+
+## 6. All phones
+
+- Text is readable in sunlight and nothing needs zooming in or scrolling sideways.
+- Every button is easy to hit with a thumb; nothing important sits under the browser's bottom bar.
+- Back (the phone's back gesture) never loses a half-logged workout.
+- Log out, then log in again with the password manager's autofill.
+- Forgot password: the email arrives (in the `runserver` terminal locally) and the link works on the phone.
