@@ -12,7 +12,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from core.permissions import owner_required
+from core.permissions import owner_activity, owner_required
 from core.templatetags.money import inr
 from training import services as training_services
 from training.forms import TrainerPickForm
@@ -110,6 +110,8 @@ def member_detail(request, gym, user_id):
             "gym": gym,
             "person": person,
             "row": services.MemberRow(user=person, current_end=person.current_end),
+            # O9: only the last workout date and sessions this week.
+            "activity": owner_activity(gym).get(person.pk),
             "memberships": services.memberships_of(person, gym),
             "trainer": trainer,
             "trainer_form": TrainerPickForm(

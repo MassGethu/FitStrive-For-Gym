@@ -18,7 +18,7 @@
       {% for row in rows %}
         <li>
           <a class="list__row list__link" href="{% url 'memberships:member' row.user.pk %}">
-            <span><strong>{{ row.user.name }}</strong><br><span class="muted">{{ row.user.phone|default:"No phone" }}{% if row.trainer_name %} · {{ row.trainer_name }}{% endif %}</span></span>
+            <span><strong>{{ row.user.name }}</strong><br><span class="muted">{{ row.user.phone|default:"No phone" }}{% if row.trainer_name %} · {{ row.trainer_name }}{% endif %}<br>{% if row.last_workout %}Last workout {{ row.last_workout|date:"j M" }}{% else %}No workouts yet{% endif %}</span></span>
             {% include "memberships/_status.html" with status=row.status days_left=row.days_left %}
           </a>
         </li>

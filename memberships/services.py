@@ -23,7 +23,7 @@ from django.db.models import Max, Q, Sum
 from django.utils import timezone
 
 from gyms import services as gym_services
-from core.permissions import clients_of
+from core.permissions import clients_of, owner_activity
 from gyms.models import GymRole
 from training import services as training_services
 
@@ -62,6 +62,10 @@ class MemberRow:
     user: User
     current_end: datetime.date | None  # end date of their latest membership
     trainer_name: str = ""  # O9: their current trainer, if any
+    # O9: last workout date and sessions this week, and nothing else about
+    # their workouts (PRD section 7). From core.permissions.owner_activity.
+    last_workout: datetime.date | None = None
+    sessions_this_week: int = 0
 
     @property
     def status(self) -> str:
@@ -107,8 +111,15 @@ def member_rows(gym, query: str = "", status: str = "", trainer=None) -> list[Me
             match |= Q(phone__contains=digits)
         people = people.filter(match)
     trainer_names = training_services.trainer_names_by_member(gym)
+    activity = owner_activity(gym)
     rows = [
-        MemberRow(user=u, current_end=u.current_end, trainer_name=trainer_names.get(u.pk, ""))
+        MemberRow(
+            user=u,
+            current_end=u.current_end,
+            trainer_name=trainer_names.get(u.pk, ""),
+            last_workout=activity.get(u.pk, {}).get("last"),
+            sessions_this_week=activity.get(u.pk, {}).get("this_week", 0),
+        )
         for u in people
     ]
     if status:

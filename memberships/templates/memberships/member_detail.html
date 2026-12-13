@@ -12,6 +12,9 @@
     <div><dt>Email</dt><dd>{{ person.email }}</dd></div>
     <div><dt>Born</dt><dd>{{ person.date_of_birth|date:"j M Y"|default:"—" }}</dd></div>
     <div><dt>Gender</dt><dd>{{ person.get_gender_display|default:"—" }}</dd></div>
+    {# O9 / PRD section 7: the owner sees when they train, never what they lift. #}
+    <div><dt>Last workout</dt><dd>{{ activity.last|date:"j M Y"|default:"None yet" }}</dd></div>
+    <div><dt>This week</dt><dd>{{ activity.this_week|default:0 }} session{{ activity.this_week|default:0|pluralize }}</dd></div>
   </dl>
 
   <section class="section">
