@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My program{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>My program</h1>
+  {% if program %}
+    <p class="lead">{{ program.name }}{% if program.assigned_by %} · from {{ program.assigned_by.name }}{% endif %}</p>
+    {% include "training/_outline.html" with days=days %}
+  {% else %}
+    <p class="empty">No program assigned right now. Your trainer sets one up for you.</p>
+  {% endif %}
+
+  {% if past %}
+    <section class="section">
+      <h2>Earlier programs</h2>
+      {% for p, p_days in past %}
+        <details class="card">
+          <summary>{{ p.name }} · {{ p.created_at|date:"M Y" }}</summary>
+          {% include "training/_outline.html" with days=p_days %}
+        </details>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}

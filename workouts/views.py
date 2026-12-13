@@ -239,21 +239,59 @@ def progress(request):
 
 @login_required
 def my_gym(request):
-    """M7: for each gym where the person is an active member: trainer, plan and end date."""
+    """
+    M7 and PRD section 7 ("memberships and payments: view own"): for each gym
+    where the person is a member now, or has memberships from before, the
+    trainer, the current plan and end date, and every membership with its
+    payments.
+    """
+    from gyms.models import Gym
+    from memberships.models import Membership
+
+    active_ids = set(
+        active_roles(request.user).filter(role=GymRole.Role.MEMBER).values_list("gym", flat=True)
+    )
+    past_ids = set(Membership.objects.filter(user=request.user).values_list("gym", flat=True))
     gyms = []
-    for role in active_roles(request.user).filter(role=GymRole.Role.MEMBER).select_related("gym"):
-        membership = membership_services.current_membership(request.user, role.gym)
+    for gym in Gym.objects.filter(pk__in=active_ids | past_ids).order_by("name"):
+        memberships = list(
+            membership_services.memberships_of(request.user, gym).prefetch_related("payments")
+        )
+        current = memberships[0] if memberships else None
         gyms.append(
             {
-                "gym": role.gym,
-                "trainer": training_services.current_trainer(request.user, role.gym),
-                "membership": membership,
+                "gym": gym,
+                "is_member": gym.pk in active_ids,
+                # A former member's old trainer isn't theirs any more.
+                "trainer": training_services.current_trainer(request.user, gym) if gym.pk in active_ids else None,
+                "membership": current,
+                "memberships": memberships,
                 "row": membership_services.MemberRow(
-                    user=request.user, current_end=membership.end_date if membership else None
+                    user=request.user, current_end=current.end_date if current else None
                 ),
             }
         )
     return render(request, "workouts/my_gym.html", {"gyms": gyms})
+
+
+@login_required
+def program(request):
+    """
+    PRD section 7, "Program: member views": the active program in full, and
+    earlier ones read-only. Still there after leaving the gym ("a read-only
+    copy of past programs"). Only the trainer edits, on the trainer pages.
+    """
+    programs = Program.objects.filter(user=request.user).order_by("status", "-created_at")
+    active = next((p for p in programs if p.status == Program.Status.ACTIVE), None)
+    return render(
+        request,
+        "workouts/program.html",
+        {
+            "program": active,
+            "days": training_services.plan_outline(active) if active else [],
+            "past": [(p, training_services.plan_outline(p)) for p in programs if p.status != Program.Status.ACTIVE],
+        },
+    )
 
 
 # --- Trainer views of a client (T6-T8) ---------------------------------------------------------------

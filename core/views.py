@@ -27,7 +27,11 @@ def home(request):
             # PRD section 3: "A pending member can log in but sees only a
             # 'waiting for approval' screen."
             return render(request, "core/waiting.html", {"pending": pending})
-        return render(request, "core/no_gym.html")
+        # A former member still has their records (PRD section 7).
+        has_records = (
+            user.workout_sessions.exists() or user.programs.exists() or user.memberships.exists()
+        )
+        return render(request, "core/no_gym.html", {"has_records": has_records})
 
     gym = owned_gym(user)
     return render(

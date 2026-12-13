@@ -1,0 +1,8 @@
+{# A person's own records. Shown to members, and to former members on the "no gym" page, #}
+{# because PRD section 7 says leaving a gym doesn't take their workouts away. #}
+<nav class="menu menu--spaced">
+  <a class="menu__item" href="{% url 'workouts:history' %}"><span>History</span></a>
+  <a class="menu__item" href="{% url 'workouts:progress' %}"><span>Progress</span></a>
+  <a class="menu__item" href="{% url 'workouts:program' %}"><span>My program</span></a>
+  <a class="menu__item" href="{% url 'workouts:my_gym' %}"><span>My gym</span></a>
+</nav>

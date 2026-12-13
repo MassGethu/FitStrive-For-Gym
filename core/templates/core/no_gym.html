@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Join your gym{% endblock %}
 {% block content %}
-  <h1>You're not in a gym yet</h1>
+  <h1>You're not in a gym {% if has_records %}right now{% else %}yet{% endif %}</h1>
   <p class="lead">Open the invite link your gym shared (on WhatsApp or the QR code at the front desk) to ask to join.</p>
+
+  {% if has_records %}
+    <section class="section">
+      <h2>Your records</h2>
+      <p class="muted">Your workouts and programs stay yours after you leave a gym.</p>
+      {% include "core/includes/records_menu.html" %}
+    </section>
+  {% endif %}
+  <section class="section">
+    <nav class="menu">
+      <a class="menu__item" href="{% url 'accounts:profile' %}"><span>Your profile</span></a>
+    </nav>
+  </section>
 {% endblock %}
