@@ -46,6 +46,21 @@ docs/PRD.md          the requirements
 - **Custom User model from the first migration** (`accounts.User`, `AUTH_USER_MODEL`), with email as the login field. Switching to one later is very painful, which is why it must be there from the start.
 - Keep business logic in plain functions in `services.py` inside each app, not in views or templates. Views stay thin.
 - Use class-based or function-based views consistently within an app. Pick one per app and say which.
+  Chosen so far: `accounts` class-based (Django's auth views are), `core` function-based.
+- Templates live in each app (`<app>/templates/<app>/`). Pages extend `base.html` (in `core`) and render fields with `core/includes/field.html`. Styles are in `core/static/core/app.css`.
+
+## Local setup
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env          # then set SECRET_KEY
+createdb fitstrive            # once
+LC_ALL=en_US.UTF-8 /opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 start
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver
+```
+
+`LC_ALL` avoids a macOS Postgres startup error ("postmaster became multithreaded"). Emails print in the `runserver` terminal locally.
 
 ## How to work on a task
 
@@ -64,6 +79,29 @@ FitScore, ranks, leaderboards, streaks · weeks and progression rules in program
 
 The data model must still *allow* home users and multiple gyms later. Don't build UI for them.
 
-## Build order (from PRD section 10)
+## Build order
 
-Dec 13 setup + deploy · Dec 14 gyms, invites, approvals, consent · Dec 15 owner operations · Dec 16 exercises, templates, programs, assignments · Dec 17 logging screen · Dec 18 history, progress, trainer views · Dec 19 permission tests, phone walkthrough, backup restore test.
+This replaces the day-by-day plan in PRD section 10. Build the features in this order, as fast as time allows: several can land on one day. Each one's "done when" is still the one in PRD section 10.
+
+1. ✅ Setup: repository, settings, User model, email login (done Dec 13)
+2. Gyms, invites, approvals, consent
+3. Owner operations: plans, memberships, payments, expiring list
+4. Exercises, templates, programs, assignments
+5. Logging screen
+6. History, progress, trainer views
+7. Permission tests and a real-phone walkthrough in every role
+8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
+
+Until deploy, test on phones through a Cloudflare tunnel (see below).
+
+## Testing on a phone before deploy
+
+With `runserver` running, in a second terminal:
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+Open the `https://<random>.trycloudflare.com` address it prints on the phone. `.env` already allows that host (`ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`); without them Django answers 400 or rejects form posts with a CSRF error.
+
+The tunnel puts your laptop's app on the public internet with `DEBUG=True` (error pages show code and settings). Share the address only with testers, and stop the tunnel (Ctrl+C) when you're done.
