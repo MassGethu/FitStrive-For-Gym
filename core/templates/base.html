@@ -4,21 +4,36 @@
   <meta charset="utf-8">
   {# width=device-width makes phones render at real size instead of zoomed out. #}
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16130f">
+  {# Colours the phone's browser bar to match the page (Forge night navy). #}
+  <meta name="theme-color" content="#0A0D1C">
   <title>{% block title %}FitStrive{% endblock %} · FitStrive</title>
+  <link rel="icon" type="image/png" href="{% static 'core/img/logo-96.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'core/img/logo-192.png' %}">
+  {# Fonts are our own files (core/static/core/fonts), so no request goes to Google. #}
+  {# Preload the two used on every page so text doesn't flash in a fallback font. #}
+  <link rel="preload" href="{% static 'core/fonts/barlow-400-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fonts/barlow-semi-condensed-700-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="{% url 'core:home' %}">FitStrive</a>
-    {% if user.is_authenticated %}
-      {# Logout must be a POST form in Django 5, not a link. #}
-      <form method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="link-button">Log out</button>
-      </form>
-    {% endif %}
-  </header>
+  {# Pages with the big brand block (log in, sign up) replace this with it. #}
+  {% block topbar %}
+    <header class="topbar">
+      <a class="brand" href="{% url 'core:home' %}">
+        {# alt is empty: the word next to it already says FitStrive. #}
+        <img src="{% static 'core/img/logo-96.png' %}" alt="" width="44" height="44">
+        <span>FitStrive</span>
+      </a>
+      {% if user.is_authenticated %}
+        {# Logout must be a POST form in Django 5, not a link. #}
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+      {% endif %}
+    </header>
+  {% endblock %}
 
   <main class="page">
     {% if messages %}

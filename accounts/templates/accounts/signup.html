@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Join {{ gym.name }}{% endblock %}
+{% block topbar %}{% include "core/includes/brand_hero.html" %}{% endblock %}
 {% block content %}
   {# Rendered by gyms.views.join: signup only happens through a gym's invite link. #}
   <p class="step">Step 1 of 2</p>
