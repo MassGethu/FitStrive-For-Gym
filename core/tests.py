@@ -455,3 +455,109 @@ class DemoDataCommandTests(TestCase):
         self.assertTrue(asha.workout_sessions.filter(comments__author=karan).exists())
         chirag_session = WorkoutSession.objects.get(user__email="chirag@demo.test")
         self.assertEqual(chirag_session.logged_by.email, "tanvi@demo.test")
+
+
+# --- The internal pilot numbers page (PRD sections 1 and 9) ------------------------------------------
+
+
+class PilotNumbersTests(SectionSevenTestCase):
+    """
+    The staff-only page with the S1-S4 measures. setUp from the section 7
+    tests gives one gym with Priya and Rahul (members), Tara and Tom (trainers).
+    The pilot here starts 13 days ago, so today is the last day of week 2.
+    """
+
+    def setUp(self):
+        super().setUp()
+        WorkoutSession.objects.all().delete()  # start from a clean count
+        self.start = timezone.localdate() - datetime.timedelta(days=13)
+        self.staff = make_user("dev@example.com", name="Developer", is_staff=True)
+
+    def at(self, user, days_after_start, hour=7):
+        """A session for `user`, at `hour` India time on a given pilot day."""
+        when = timezone.make_aware(
+            datetime.datetime.combine(self.start + datetime.timedelta(days=days_after_start), datetime.time(hour))
+        )
+        return WorkoutSession.objects.create(
+            user=user, gym=self.gym, title="Workout", started_at=when, ended_at=when + datetime.timedelta(minutes=40)
+        )
+
+    def report(self):
+        from core.services import pilot_report
+
+        return pilot_report(self.gym, self.start, timezone.localdate())
+
+    def test_only_staff_can_open_it(self):
+        url = reverse("core:pilot")
+        self.assert_codes(url, {None: 302, self.priya: 403, self.tara: 403, self.olga: 403, self.staff: 200})
+
+    def test_weekly_counts_and_s1(self):
+        for day in (8, 10):  # Priya: twice in week 2
+            self.at(self.priya, day)
+        self.at(self.rahul, 9)  # Rahul: once in week 2
+        self.at(self.rahul, 2)  # and once in week 1
+        report = self.report()
+        lines = {m.user: m.per_week for m in report.members}
+        self.assertEqual(lines[self.priya], [0, 2])
+        self.assertEqual(lines[self.rahul], [1, 1])
+        self.assertEqual((report.s1_count, report.s1_share, report.s1_met), (1, 0.5, True))
+        self.assertEqual(report.still_logging, 2)
+        self.assertTrue(report.s4_rethink)  # fewer than 3 still logging
+
+    def test_early_morning_counts_on_the_india_day(self):
+        # 5:30 a.m. in Kolkata is the previous evening in UTC. It must count
+        # in week 2 (day 7), not week 1 (day 6).
+        self.at(self.priya, 7, hour=5)
+        self.assertEqual({m.user: m.per_week for m in self.report().members}[self.priya], [0, 1])
+
+    def test_sessions_before_the_start_and_at_other_gyms_dont_count(self):
+        self.at(self.priya, -1)
+        other = WorkoutSession.objects.create(
+            user=self.priya, gym=self.other_gym, title="Elsewhere",
+            started_at=timezone.now() - datetime.timedelta(hours=3), ended_at=timezone.now() - datetime.timedelta(hours=2),
+        )
+        self.assertTrue(other.pk)
+        self.assertEqual({m.user: m.total for m in self.report().members}[self.priya], 0)
+
+    def test_member_who_left_during_the_pilot_still_counts(self):
+        self.at(self.priya, 3)
+        role = GymRole.objects.get(user=self.priya, gym=self.gym, role=Role.MEMBER)
+        role.status, role.ended_at = Status.ENDED, timezone.now()
+        role.save()
+        self.assertIn(self.priya, [m.user for m in self.report().members])
+
+    def test_pending_members_dont_count(self):
+        pending = make_user("new@example.com", name="New Person")
+        GymRole.objects.create(user=pending, gym=self.gym, role=Role.MEMBER, status=Status.PENDING)
+        self.assertNotIn(pending, [m.user for m in self.report().members])
+
+    def test_trainers_programs_and_on_behalf(self):
+        session = self.at(self.priya, 5)
+        session.logged_by = self.tara
+        session.save()
+        self.at(self.rahul, 5)  # logged by himself
+        report = self.report()
+        lines = {t.user: (t.programs, t.on_behalf) for t in report.trainers}
+        self.assertEqual(lines[self.tara], (1, 1))  # Priya's program from setUp
+        self.assertEqual(lines[self.tom], (0, 0))
+        self.assertEqual(report.s2_count, 1)
+        self.assertFalse(report.s2_met)
+
+    def test_whatsapp_taps(self):
+        from memberships.models import NudgeTap
+
+        NudgeTap.objects.create(membership=self.membership, tapped_by=self.olga)
+        self.assertEqual(self.report().taps, 1)
+
+    def test_page_shows_counts_not_workout_contents(self):
+        self.session = self.at(self.priya, 9)
+        workout_services.save_comment(self.session, self.tara, "Secret note")
+        page = self.as_(self.staff).get(reverse("core:pilot"), {"start": self.start.isoformat()})
+        self.assertContains(page, "Priya Sharma")
+        self.assertContains(page, "1 of 2")  # S2: Tara yes, Tom no
+        for detail in ("Secret note", "Back squat", "63.5"):
+            self.assertNotContains(page, detail)
+
+    def test_a_bad_start_date_falls_back(self):
+        page = self.as_(self.staff).get(reverse("core:pilot"), {"start": "not-a-date"})
+        self.assertEqual(page.status_code, 200)
