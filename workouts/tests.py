@@ -25,7 +25,9 @@ from training import services as training_services
 from training.models import Exercise, Program, Template
 
 from . import services
-from .models import SetLog, WorkoutSession
+from core.permissions import owner_activity, own_sessions, sessions_visible_to
+
+from .models import SessionComment, SetLog, WorkoutSession
 
 Role, Status = GymRole.Role, GymRole.Status
 
@@ -317,3 +319,312 @@ class SessionAccessTests(WorkoutTestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response["Location"])
+
+
+# =====================================================================================================
+# Feature 6: history, progress and the trainer and owner views (M5-M7, T5-T8, O9)
+# =====================================================================================================
+
+
+class HistoryTestCase(WorkoutTestCase):
+    """Adds Tom, a second trainer, and the gym's owner Olga, to the logging setup."""
+
+    def setUp(self):
+        super().setUp()
+        self.tom = self.person("tom@example.com", "Tom Trainer", Role.TRAINER)
+        self.olga = self.person("olga@example.com", "Olga Owner", Role.OWNER)
+
+    def log(self, user=None, sets=None, days_ago=0, day=None, exercise=None):
+        started = timezone.now() - datetime.timedelta(days=days_ago, hours=1)
+        data = self.payload(day=day, exercise=exercise, started=started,
+                            sets=[{**s, "done": True} for s in sets] if sets else None)
+        return services.record_session(user or self.priya, data).session
+
+
+class MemberHistoryTests(HistoryTestCase):
+    def test_history_lists_own_sessions_only(self):
+        mine = self.log()
+        theirs = self.log(user=self.rahul)
+        self.client.force_login(self.priya)
+        response = self.client.get(reverse("workouts:history"))
+        self.assertContains(response, reverse("workouts:session", args=[mine.pk]))
+        self.assertNotContains(response, reverse("workouts:session", args=[theirs.pk]))
+
+    def test_member_edits_a_set_and_removes_one(self):
+        session = self.log(sets=[{"reps": 5, "weight": 40}, {"reps": 5, "weight": 42.5}, {"reps": 5, "weight": 45}])
+        first, second, third = session.sets.all()
+        self.client.force_login(self.priya)
+        data = {"form-TOTAL_FORMS": "3", "form-INITIAL_FORMS": "3"}
+        for i, (s, reps, weight, delete) in enumerate(
+            [(first, 6, "40", False), (second, 5, "42.5", True), (third, 5, "47.5", False)]
+        ):
+            data |= {f"form-{i}-id": s.pk, f"form-{i}-reps": reps, f"form-{i}-weight_kg": weight}
+            if delete:
+                data[f"form-{i}-DELETE"] = "on"
+        response = self.client.post(reverse("workouts:session_edit", args=[session.pk]), data)
+        self.assertRedirects(response, reverse("workouts:session", args=[session.pk]))
+        self.assertEqual(
+            [(s.set_no, s.reps, s.weight_kg) for s in session.sets.all()],
+            [(1, 6, Decimal("40.00")), (2, 5, Decimal("47.50"))],  # renumbered after the removal
+        )
+
+    def test_edit_refuses_out_of_range_numbers(self):
+        session = self.log()
+        s = session.sets.first()
+        self.client.force_login(self.priya)
+        data = {"form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1",
+                "form-0-id": s.pk, "form-0-reps": 5, "form-0-weight_kg": "5000"}
+        self.client.post(reverse("workouts:session_edit", args=[session.pk]), data)
+        s.refresh_from_db()
+        self.assertEqual(s.weight_kg, Decimal("40.00"))
+
+    def test_member_deletes_own_session_after_confirming(self):
+        session = self.log()
+        self.client.force_login(self.priya)
+        url = reverse("workouts:session_delete", args=[session.pk])
+        self.assertContains(self.client.get(url), "can't be undone")
+        self.assertTrue(WorkoutSession.objects.filter(pk=session.pk).exists())  # GET deletes nothing
+        self.client.post(url)
+        self.assertFalse(WorkoutSession.objects.filter(pk=session.pk).exists())
+
+    def test_cannot_edit_or_delete_someone_elses_session(self):
+        session = self.log(user=self.rahul)
+        self.client.force_login(self.priya)
+        for name in ("workouts:session", "workouts:session_edit", "workouts:session_delete"):
+            with self.subTest(name=name):
+                self.assertEqual(self.client.get(reverse(name, args=[session.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("workouts:session_delete", args=[session.pk])).status_code, 404)
+        self.assertTrue(WorkoutSession.objects.filter(pk=session.pk).exists())
+
+    def test_trainer_cannot_edit_clients_session(self):
+        # PRD section 7: the trainer may view, comment and log on behalf, not edit.
+        session = self.log()
+        self.client.force_login(self.tara)
+        self.assertEqual(self.client.get(reverse("workouts:session_edit", args=[session.pk])).status_code, 404)
+
+    def test_member_who_left_keeps_history_progress_and_comments(self):
+        session = self.log()
+        services.save_comment(session, self.tara, "Great depth today")
+        GymRole.objects.filter(user=self.priya).update(status=Status.ENDED)
+        self.client.force_login(self.priya)
+        self.assertContains(self.client.get(reverse("workouts:history")), session.title)
+        self.assertContains(self.client.get(reverse("workouts:session", args=[session.pk])), "Great depth today")
+        self.assertContains(self.client.get(reverse("workouts:progress")), "Back squat")
+        # ...but can't log new workouts here.
+        self.assertEqual(self.client.get(reverse("workouts:today")).status_code, 403)
+
+
+class ProgressTests(HistoryTestCase):
+    def test_best_and_vs_first_session(self):
+        self.log(sets=[{"reps": 5, "weight": 40}], days_ago=10)
+        self.log(sets=[{"reps": 5, "weight": 45}, {"reps": 8, "weight": 40}], days_ago=5)
+        self.log(sets=[{"reps": 3, "weight": 50}], days_ago=1)
+        squat = services.progress(own_sessions(self.priya))[0]
+        self.assertEqual(squat.best.weight_kg, Decimal("50.00"))
+        self.assertEqual(squat.session_count, 3)
+        self.assertEqual(squat.vs_first, "+10 kg vs your first session (40 kg)")
+        self.assertEqual(squat.chart["count"], 3)
+
+    def test_bodyweight_progress_counts_reps(self):
+        self.log(sets=[{"reps": 8, "weight": None}], days_ago=3)
+        self.log(sets=[{"reps": 12, "weight": None}], days_ago=1)
+        pushups = services.progress(own_sessions(self.priya))[0]
+        self.assertEqual(pushups.vs_first, "+4 reps vs your first session (8)")
+
+    def test_one_session_has_no_chart(self):
+        self.log()
+        self.assertIsNone(services.progress(own_sessions(self.priya))[0].chart)
+
+    def test_weekly_counts_cover_five_weeks_and_zero_is_just_zero(self):
+        self.log(days_ago=0)
+        self.log(days_ago=14)
+        weeks = services.weekly_counts(own_sessions(self.priya))
+        self.assertEqual(len(weeks), 5)
+        self.assertTrue(weeks[0]["is_current"])
+        self.assertEqual(sum(w["count"] for w in weeks), 2)
+        self.assertIn(0, [w["count"] for w in weeks])
+
+    def test_progress_page_has_no_streak_words(self):
+        self.log()
+        self.client.force_login(self.priya)
+        page = self.client.get(reverse("workouts:progress")).content.decode().lower()
+        for word in ("streak", "missed", "rank", "leaderboard"):
+            self.assertNotIn(word, page)
+
+
+class MyGymTests(HistoryTestCase):
+    def test_shows_trainer_plan_and_end_date(self):
+        from memberships.models import MembershipPlan
+        from memberships.services import create_membership
+
+        plan = MembershipPlan.objects.create(gym=self.gym, name="Quarterly", duration_days=90, price=Decimal("4500"))
+        membership = create_membership(self.priya, self.gym, plan, timezone.localdate())
+        self.client.force_login(self.priya)
+        response = self.client.get(reverse("workouts:my_gym"))
+        self.assertContains(response, "Tara Trainer")
+        self.assertContains(response, "Quarterly")
+        self.assertContains(response, f"{membership.end_date:%-d %b %Y}")
+
+
+# --- Trainer (T5-T8) and section 7 ----------------------------------------------------------------
+
+
+class TrainerClientTests(HistoryTestCase):
+    def test_client_list_sorted_longest_since_last_workout_first(self):
+        training_services.assign_trainer(self.rahul, self.gym, self.tara)
+        anil = self.person("anil@example.com", "Anil Kumar", Role.MEMBER)
+        training_services.assign_trainer(anil, self.gym, self.tara)
+        self.log(user=self.priya, days_ago=1)
+        self.log(user=self.rahul, days_ago=6)
+        rows = services.client_rows(self.tara, self.gym)
+        # Anil never logged, so he's first; then Rahul (6 days), then Priya (1 day).
+        self.assertEqual([r.user for r in rows], [anil, self.rahul, self.priya])
+        self.assertEqual(rows[2].days_since, 1)
+
+    def test_client_list_counts_sessions_this_week(self):
+        self.log(days_ago=0)
+        self.log(days_ago=0)
+        self.log(days_ago=30)
+        row = services.client_rows(self.tara, self.gym)[0]
+        self.assertEqual(row.this_week, 2)
+
+    def test_client_detail_shows_sets_and_best(self):
+        self.log(sets=[{"reps": 5, "weight": 42.5}])
+        self.client.force_login(self.tara)
+        response = self.client.get(reverse("training:client", args=[self.priya.pk]))
+        self.assertContains(response, "Recent workouts")
+        self.assertContains(response, "5 × 42.5 kg")
+        self.assertContains(response, "Best sets")
+
+    def test_trainer_comments_and_member_sees_it(self):
+        session = self.log()
+        self.client.force_login(self.tara)
+        url = reverse("workouts:client_session", args=[self.priya.pk, session.pk])
+        self.client.post(url, {"text": "  Keep the chest   up  "})
+        comment = SessionComment.objects.get()
+        self.assertEqual((comment.text, comment.author), ("Keep the chest up", self.tara))
+        # Posting again edits the same comment rather than adding a second.
+        self.client.post(url, {"text": "Nice work"})
+        self.assertEqual(SessionComment.objects.get().text, "Nice work")
+        self.client.force_login(self.priya)
+        self.assertContains(self.client.get(reverse("workouts:session", args=[session.pk])), "Nice work")
+
+    def test_empty_comment_removes_it(self):
+        session = self.log()
+        services.save_comment(session, self.tara, "Hi")
+        services.save_comment(session, self.tara, "   ")
+        self.assertFalse(SessionComment.objects.exists())
+
+    def test_reassignment_moves_access_and_member_keeps_comment(self):
+        session = self.log()
+        services.save_comment(session, self.tara, "Great depth")
+        training_services.assign_trainer(self.priya, self.gym, self.tom)
+        tara_urls = [
+            reverse("training:client", args=[self.priya.pk]),
+            reverse("workouts:client_session", args=[self.priya.pk, session.pk]),
+            reverse("workouts:client_progress", args=[self.priya.pk]),
+            reverse("workouts:client_workout", args=[self.priya.pk]),
+        ]
+        self.client.force_login(self.tara)
+        for url in tara_urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+        with self.assertRaises(PermissionError):
+            services.save_comment(session, self.tara, "Sneaky")
+        self.assertFalse(sessions_visible_to(self.tara, self.priya).exists())
+        # Tom sees the session and Tara's comment, and can add his own.
+        self.client.force_login(self.tom)
+        response = self.client.get(reverse("workouts:client_session", args=[self.priya.pk, session.pk]))
+        self.assertContains(response, "Great depth")
+        services.save_comment(session, self.tom, "Welcome aboard")
+        self.assertEqual(session.comments.count(), 2)
+
+    def test_member_leaving_ends_trainer_access(self):
+        session = self.log()
+        GymRole.objects.filter(user=self.priya).update(status=Status.ENDED)
+        self.client.force_login(self.tara)
+        url = reverse("workouts:client_session", args=[self.priya.pk, session.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(services.client_rows(self.tara, self.gym), [])
+
+    def test_trainer_who_isnt_assigned_sees_nothing(self):
+        session = self.log()
+        self.client.force_login(self.tom)
+        self.assertEqual(
+            self.client.get(reverse("workouts:client_session", args=[self.priya.pk, session.pk])).status_code, 404
+        )
+        self.assertEqual(self.client.get(reverse("workouts:client_progress", args=[self.priya.pk])).status_code, 404)
+
+    def test_session_id_of_another_member_under_own_client_is_404(self):
+        # A trainer can't read Rahul's session by putting it under Priya's URL.
+        rahuls = self.log(user=self.rahul)
+        self.client.force_login(self.tara)
+        url = reverse("workouts:client_session", args=[self.priya.pk, rahuls.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+
+class LogOnBehalfTests(HistoryTestCase):
+    def sync_for(self, member, data):
+        return self.client.post(
+            reverse("workouts:client_sync", args=[member.pk]), json.dumps(data), content_type="application/json"
+        )
+
+    def test_trainer_logs_for_client_and_session_records_who(self):
+        self.client.force_login(self.tara)
+        page = self.client.get(reverse("workouts:client_workout", args=[self.priya.pk]), {"day": self.day_a.pk})
+        self.assertEqual(page.context["config"]["storageKey"], f"fitstrive.workout.{self.tara.pk}.for.{self.priya.pk}")
+        response = self.sync_for(self.priya, self.payload(self.day_a))
+        self.assertEqual(response.status_code, 201)
+        session = WorkoutSession.objects.get()
+        self.assertEqual((session.user, session.logged_by), (self.priya, self.tara))
+        self.assertEqual(response.json()["url"], reverse("workouts:client_session", args=[self.priya.pk, session.pk]))
+        # The member sees it in their history, marked as logged by Tara.
+        self.client.force_login(self.priya)
+        self.assertContains(self.client.get(reverse("workouts:session", args=[session.pk])), "Logged by Tara Trainer")
+
+    def test_cannot_log_for_someone_not_your_client(self):
+        self.client.force_login(self.tom)
+        self.assertEqual(self.sync_for(self.priya, self.payload()).status_code, 403)
+        self.client.force_login(self.priya)  # a member, not a trainer
+        self.assertEqual(self.sync_for(self.rahul, self.payload()).status_code, 403)
+        self.assertFalse(WorkoutSession.objects.exists())
+
+    def test_logged_out_gets_401(self):
+        self.assertEqual(self.sync_for(self.priya, self.payload()).status_code, 401)
+
+
+# --- Owner (O9) -----------------------------------------------------------------------------------------
+
+
+class OwnerActivityTests(HistoryTestCase):
+    def test_owner_sees_last_date_and_count_only(self):
+        self.log(sets=[{"reps": 5, "weight": 77.5}], days_ago=0)
+        activity = owner_activity(self.gym)
+        self.assertEqual(set(activity[self.priya.pk]), {"last", "this_week"})
+        self.assertEqual(activity[self.priya.pk]["this_week"], 1)
+        self.client.force_login(self.olga)
+        for url in (reverse("memberships:members"), reverse("memberships:member", args=[self.priya.pk])):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "Last workout")
+                self.assertNotContains(response, "77.5")
+                self.assertNotContains(response, "Back squat")
+
+    def test_owner_cannot_open_workout_pages(self):
+        session = self.log()
+        self.client.force_login(self.olga)
+        self.assertEqual(self.client.get(reverse("workouts:session", args=[session.pk])).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("workouts:client_session", args=[self.priya.pk, session.pk])).status_code, 403
+        )
+
+    def test_member_who_left_drops_out_of_owner_activity(self):
+        self.log()
+        GymRole.objects.filter(user=self.priya, role=Role.MEMBER).update(status=Status.ENDED)
+        self.assertNotIn(self.priya.pk, owner_activity(self.gym))
+
+    def test_sessions_at_another_gym_are_not_counted(self):
+        other = Gym.objects.create(name="Other Gym")
+        session = self.log()
+        WorkoutSession.objects.filter(pk=session.pk).update(gym=other)
+        self.assertNotIn(self.priya.pk, owner_activity(self.gym))
