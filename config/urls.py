@@ -7,5 +7,6 @@ urlpatterns = [
     path("", include("gyms.urls")),
     path("", include("memberships.urls")),
     path("", include("training.urls")),
+    path("", include("workouts.urls")),
     path("", include("core.urls")),
 ]

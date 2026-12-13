@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if day %}{{ day.name }}{% else %}Workout{% endif %}{% endblock %}
+{% block content %}
+  {# Everything below #log is drawn by log.js from what's saved on this phone. #}
+  {% csrf_token %}
+  <p class="crumb"><a href="{% url 'workouts:today' %}">← Today</a></p>
+  <h1 id="log-title">{% if day %}{{ day.name }}{% else %}Workout{% endif %}</h1>
+  <p id="log-status" class="log-status" role="status" aria-live="polite"></p>
+
+  <div id="log"><p class="muted">Loading…</p></div>
+
+  <button type="button" id="add-exercise" class="button button--secondary section">+ Add exercise</button>
+
+  <dialog id="add-dialog" class="sheet" aria-labelledby="add-heading">
+    <div class="section__head">
+      <h2 id="add-heading" class="card__title">Add exercise</h2>
+      <button type="button" id="add-close" class="link-button">Close</button>
+    </div>
+    <input type="search" id="add-search" class="search-input" placeholder="Search, e.g. squat or chest" aria-label="Search exercises" autocomplete="off">
+    <ul id="add-results" class="picks"></ul>
+  </dialog>
+
+  {# Stays at the bottom of the screen so Finish is always one tap away. #}
+  <div class="finish-bar">
+    <span id="done-count" class="muted">0 sets done</span>
+    <button type="button" id="finish" class="button">Finish</button>
+  </div>
+  <p class="row-actions section">
+    <button type="button" id="retry" class="button button--secondary" hidden>Try again now</button>
+    <a id="login-again" class="button" hidden>Log in again</a>
+    <button type="button" id="discard" class="link-button link-button--danger" hidden>Discard workout</button>
+  </p>
+  <noscript><p class="notice">Logging needs JavaScript turned on.</p></noscript>
+{% endblock %}
+{% block scripts %}
+  {{ config|json_script:"log-config" }}
+  <script src="{% static 'workouts/log.js' %}" defer></script>
+{% endblock %}

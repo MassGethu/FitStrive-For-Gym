@@ -63,7 +63,7 @@
   {% for gym in member_gyms %}
     <section class="section">
       <h2>Member at {{ gym.name }}</h2>
-      <p class="muted">Your program and workouts will appear here.</p>
+      <a class="button" href="{% url 'workouts:today' %}">Today's workout</a>
     </section>
   {% endfor %}
 {% endblock %}

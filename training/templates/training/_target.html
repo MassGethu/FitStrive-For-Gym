@@ -1,1 +1,1 @@
-{# "3 × 10 · 40 kg" for one exercise's targets. #}{{ item.target_sets }} × {{ item.target_reps }}{% if item.target_weight_kg is not None %} · {{ item.target_weight_kg|floatformat:"-2" }} kg{% endif %}
+{% load units %}{# "3 × 10 · 40 kg" for one exercise's targets. #}{{ item.target_sets }} × {{ item.target_reps }}{% if item.target_weight_kg is not None %} · {{ item.target_weight_kg|kg }} kg{% endif %}

@@ -21,6 +21,8 @@
 }
 
 * { box-sizing: border-box; }
+/* `hidden` must win over classes that set display (like .button's inline-flex). */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -239,3 +241,61 @@ a.button.section { display: flex; }
   .page { padding-top: 3rem; }
   h1 { font-size: 2rem; }
 }
+
+/* --- Logging (workouts) ------------------------------------------------------------- */
+.button--big { min-height: 3.5rem; font-size: 1.125rem; }
+.center { text-align: center; }
+.eyebrow { margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.notice--resume { background: var(--surface); border: 1px solid var(--line); display: grid; gap: 0.75rem; margin-bottom: 1.5rem; }
+.notice--best { background: var(--ok-bg); margin-bottom: 1rem; }
+.log-status { min-height: 1.5em; margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
+.log-status--warn { color: var(--danger); font-weight: 600; }
+.log-card { padding-bottom: 0.75rem; }
+.log-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; }
+.link-button--quiet { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+.small { font-size: 0.8125rem; }
+
+/* One set row: number, reps, kg, done tick, remove. Sized for thumbs (--tap). */
+.sets { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.set { display: grid; grid-template-columns: 1.5rem 1fr 1fr var(--tap) 2rem; align-items: center; gap: 0.5rem; }
+.set__no { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+.set__field { position: relative; display: block; }
+.set__field span { position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+.num {
+  width: 100%; min-height: var(--tap); padding: 0 2.25rem 0 0.75rem;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  font: inherit; font-size: 1.125rem; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.num:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.done {
+  width: var(--tap); height: var(--tap); border-radius: 50%;
+  border: 2px solid var(--line); background: var(--surface); color: var(--line);
+  font-size: 1.25rem; font-weight: 800; cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, transform 120ms ease-out;
+}
+.done:active { transform: scale(0.92); }
+.done--on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.set--done .num { background: var(--bg); }
+.remove { border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; min-height: var(--tap); }
+
+/* Finish stays on screen while scrolling through sets. */
+.finish-bar {
+  position: sticky; bottom: 0; margin: 1.5rem -1rem 0; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.finish-bar .button { width: auto; padding: 0 2rem; }
+.log--finished #add-exercise, .log--finished .finish-bar { display: none; }
+.log--finished .sets button, .log--finished .log-card__foot { display: none; }
+.log--finished .set { grid-template-columns: 1.5rem 1fr 1fr; }
+.log--finished .num { pointer-events: none; }
+
+/* Add-exercise sheet */
+.sheet { width: 100%; max-width: 30rem; max-height: 85vh; margin: auto auto 0; padding: 1rem; border: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.sheet::backdrop { background: rgb(22 19 15 / 0.45); }
+.search-input { width: 100%; min-height: var(--tap); padding: 0 0.875rem; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; margin: 0.75rem 0; }
+.picks { list-style: none; margin: 0; padding: 0; }
+.pick { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.5rem 0.25rem; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.sets-done li { font-variant-numeric: tabular-nums; padding: 0.125rem 0; }
+
+@media (prefers-reduced-motion: reduce) { .done { transition: none; } }

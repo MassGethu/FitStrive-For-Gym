@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Today{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Today</h1>
+
+  {# Filled in by log.js when this phone has an open or unsynced workout. #}
+  <section id="resume" class="notice notice--resume" hidden>
+    <p><strong data-title></strong><br><span data-detail></span></p>
+    <a class="button" href="{% url 'workouts:workout' %}" data-action>Resume workout</a>
+    <button type="button" class="link-button link-button--danger" data-discard>Discard it</button>
+  </section>
+
+  <div id="start-options">
+    {% if program %}
+      <p class="lead">{{ program.name }}</p>
+      {% if suggested %}
+        <a class="button button--big" href="{% url 'workouts:workout' %}?day={{ suggested.pk }}">
+          Start {{ suggested.name }}
+        </a>
+        <p class="help center">Next in your program.</p>
+      {% else %}
+        <p class="muted">Your program has no days yet. Ask your trainer.</p>
+      {% endif %}
+
+      {% if days|length > 1 %}
+        <h2 class="subhead">Or pick a day</h2>
+        <ul class="list">
+          {% for day in days %}{% if day != suggested %}
+            <li><a class="list__row list__link" href="{% url 'workouts:workout' %}?day={{ day.pk }}"><span>{{ day.name }}</span><span aria-hidden="true">›</span></a></li>
+          {% endif %}{% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <p class="lead">No program yet. Your trainer can give you one; until then you can log anything.</p>
+    {% endif %}
+
+    <a class="button button--secondary section" href="{% url 'workouts:workout' %}">Start empty workout</a>
+  </div>
+
+  {% if recent %}
+    <h2 class="subhead">Recent</h2>
+    <ul class="list">
+      {% for s in recent %}
+        <li><a class="list__row list__link" href="{% url 'workouts:session' s.pk %}"><span>{{ s.title }}</span><span class="muted">{{ s.started_at|date:"D j M" }}</span></a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+  {{ config|json_script:"log-config" }}
+  <script src="{% static 'workouts/log.js' %}" defer></script>
+{% endblock %}

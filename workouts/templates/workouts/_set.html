@@ -1,0 +1,1 @@
+{% load units %}{# One set: "8 × 42.5 kg", or "12 reps" for bodyweight. #}{% if s.weight_kg is not None %}{{ s.reps }} × {{ s.weight_kg|kg }} kg{% else %}{{ s.reps }} reps{% endif %}

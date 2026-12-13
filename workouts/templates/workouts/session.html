@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'workouts:today' %}">← Today</a></p>
+  {% if just_finished %}<p class="eyebrow">Workout saved</p>{% endif %}
+  <h1>{{ session.title }}</h1>
+  <p class="lead">
+    {{ session.started_at|date:"l j M, g:i A" }} · {{ session.duration_minutes }} min · {{ set_count }} set{{ set_count|pluralize }}
+    {% if session.auto_closed %}<br>Closed automatically after 12 hours; the sets you logged are kept.{% endif %}
+  </p>
+
+  {% if new_bests %}
+    <section class="notice notice--best">
+      <h2 class="card__title">New personal best{{ new_bests|pluralize }}</h2>
+      <ul class="plain">
+        {% for b in new_bests %}
+          <li><strong>{{ b.name }}</strong> {% include "workouts/_set.html" with s=b.best %}
+            <span class="muted">(was {% include "workouts/_set.html" with s=b.previous_best %})</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% for b in blocks %}
+    <article class="card">
+      <h2 class="card__title">{{ b.name }}</h2>
+      <ol class="plain sets-done">
+        {% for s in b.sets %}<li>{% include "workouts/_set.html" %}</li>{% endfor %}
+      </ol>
+    </article>
+  {% empty %}
+    <p class="empty">No sets were marked done in this workout.</p>
+  {% endfor %}
+
+  {% if just_finished %}<a class="button section" href="{% url 'core:home' %}">Done</a>{% endif %}
+{% endblock %}
