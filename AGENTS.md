@@ -46,7 +46,7 @@ docs/PRD.md          the requirements
 - **Custom User model from the first migration** (`accounts.User`, `AUTH_USER_MODEL`), with email as the login field. Switching to one later is very painful, which is why it must be there from the start.
 - Keep business logic in plain functions in `services.py` inside each app, not in views or templates. Views stay thin.
 - Use class-based or function-based views consistently within an app. Pick one per app and say which.
-  Chosen so far: `accounts` class-based (Django's auth views are), `core`, `gyms`, `memberships` and `training` function-based.
+  Chosen so far: `accounts` class-based (Django's auth views are), `core`, `gyms`, `memberships`, `training` and `workouts` function-based.
 - Owner pages use `@owner_required` (`core/permissions.py`), which passes the owner's `gym` to the view. Never take a gym id from the URL.
 - Signup happens only through a gym's invite link (`gyms.views.join`); there is no plain signup page. Under-18s can't join during the pilot (`accounts/services.py` says why).
 - Templates live in each app (`<app>/templates/<app>/`). Pages extend `base.html` (in `core`) and render fields with `core/includes/field.html`. Styles are in `core/static/core/app.css`.
@@ -89,7 +89,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
 2. ✅ Gyms, invites, approvals, consent (done Dec 13).
 3. ✅ Owner operations: plans, memberships, payments, expiring list (done Dec 13). The last-workout column (O9) comes with 6.
 4. ✅ Exercises, templates, programs, assignments (done Dec 13), plus O7 trainer assignment. The client list (T5) gets its last-workout sort and columns in 5–6.
-5. Logging screen
+5. ✅ Logging screen (done Dec 13): Today screen, logging saved on the phone and sent once on Finish (`workouts/static/workouts/log.js`), summary with personal bests.
 6. History, progress, trainer views
 7. Permission tests and a real-phone walkthrough in every role
 8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
