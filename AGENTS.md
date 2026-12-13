@@ -46,7 +46,9 @@ docs/PRD.md          the requirements
 - **Custom User model from the first migration** (`accounts.User`, `AUTH_USER_MODEL`), with email as the login field. Switching to one later is very painful, which is why it must be there from the start.
 - Keep business logic in plain functions in `services.py` inside each app, not in views or templates. Views stay thin.
 - Use class-based or function-based views consistently within an app. Pick one per app and say which.
-  Chosen so far: `accounts` class-based (Django's auth views are), `core` function-based.
+  Chosen so far: `accounts` class-based (Django's auth views are), `core` and `gyms` function-based.
+- Owner pages use `@owner_required` (`core/permissions.py`), which passes the owner's `gym` to the view. Never take a gym id from the URL.
+- Signup happens only through a gym's invite link (`gyms.views.join`); there is no plain signup page. Under-18s can't join during the pilot (`accounts/services.py` says why).
 - Templates live in each app (`<app>/templates/<app>/`). Pages extend `base.html` (in `core`) and render fields with `core/includes/field.html`. Styles are in `core/static/core/app.css`.
 
 ## Local setup
@@ -84,7 +86,7 @@ The data model must still *allow* home users and multiple gyms later. Don't buil
 This replaces the day-by-day plan in PRD section 10. Build the features in this order, as fast as time allows: several can land on one day. Each one's "done when" is still the one in PRD section 10.
 
 1. ✅ Setup: repository, settings, User model, email login (done Dec 13)
-2. Gyms, invites, approvals, consent
+2. ✅ Gyms, invites, approvals, consent (done Dec 13). Approve gains plan, dates and trainer in 3 and 4.
 3. Owner operations: plans, memberships, payments, expiring list
 4. Exercises, templates, programs, assignments
 5. Logging screen
