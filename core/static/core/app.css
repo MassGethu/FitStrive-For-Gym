@@ -268,6 +268,8 @@ h2 { font-size: var(--fs-card); line-height: 1.25; margin: 0 0 0.5rem; }
 .row-actions { display: flex; align-items: center; gap: 0.25rem; }
 .row-actions form { margin: 0; }
 .row-actions a { padding: 0.5rem; }
+/* A button in a row of actions sizes to its words, so the links beside it stay on one line. */
+.row-actions .button { width: auto; padding: 0 1.5rem; }
 
 .search { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin: 1rem 0; }
 .search .button { width: auto; }
@@ -536,6 +538,23 @@ a.button.section { display: flex; }
   body:has(> .sidebar) .page--wide { max-width: 70rem; }
   body:has(> .sidebar) .page--narrow { max-width: 36rem; }
   body:has(> .sidebar) .form { max-width: 34rem; }
+  /* Two-column pages: the list or record on the left, forms and details in a 22rem
+     side column on the right. Grid placement (not the HTML order) puts them side by
+     side, so phones keep reading top to bottom in the order the template is written. */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 0 2.5rem; align-items: start; }
+  .layout__main { grid-column: 1; grid-row: 1; min-width: 0; }
+  .layout__side { grid-column: 2; grid-row: 1; min-width: 0; }
+  .layout__main > :first-child, .layout__side > :first-child, .layout > .layout__side.section { margin-top: 0; }
+  /* A form or set of details in the side column sits on its own faceted panel. */
+  .panel {
+    padding: 1.25rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+    /* The facet, here only: on phones a panel has no box, and the cut would clip its text. */
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  }
+  .panel + .panel, .panel + .section { margin-top: 1rem; }
+  .panel h2 { font-size: var(--fs-name); }
+  .facts.panel { margin-bottom: 0; }
+  .facts.panel div { grid-template-columns: 6.5rem 1fr; }
   /* The sidebar already has "Your profile". */
   body:has(> .sidebar) .home-profile { display: none; }
 

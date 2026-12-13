@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ session.title }}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
   {% if just_finished %}<p class="eyebrow">Workout saved</p>{% endif %}
@@ -24,7 +25,7 @@
     </section>
   {% endif %}
 
-  {% include "workouts/_blocks.html" %}
+  <div class="card-grid">{% include "workouts/_blocks.html" %}</div>
 
   {% if just_finished %}
     <a class="button section" href="{% url 'core:home' %}">Done</a>

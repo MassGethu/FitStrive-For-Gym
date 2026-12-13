@@ -561,3 +561,37 @@ class PilotNumbersTests(SectionSevenTestCase):
     def test_a_bad_start_date_falls_back(self):
         page = self.as_(self.staff).get(reverse("core:pilot"), {"start": "not-a-date"})
         self.assertEqual(page.status_code, 200)
+
+
+class SidebarNavTests(SectionSevenTestCase):
+    """The laptop sidebar (core/context_processors.py): each role gets its own links."""
+
+    def nav(self, user, url):
+        self.client.force_login(user)
+        response = self.client.get(url)
+        return response.context["nav_sections"]
+
+    def labels(self, sections):
+        return {link["label"] for section in sections for link in section["links"]}
+
+    def test_member_sees_only_their_own_links(self):
+        labels = self.labels(self.nav(self.priya, reverse("core:home")))
+        self.assertIn("History", labels)
+        self.assertNotIn("Approvals", labels)
+        self.assertNotIn("Clients", labels)
+
+    def test_owner_sees_gym_links_with_pending_count(self):
+        GymRole.objects.create(user=make_user("new@example.com"), gym=self.gym, role=Role.MEMBER, status=Status.PENDING)
+        sections = self.nav(self.olga, reverse("core:home"))
+        self.assertEqual(sections[0]["title"], "Iron Temple")
+        approvals = next(l for l in sections[0]["links"] if l["label"] == "Approvals")
+        self.assertEqual(approvals["badge"], 1)
+
+    def test_workout_page_marks_history_as_current(self):
+        sections = self.nav(self.priya, reverse("workouts:session", args=[self.session.pk]))
+        current = [l["label"] for s in sections for l in s["links"] if l.get("current")]
+        self.assertEqual(current, ["History"])
+
+    def test_logged_out_pages_have_no_sidebar(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertNotContains(response, 'class="sidebar"')

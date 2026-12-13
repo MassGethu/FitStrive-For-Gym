@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% load money %}
 {% block title %}{{ membership.plan.name }} · {{ membership.user.name }}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb">{% if is_member %}<a href="{% url 'memberships:member' membership.user.pk %}">← {{ membership.user.name }}</a>{% else %}<a href="{% url 'memberships:members' %}">← Members</a>{% endif %}</p>
   <h1>{{ membership.plan.name }}</h1>
   <p class="muted">{{ membership.user.name }} · {{ membership.start_date|date:"j M Y" }} – {{ membership.end_date|date:"j M Y" }}</p>
 
+  {# Laptop: main column on the left, .layout__side on the right (app.css "Two-column pages"). #}
+  {# Phones: one column in the order written here. #}
+  <div class="layout">
+  <div class="layout__main">
   <div class="paid">
     <div><span class="muted">Paid</span><strong>{{ paid|inr }}</strong></div>
     <div><span class="muted">Price</span><strong>{{ membership.price|inr }}</strong></div>
@@ -28,8 +33,10 @@
       <p class="empty">No payments recorded yet.</p>
     {% endif %}
   </section>
+  </div>
 
-  <section class="section">
+  <div class="layout__side">
+  <section class="section panel">
     <h2>Record a payment</h2>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
@@ -42,7 +49,7 @@
     </form>
   </section>
 
-  <section class="section">
+  <section class="section panel">
     <h2>Change dates</h2>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
@@ -52,4 +59,6 @@
       <button type="submit" class="button button--secondary">Save dates</button>
     </form>
   </section>
+  </div>
+  </div>
 {% endblock %}

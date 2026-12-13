@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Trainers{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
   <h1>Trainers</h1>
 
+  {# Laptop: main column on the left, .layout__side on the right (app.css "Two-column pages"). #}
+  {# Phones: one column in the order written here. #}
+  <div class="layout">
+  <div class="layout__main">
   {% if trainer_roles %}
     <ul class="list">
       {% for role in trainer_roles %}
@@ -14,10 +19,11 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No trainers yet. Add your first one below.</p>
+    <p class="empty">No trainers yet. Add your first one here.</p>
   {% endif %}
+  </div>
 
-  <section class="section">
+  <section class="section panel layout__side">
     <h2>Add a trainer</h2>
     <p class="muted">They get an email with a link to set their password. To resend an invite, add the same email again.</p>
     <form method="post" class="form" novalidate>
@@ -27,4 +33,5 @@
       <button type="submit" class="button">Send invite</button>
     </form>
   </section>
+  </div>
 {% endblock %}

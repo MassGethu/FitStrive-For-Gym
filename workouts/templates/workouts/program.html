@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}My program{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
   <h1>My program</h1>
   {% if program %}
     <p class="lead">{{ program.name }}{% if program.assigned_by %} · from {{ program.assigned_by.name }}{% endif %}</p>
-    {% include "training/_outline.html" with days=days %}
+    <div class="card-grid">{% include "training/_outline.html" with days=days %}</div>
   {% else %}
     <p class="empty">No program assigned right now. Your trainer sets one up for you.</p>
   {% endif %}

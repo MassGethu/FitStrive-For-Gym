@@ -13,8 +13,9 @@ from gyms.models import GymRole
 from gyms.services import pending_members
 
 
-def _link(label, url_name, badge=None):
-    return {"label": label, "url": reverse(url_name), "badge": badge}
+def _link(label, url_name, badge=None, also=()):
+    """`also`: other URL prefixes that belong to this link (a workout page is under History)."""
+    return {"label": label, "url": reverse(url_name), "badge": badge, "also": also}
 
 
 def nav(request):
@@ -60,7 +61,7 @@ def nav(request):
             "title": "Your training",
             "links": [
                 _link("Today", "workouts:today"),
-                _link("History", "workouts:history"),
+                _link("History", "workouts:history", also=("/log/sessions/",)),
                 _link("Progress", "workouts:progress"),
                 _link("My program", "workouts:program"),
                 _link("My gym", "workouts:my_gym"),
@@ -74,13 +75,13 @@ def nav(request):
     # starts with, so /gym/members/7/ lights up "Members". Home ("/") must
     # match exactly, or it would match every page.
     path = request.path
-    best = None
+    best, best_len = None, 0
     for section in sections:
         for link in section["links"]:
-            url = link["url"]
-            hit = path == url if url == "/" else path.startswith(url)
-            if hit and (best is None or len(url) > len(best["url"])):
-                best = link
+            for url in (link["url"], *link["also"]):
+                hit = path == url if url == "/" else path.startswith(url)
+                if hit and (best is None or len(url) > best_len):
+                    best, best_len = link, len(url)
     if best:
         best["current"] = True
 

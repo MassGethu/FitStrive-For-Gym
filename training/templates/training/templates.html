@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Templates{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'training:clients' %}">← Clients</a></p>
   <h1>Your templates</h1>
   <p class="lead">Build a program once, then give each client their own copy to adjust.</p>
 
+  {# Laptop: main column on the left, .layout__side on the right (app.css "Two-column pages"). #}
+  {# Phones: one column in the order written here. #}
+  <div class="layout">
+  <div class="layout__main">
   {% if templates %}
     <ul class="list">
       {% for t in templates %}
@@ -17,10 +22,11 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No templates yet. Name your first one below.</p>
+    <p class="empty">No templates yet. Name your first one here.</p>
   {% endif %}
+  </div>
 
-  <section class="section">
+  <section class="section panel layout__side">
     <h2>New template</h2>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
@@ -28,4 +34,5 @@
       <button type="submit" class="button">Create</button>
     </form>
   </section>
+  </div>
 {% endblock %}

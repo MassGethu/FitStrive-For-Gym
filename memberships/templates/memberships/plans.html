@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% load money %}
 {% block title %}Plans{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
   <h1>Plans</h1>
   <p class="lead">The memberships you sell. Archive a plan you no longer sell: members already on it keep it.</p>
 
+  {# Laptop: main column on the left, .layout__side on the right (app.css "Two-column pages"). #}
+  {# Phones: one column in the order written here. #}
+  <div class="layout">
+  <div class="layout__main">
   {% if plans %}
     <ul class="list">
       {% for plan in plans %}
@@ -26,10 +31,11 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No plans yet. Add the memberships you sell below, for example “Monthly”, 30 days.</p>
+    <p class="empty">No plans yet. Add the memberships you sell, for example “Monthly”, 30 days.</p>
   {% endif %}
+  </div>
 
-  <section class="section">
+  <section class="section panel layout__side">
     <h2>Add a plan</h2>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
@@ -39,4 +45,5 @@
       <button type="submit" class="button">Add plan</button>
     </form>
   </section>
+  </div>
 {% endblock %}
