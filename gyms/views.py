@@ -18,6 +18,8 @@ from accounts import consent
 from core.permissions import owner_required
 from memberships import services as membership_services
 from memberships.forms import MembershipForm
+from training.forms import TrainerPickForm
+from training.services import gym_trainers
 
 from . import services
 from .emails import send_trainer_invite
@@ -102,16 +104,18 @@ def approvals(request, gym):
 @owner_required
 def approve(request, gym, role_id):
     """
-    O5: approve with a plan and dates. The trainer choice joins this page
-    with trainer assignments (O7).
+    O5: approve with a plan, dates and, optionally, a trainer (O7).
     """
     # Looking the role up inside this gym's pending list means another gym's
     # request, or one already handled, is a 404.
     role = get_object_or_404(services.pending_members(gym), pk=role_id)
     open_plans = membership_services.open_plans(gym)
     form = MembershipForm(request.POST or None, plans=open_plans)
-    if request.method == "POST" and form.is_valid():
-        membership = membership_services.approve_with_membership(role, **form.cleaned_data)
+    trainer_form = TrainerPickForm(request.POST or None, trainers=gym_trainers(gym))
+    if request.method == "POST" and form.is_valid() and trainer_form.is_valid():
+        membership = membership_services.approve_with_membership(
+            role, **form.cleaned_data, trainer=trainer_form.cleaned_data["trainer"]
+        )
         messages.success(request, f"{role.user.name} is now a member. Record their payment below.")
         # Straight to the new membership, since payment is usually taken at
         # the desk right then. The approvals list is one tap back.
@@ -119,7 +123,14 @@ def approve(request, gym, role_id):
     return render(
         request,
         "gyms/approve.html",
-        {"gym": gym, "role": role, "form": form, "has_plans": open_plans.exists()},
+        {
+            "gym": gym,
+            "role": role,
+            "form": form,
+            "trainer_form": trainer_form,
+            "has_trainers": gym_trainers(gym).exists(),
+            "has_plans": open_plans.exists(),
+        },
     )
 
 

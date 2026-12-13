@@ -14,6 +14,8 @@ from django.views.decorators.http import require_POST
 
 from core.permissions import owner_required
 from core.templatetags.money import inr
+from training import services as training_services
+from training.forms import TrainerPickForm
 
 from . import services
 from .forms import MembershipDatesForm, MembershipForm, PaymentForm, PlanForm
@@ -76,15 +78,18 @@ def member_list(request, gym):
     status = request.GET.get("status", "")
     if status not in STATUS_FILTERS:
         status = ""
+    # Only one of this gym's trainers can be picked; anything else is ignored.
+    trainer = training_services.gym_trainers(gym).filter(pk=request.GET.get("trainer") or None).first()
     return render(
         request,
         "memberships/member_list.html",
         {
             "gym": gym,
-            "rows": services.member_rows(gym, query=query, status=status),
+            "rows": services.member_rows(gym, query=query, status=status, trainer=trainer),
+            "trainer": trainer,
             "query": query,
             "status": status,
-            "status_label": STATUS_FILTERS.get(status, ""),
+            "status_label": STATUS_FILTERS.get(status, "") or (f"{trainer.name}'s clients" if trainer else ""),
         },
     )
 
@@ -97,6 +102,7 @@ def _member(gym, user_id):
 @owner_required
 def member_detail(request, gym, user_id):
     person = _member(gym, user_id)
+    trainer = training_services.current_trainer(person, gym)
     return render(
         request,
         "memberships/member_detail.html",
@@ -105,8 +111,30 @@ def member_detail(request, gym, user_id):
             "person": person,
             "row": services.MemberRow(user=person, current_end=person.current_end),
             "memberships": services.memberships_of(person, gym),
+            "trainer": trainer,
+            "trainer_form": TrainerPickForm(
+                trainers=training_services.gym_trainers(gym), initial={"trainer": trainer}
+            ),
         },
     )
+
+
+@require_POST
+@owner_required
+def member_trainer(request, gym, user_id):
+    """O7: assign or change a member's trainer. Takes effect at once."""
+    person = _member(gym, user_id)
+    form = TrainerPickForm(request.POST, trainers=training_services.gym_trainers(gym))
+    if form.is_valid():
+        trainer = form.cleaned_data["trainer"]
+        training_services.assign_trainer(person, gym, trainer)
+        if trainer:
+            messages.success(request, f"{trainer.name} now trains {person.get_short_name()}.")
+        else:
+            messages.success(request, f"{person.get_short_name()} has no trainer now.")
+    else:
+        messages.error(request, "Pick one of your trainers.")
+    return redirect("memberships:member", user_id=person.pk)
 
 
 @owner_required

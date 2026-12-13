@@ -12,6 +12,7 @@ urlpatterns = [
     path("gym/plans/<int:plan_id>/archive/", views.plan_archive, name="plan_archive"),
     path("gym/members/", views.member_list, name="members"),
     path("gym/members/<int:user_id>/", views.member_detail, name="member"),
+    path("gym/members/<int:user_id>/trainer/", views.member_trainer, name="member_trainer"),
     path("gym/members/<int:user_id>/memberships/new/", views.membership_new, name="membership_new"),
     path("gym/memberships/<int:membership_id>/", views.membership_detail, name="membership"),
     path("gym/memberships/<int:membership_id>/whatsapp/", views.nudge, name="nudge"),

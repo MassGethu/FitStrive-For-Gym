@@ -3,7 +3,7 @@
 {% block content %}
   <p class="crumb"><a href="{% url 'gyms:approvals' %}">← Approvals</a></p>
   <h1>Approve {{ role.user.name }}</h1>
-  <p class="lead">Pick their plan and dates. You can record the payment on the next page.</p>
+  <p class="lead">Pick their plan, dates and, if you like, a trainer. You can record the payment on the next page.</p>
 
   {% if has_plans %}
     <form method="post" class="form" novalidate>
@@ -11,6 +11,7 @@
       {% include "core/includes/field.html" with field=form.plan %}
       {% include "core/includes/field.html" with field=form.start_date %}
       {% include "core/includes/field.html" with field=form.end_date %}
+      {% if has_trainers %}{% include "core/includes/field.html" with field=trainer_form.trainer %}{% endif %}
       <button type="submit" class="button">Approve</button>
     </form>
   {% else %}

@@ -6,6 +6,7 @@ from django.shortcuts import render
 from core.permissions import active_roles, owned_gym
 from gyms.models import GymRole
 from memberships.services import counts
+from training.services import clients_per_trainer
 
 
 @login_required
@@ -36,6 +37,7 @@ def home(request):
             "owner_gym": gym,
             # O8: active, expiring this week, expired and pending, each a link.
             "counts": counts(gym) if gym else None,
+            "trainer_load": clients_per_trainer(gym) if gym else [],
             "trainer_gyms": [r.gym for r in roles if r.role == GymRole.Role.TRAINER],
             "member_gyms": [r.gym for r in roles if r.role == GymRole.Role.MEMBER],
         },

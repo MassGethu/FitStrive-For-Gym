@@ -14,7 +14,18 @@
     <div><dt>Gender</dt><dd>{{ person.get_gender_display|default:"—" }}</dd></div>
   </dl>
 
-  <a class="button" href="{% url 'memberships:membership_new' person.pk %}">{% if memberships %}Renew{% else %}Add membership{% endif %}</a>
+  <section class="section">
+    <h2>Trainer</h2>
+    <form method="post" action="{% url 'memberships:member_trainer' person.pk %}" class="inline-form">
+      {% csrf_token %}
+      <label for="{{ trainer_form.trainer.id_for_label }}" class="visually-hidden">Trainer</label>
+      {{ trainer_form.trainer }}
+      <button type="submit" class="button button--secondary">Save</button>
+    </form>
+    <p class="help">A new trainer sees their workouts from now on; the old one stops at once.</p>
+  </section>
+
+  <a class="button section" href="{% url 'memberships:membership_new' person.pk %}">{% if memberships %}Renew{% else %}Add membership{% endif %}</a>
 
   <section class="section">
     <h2>Memberships</h2>

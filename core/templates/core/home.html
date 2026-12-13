@@ -31,19 +31,32 @@
       <nav class="menu menu--spaced">
         <a class="menu__item" href="{% url 'memberships:members' %}"><span>All members</span></a>
         <a class="menu__item" href="{% url 'memberships:plans' %}"><span>Plans</span></a>
-        <a class="menu__item" href="{% url 'gyms:trainers' %}"><span>Trainers</span></a>
+        <a class="menu__item" href="{% url 'gyms:trainers' %}"><span>Trainers</span>{% if trainer_load %}<span class="muted">{{ trainer_load|length }}</span>{% endif %}</a>
         <a class="menu__item" href="{% url 'gyms:invite' %}">
           <span>Invite link</span>
           <span class="muted">{{ owner_gym.invite_enabled|yesno:"On,Off" }}</span>
         </a>
       </nav>
+
+      {% if trainer_load %}
+        <h3 class="subhead">Clients per trainer</h3>
+        <ul class="list">
+          {% for t in trainer_load %}
+            <li><a class="list__row list__link" href="{% url 'memberships:members' %}?trainer={{ t.pk }}"><span>{{ t.name }}</span><span class="muted">{{ t.client_count }} client{{ t.client_count|pluralize }}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
     </section>
   {% endif %}
 
   {% for gym in trainer_gyms %}
     <section class="section">
       <h2>Training at {{ gym.name }}</h2>
-      <p class="muted">Your clients and program templates will appear here.</p>
+      <nav class="menu">
+        <a class="menu__item" href="{% url 'training:clients' %}"><span>Your clients</span></a>
+        <a class="menu__item" href="{% url 'training:templates' %}"><span>Templates</span></a>
+        <a class="menu__item" href="{% url 'training:exercises' %}"><span>Exercise library</span></a>
+      </nav>
     </section>
   {% endfor %}
 

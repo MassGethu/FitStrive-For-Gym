@@ -23,7 +23,9 @@ from django.db.models import Max, Q, Sum
 from django.utils import timezone
 
 from gyms import services as gym_services
+from core.permissions import clients_of
 from gyms.models import GymRole
+from training import services as training_services
 
 from .models import Membership, MembershipPlan, NudgeTap, Payment, Status, status_for
 
@@ -59,6 +61,7 @@ def set_plan_archived(plan: MembershipPlan, archived: bool) -> MembershipPlan:
 class MemberRow:
     user: User
     current_end: datetime.date | None  # end date of their latest membership
+    trainer_name: str = ""  # O9: their current trainer, if any
 
     @property
     def status(self) -> str:
@@ -88,9 +91,14 @@ def members(gym):
     )
 
 
-def member_rows(gym, query: str = "", status: str = "") -> list[MemberRow]:
-    """O9: search by name or phone, and optionally keep one status (O8 counts link here)."""
+def member_rows(gym, query: str = "", status: str = "", trainer=None) -> list[MemberRow]:
+    """
+    O9: search by name or phone, and optionally keep one status or one
+    trainer's clients (the O8 counts on the owner home link here).
+    """
     people = members(gym)
+    if trainer is not None:
+        people = people.filter(pk__in=clients_of(trainer, gym))
     query = query.strip()
     if query:
         digits = "".join(ch for ch in query if ch.isdigit())
@@ -98,7 +106,11 @@ def member_rows(gym, query: str = "", status: str = "") -> list[MemberRow]:
         if digits:
             match |= Q(phone__contains=digits)
         people = people.filter(match)
-    rows = [MemberRow(user=u, current_end=u.current_end) for u in people]
+    trainer_names = training_services.trainer_names_by_member(gym)
+    rows = [
+        MemberRow(user=u, current_end=u.current_end, trainer_name=trainer_names.get(u.pk, ""))
+        for u in people
+    ]
     if status:
         rows = [row for row in rows if row.status == status]
     return rows
@@ -150,14 +162,17 @@ def create_membership(user, gym, plan, start_date, end_date=None) -> Membership:
 
 
 @transaction.atomic
-def approve_with_membership(role: GymRole, plan, start_date, end_date=None) -> Membership:
+def approve_with_membership(role: GymRole, plan, start_date, end_date=None, trainer=None) -> Membership:
     """
-    O5: approve a pending member and attach their plan and dates in one go.
-    Both happen or neither does, so there's never an approved member who
-    silently has no membership because the second step failed.
+    O5: approve a pending member and attach their plan, dates and optional
+    trainer in one go. All of it happens or none does, so there's never an
+    approved member who silently has no membership because a later step failed.
     """
     gym_services.approve_member(role)
-    return create_membership(role.user, role.gym, plan, start_date, end_date)
+    membership = create_membership(role.user, role.gym, plan, start_date, end_date)
+    if trainer is not None:
+        training_services.assign_trainer(role.user, role.gym, trainer)
+    return membership
 
 
 def renewal_start(user, gym, today: datetime.date | None = None) -> datetime.date:
