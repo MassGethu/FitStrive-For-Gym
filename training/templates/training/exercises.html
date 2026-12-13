@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Exercise library{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'training:clients' %}">← Clients</a></p>
   <h1>Exercise library</h1>
 
+  {# Laptop: two columns (app.css "Two-column pages"); phones: one, in this order. #}
+  <div class="layout">
+  <div class="layout__main">
   <form method="get" class="search" role="search">
     <label for="q" class="visually-hidden">Exercise name</label>
     <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search exercises" autocomplete="off">
@@ -22,8 +26,9 @@
       <li class="list__row muted">No exercise matches.</li>
     {% endfor %}
   </ul>
+  </div>
 
-  <section class="section" id="add">
+  <section class="section panel layout__side" id="add">
     <h2>Add an exercise</h2>
     <p class="muted">Only trainers at {{ gym.name }} see exercises you add.</p>
     {% if duplicate %}
@@ -40,4 +45,5 @@
       <button type="submit" class="button">{% if duplicate %}Add anyway{% else %}Add exercise{% endif %}</button>
     </form>
   </section>
+  </div>
 {% endblock %}

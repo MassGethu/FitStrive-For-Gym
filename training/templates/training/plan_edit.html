@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ plan.name }}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   {% if kind == "template" %}
     <p class="crumb"><a href="{% url 'training:templates' %}">← Templates</a></p>
@@ -11,6 +12,9 @@
     <p class="lead">{{ plan.user.get_short_name }}'s own program. Changes apply from their next workout; past logs stay as they were.</p>
   {% endif %}
 
+  {# Laptop: two columns (app.css "Two-column pages"); phones: one, in this order. #}
+  <div class="layout">
+  <div class="layout__main">
   {% for day in days %}
     <article class="card">
       <div class="section__head">
@@ -46,8 +50,10 @@
   {% empty %}
     <p class="empty">Start with a day, for example “Day A · Push”.</p>
   {% endfor %}
+  </div>
 
-  <section class="section">
+  <div class="layout__side">
+  <section class="section panel">
     <h2>Add a day</h2>
     <form method="post" action="{% url 'training:'|add:kind|add:'_day_add' plan.pk %}" class="form" novalidate>
       {% csrf_token %}
@@ -57,7 +63,7 @@
   </section>
 
   {% if rename_form %}
-    <section class="section">
+    <section class="section panel">
       <h2>Template name</h2>
       <form method="post" class="form" novalidate>
         {% csrf_token %}
@@ -71,4 +77,6 @@
       </form>
     </section>
   {% endif %}
+  </div>
+  </div>
 {% endblock %}

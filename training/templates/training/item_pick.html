@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Add exercise{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block content %}
   {% include "training/_crumb.html" %}
   <h1>Add to {{ day.name }}</h1>
@@ -12,7 +13,8 @@
   </form>
   {% include "training/_muscle_filter.html" %}
 
-  <ul class="list">
+  {# list--cols: two columns of exercises on laptops. #}
+  <ul class="list list--cols">
     {% for ex in exercises %}
       <li>
         <a class="list__row list__link" href="{% url 'training:'|add:kind|add:'_item_add' plan.pk day.pk ex.pk %}">

@@ -118,6 +118,7 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thi
 .brand-hero { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 2rem 1rem 0.5rem; text-align: center; }
 .brand-hero img { width: 128px; height: 128px; }
 .brand-hero span { font-family: var(--font-display); font-weight: 800; font-size: 2.75rem; line-height: 1; letter-spacing: 0.005em; }
+.brand-hero__line { display: none; }
 
 .page { padding: 1rem 1rem 3rem; max-width: 30rem; margin: 0 auto; animation: rise 240ms var(--ease-out) backwards; }
 /* Each page settles in from 6px below. "backwards" (not "both") so no transform is left
@@ -395,6 +396,9 @@ a.button.section { display: flex; }
 .log-status--warn { color: var(--danger); font-weight: 600; }
 .log-card { padding-bottom: 0.75rem; }
 .log-card .card__title { margin: 0; }
+/* A long exercise name pushes the target to its own line instead of breaking it mid-way. */
+.log-card .section__head { flex-wrap: wrap; row-gap: 0.125rem; }
+.log-card .section__head .muted { white-space: nowrap; }
 .log-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; }
 .link-button--quiet { color: var(--muted); font-size: var(--fs-meta); white-space: nowrap; }
 .small { font-size: var(--fs-meta); }
@@ -534,9 +538,12 @@ a.button.section { display: flex; }
 @media (min-width: 64rem) {
   body:has(> .sidebar) { padding-left: var(--sidebar); }
   body:has(> .sidebar) .topbar { display: none; }
-  body:has(> .sidebar) .page { max-width: 48rem; padding: 2.75rem 2.5rem 4rem; }
-  body:has(> .sidebar) .page--wide { max-width: 70rem; }
-  body:has(> .sidebar) .page--narrow { max-width: 36rem; }
+  /* Every page sits in the same centred 70rem frame, so the left edge (crumb, title)
+     never jumps between pages. Ordinary pages then keep their *content* to a
+     readable 48rem, and the logging screen to 36rem, from that same left edge. */
+  body:has(> .sidebar) .page { max-width: 70rem; padding: 2.75rem 2.5rem 4rem; }
+  body:has(> .sidebar) .page:not(.page--wide) > * { max-width: 48rem; }
+  body:has(> .sidebar) .page.page--narrow > * { max-width: 36rem; }
   body:has(> .sidebar) .form { max-width: 34rem; }
   /* Two-column pages: the list or record on the left, forms and details in a 22rem
      side column on the right. Grid placement (not the HTML order) puts them side by
@@ -555,6 +562,24 @@ a.button.section { display: flex; }
   .panel h2 { font-size: var(--fs-name); }
   .facts.panel { margin-bottom: 0; }
   .facts.panel div { grid-template-columns: 6.5rem 1fr; }
+  /* A list in two columns (the exercise picker). Each row keeps its divider line;
+     the right column gets a line on its left instead of a second top line. */
+  .list--cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .list--cols > li:nth-child(2) { border-top: 0; }
+  .list--cols > li:nth-child(even) { border-left: 1px solid var(--line); }
+
+  /* Log-in, sign-up, set-password: the shield gets the left half of the screen. */
+  body:has(> .brand-hero) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; min-height: 100vh; }
+  body:has(> .brand-hero) .brand-hero {
+    align-self: stretch; justify-content: center; gap: 0.75rem; padding: 3rem;
+    border-right: 1px solid var(--line);
+    background: radial-gradient(60% 50% at 50% 45%, rgba(163, 18, 31, 0.28), transparent 70%);
+  }
+  body:has(> .brand-hero) .brand-hero img { width: 200px; height: 200px; }
+  body:has(> .brand-hero) .brand-hero span { font-size: 4rem; }
+  .brand-hero__line { display: block; max-width: 24rem; margin: 0; color: var(--muted); font-size: var(--fs-name); text-wrap: balance; }
+  body:has(> .brand-hero) .page { width: 100%; max-width: 28rem; padding: 3rem 2rem; }
+
   /* The sidebar already has "Your profile". */
   body:has(> .sidebar) .home-profile { display: none; }
 
