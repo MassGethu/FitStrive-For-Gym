@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
+  <h1>{% if status_label %}{{ status_label }}{% else %}Members{% endif %}</h1>
+  {% if status %}<p class="muted"><a href="{% url 'memberships:members' %}">Show all members</a></p>{% endif %}
+
+  <form method="get" class="search" role="search">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <label for="q" class="visually-hidden">Name or phone</label>
+    <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search name or phone" autocomplete="off">
+    <button type="submit" class="button button--secondary">Search</button>
+  </form>
+
+  {% if rows %}
+    <ul class="list">
+      {% for row in rows %}
+        <li>
+          <a class="list__row list__link" href="{% url 'memberships:member' row.user.pk %}">
+            <span><strong>{{ row.user.name }}</strong><br><span class="muted">{{ row.user.phone|default:"No phone" }}</span></span>
+            {% include "memberships/_status.html" with status=row.status days_left=row.days_left %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif query %}
+    <p class="empty">No member matches “{{ query }}”.</p>
+  {% else %}
+    <p class="empty">No members here yet.</p>
+  {% endif %}
+{% endblock %}

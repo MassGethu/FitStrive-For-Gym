@@ -1,0 +1,5 @@
+{# A member's status as a small label. Usage: {% include "memberships/_status.html" with status=row.status days_left=row.days_left %} #}
+{% if status == "active" %}<span class="status status--active">Active</span>
+{% elif status == "expiring" %}<span class="status status--expiring">{% if days_left == 0 %}Ends today{% elif days_left == 1 %}1 day left{% else %}{{ days_left }} days left{% endif %}</span>
+{% elif status == "expired" %}<span class="status status--expired">Expired</span>
+{% else %}<span class="status">No membership</span>{% endif %}

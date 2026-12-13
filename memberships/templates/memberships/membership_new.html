@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% if renewing %}Renew{% else %}Add membership{% endif %}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'memberships:member' person.pk %}">← {{ person.name }}</a></p>
+  <h1>{% if renewing %}Renew {{ person.name }}{% else %}Membership for {{ person.name }}{% endif %}</h1>
+  {% if renewing %}<p class="lead">It starts the day after the current one ends, or today if that has passed. The old membership stays in their history.</p>{% endif %}
+
+  {% if has_plans %}
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.plan %}
+      {% include "core/includes/field.html" with field=form.start_date %}
+      {% include "core/includes/field.html" with field=form.end_date %}
+      <button type="submit" class="button">{% if renewing %}Renew{% else %}Add membership{% endif %}</button>
+    </form>
+  {% else %}
+    <p class="empty">You have no plans in use. <a href="{% url 'memberships:plans' %}">Add a plan</a> first.</p>
+  {% endif %}
+{% endblock %}

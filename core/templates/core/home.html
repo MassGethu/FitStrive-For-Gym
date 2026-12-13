@@ -9,13 +9,33 @@
       <nav class="menu">
         <a class="menu__item" href="{% url 'gyms:approvals' %}">
           <span>Approvals</span>
-          {% if pending_count %}<span class="badge">{{ pending_count }} waiting</span>{% else %}<span class="muted">None waiting</span>{% endif %}
+          {% if counts.pending %}<span class="badge">{{ counts.pending }} waiting</span>{% else %}<span class="muted">None waiting</span>{% endif %}
         </a>
+        <a class="menu__item" href="{% url 'memberships:expiring' %}">
+          <span>Expiring this week</span>
+          {% if counts.expiring %}<span class="badge">{{ counts.expiring }}</span>{% else %}<span class="muted">0</span>{% endif %}
+        </a>
+        <a class="menu__item" href="{% url 'memberships:members' %}?status=active">
+          <span>Active members</span><span class="muted">{{ counts.active }}</span>
+        </a>
+        <a class="menu__item" href="{% url 'memberships:members' %}?status=expired">
+          <span>Expired</span><span class="muted">{{ counts.expired }}</span>
+        </a>
+        {% if counts.no_membership %}
+          <a class="menu__item" href="{% url 'memberships:members' %}?status=none">
+            <span>No membership yet</span><span class="badge badge--quiet">{{ counts.no_membership }}</span>
+          </a>
+        {% endif %}
+      </nav>
+
+      <nav class="menu menu--spaced">
+        <a class="menu__item" href="{% url 'memberships:members' %}"><span>All members</span></a>
+        <a class="menu__item" href="{% url 'memberships:plans' %}"><span>Plans</span></a>
+        <a class="menu__item" href="{% url 'gyms:trainers' %}"><span>Trainers</span></a>
         <a class="menu__item" href="{% url 'gyms:invite' %}">
           <span>Invite link</span>
           <span class="muted">{{ owner_gym.invite_enabled|yesno:"On,Off" }}</span>
         </a>
-        <a class="menu__item" href="{% url 'gyms:trainers' %}"><span>Trainers</span></a>
       </nav>
     </section>
   {% endif %}

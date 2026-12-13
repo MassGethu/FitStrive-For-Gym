@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ plan.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'memberships:plans' %}">← Plans</a></p>
+  <h1>Edit {{ plan.name }}</h1>
+  <p class="lead">Changes apply to new memberships. Memberships already made keep their dates and price.</p>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "core/includes/field.html" with field=form.name %}
+    {% include "core/includes/field.html" with field=form.duration_days %}
+    {% include "core/includes/field.html" with field=form.price %}
+    <button type="submit" class="button">Save</button>
+  </form>
+{% endblock %}

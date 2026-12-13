@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Plans{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
+  <h1>Plans</h1>
+  <p class="lead">The memberships you sell. Archive a plan you no longer sell: members already on it keep it.</p>
+
+  {% if plans %}
+    <ul class="list">
+      {% for plan in plans %}
+        <li class="list__row{% if plan.archived %} list__row--archived{% endif %}">
+          <span>
+            <strong>{{ plan.name }}</strong>{% if plan.archived %} <span class="badge badge--quiet">Archived</span>{% endif %}<br>
+            <span class="muted">{{ plan.duration_days }} days · {{ plan.price|inr }}</span>
+          </span>
+          <span class="row-actions">
+            <a href="{% url 'memberships:plan_edit' plan.pk %}">Edit</a>
+            <form method="post" action="{% url 'memberships:plan_archive' plan.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="archived" value="{{ plan.archived|yesno:'0,1' }}">
+              <button type="submit" class="link-button">{{ plan.archived|yesno:"Restore,Archive" }}</button>
+            </form>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No plans yet. Add the memberships you sell below, for example “Monthly”, 30 days.</p>
+  {% endif %}
+
+  <section class="section">
+    <h2>Add a plan</h2>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.name %}
+      {% include "core/includes/field.html" with field=form.duration_days %}
+      {% include "core/includes/field.html" with field=form.price %}
+      <button type="submit" class="button">Add plan</button>
+    </form>
+  </section>
+{% endblock %}

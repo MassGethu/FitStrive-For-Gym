@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Expiring{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
+  <h1>Expiring</h1>
+  <p class="lead">Members whose membership ends in the next 7 days, then those whose ended in the last 30. The WhatsApp button opens a renewal message for you to send.</p>
+
+  {% for row in rows %}
+    <article class="card card--row">
+      <a class="card__main" href="{% url 'memberships:member' row.user.pk %}">
+        <strong>{{ row.user.name }}</strong>
+        <span class="muted">{{ row.membership.plan.name }} · {% if row.status == "expired" %}ended {{ row.membership.end_date|date:"j M" }}{% else %}{% include "memberships/_status.html" with status=row.status days_left=row.days_left %}{% endif %}</span>
+      </a>
+      {% if row.user.phone %}
+        {# A form, not a link: the tap is counted (PRD S3), then WhatsApp opens. #}
+        <form method="post" action="{% url 'memberships:nudge' row.membership.pk %}" target="_blank">
+          {% csrf_token %}
+          <button type="submit" class="button button--whatsapp">WhatsApp</button>
+        </form>
+      {% else %}
+        <span class="muted">No phone</span>
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="empty">Nobody's membership ends this week, and none ended in the last 30 days.</p>
+  {% endfor %}
+{% endblock %}

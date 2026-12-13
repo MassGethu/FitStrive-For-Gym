@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'memberships:members' %}">← Members</a></p>
+  <h1>{{ person.name }}</h1>
+  <p>{% include "memberships/_status.html" with status=row.status days_left=row.days_left %}
+    {% if row.current_end %}<span class="muted">{% if row.status == "expired" %}ended{% else %}until{% endif %} {{ row.current_end|date:"j M Y" }}</span>{% endif %}</p>
+
+  <dl class="facts">
+    <div><dt>Phone</dt><dd>{% if person.phone %}<a href="tel:{{ person.phone }}">{{ person.phone }}</a>{% else %}—{% endif %}</dd></div>
+    <div><dt>Email</dt><dd>{{ person.email }}</dd></div>
+    <div><dt>Born</dt><dd>{{ person.date_of_birth|date:"j M Y"|default:"—" }}</dd></div>
+    <div><dt>Gender</dt><dd>{{ person.get_gender_display|default:"—" }}</dd></div>
+  </dl>
+
+  <a class="button" href="{% url 'memberships:membership_new' person.pk %}">{% if memberships %}Renew{% else %}Add membership{% endif %}</a>
+
+  <section class="section">
+    <h2>Memberships</h2>
+    {% if memberships %}
+      <ul class="list">
+        {% for m in memberships %}
+          <li>
+            <a class="list__row list__link" href="{% url 'memberships:membership' m.pk %}">
+              <span><strong>{{ m.plan.name }}</strong><br>
+                <span class="muted">{{ m.start_date|date:"j M Y" }} – {{ m.end_date|date:"j M Y" }}</span></span>
+              <span class="money">{{ m.paid|inr }} <span class="muted">of {{ m.price|inr }}</span></span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No memberships yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}
