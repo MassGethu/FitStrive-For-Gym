@@ -109,3 +109,23 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_short_name(self):
         return self.name.split(" ")[0] if self.name else self.email
+
+
+class Consent(models.Model):
+    """
+    PRD section 6: the member taps "I agree" on the consent screen, "which is
+    stored with a timestamp and a version number". A new row is added each
+    time someone agrees, so there is a record of exactly which wording each
+    person accepted and when. The wording for each version is in
+    accounts/consent.py.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="consents")
+    version = models.PositiveSmallIntegerField()
+    accepted_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-accepted_at"]
+
+    def __str__(self):
+        return f"{self.user.email} agreed to v{self.version} on {self.accepted_at:%Y-%m-%d}"

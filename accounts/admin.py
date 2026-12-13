@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 
-from .models import User
+from .models import Consent, User
 
 
 # Django's built-in admin forms are written for a `username` field. These
@@ -47,3 +47,15 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
     )
+
+
+@admin.register(Consent)
+class ConsentAdmin(admin.ModelAdmin):
+    list_display = ("user", "version", "accepted_at")
+    list_filter = ("version",)
+    search_fields = ("user__email", "user__name")
+    # A consent record is evidence; it should never be edited after the fact.
+    readonly_fields = ("user", "version", "accepted_at")
+
+    def has_add_permission(self, request):
+        return False
