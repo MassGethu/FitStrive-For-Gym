@@ -11,6 +11,14 @@ from .models import User
 PHONE_RE = re.compile(r"^\+?\d{10,15}$")
 
 
+def clean_phone_number(value: str) -> str:
+    """Strip spaces, dashes and brackets, then check the shape. Shared by signup and profile."""
+    phone = re.sub(r"[\s\-()]", "", value)
+    if not PHONE_RE.match(phone):
+        raise forms.ValidationError("Enter a valid phone number (10 digits, or with +91).")
+    return phone
+
+
 class SignupForm(BaseUserCreationForm):
     """
     PRD section 3, onboarding step 4: name, email, phone, date of birth,
@@ -63,10 +71,7 @@ class SignupForm(BaseUserCreationForm):
         return email
 
     def clean_phone(self):
-        phone = re.sub(r"[\s\-()]", "", self.cleaned_data["phone"])
-        if not PHONE_RE.match(phone):
-            raise forms.ValidationError("Enter a valid phone number (10 digits, or with +91).")
-        return phone
+        return clean_phone_number(self.cleaned_data["phone"])
 
     def clean_date_of_birth(self):
         dob = self.cleaned_data["date_of_birth"]
@@ -88,3 +93,45 @@ class EmailLoginForm(AuthenticationForm):
         self.fields["username"].widget = forms.EmailInput(
             attrs={"autocomplete": "email", "inputmode": "email", "autofocus": True}
         )
+
+
+class ProfileForm(forms.ModelForm):
+    """
+    PRD section 7: the member views and edits their own profile. Email is
+    not here: it's the login, and changing it safely needs a confirmation
+    email, which the pilot doesn't have. Listing fields explicitly means a
+    posted is_staff or email is simply ignored.
+    """
+
+    class Meta:
+        model = User
+        fields = ("name", "phone", "date_of_birth", "gender")
+        widgets = {
+            "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel"}),
+            "gender": forms.RadioSelect,
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Drop Django's "---------" radio; the choices already include "Prefer not to say".
+        self.fields["gender"].choices = User.Gender.choices
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        return clean_phone_number(phone) if phone else ""
+
+    def clean_date_of_birth(self):
+        from .services import MINIMUM_AGE, age_on
+
+        dob = self.cleaned_data["date_of_birth"]
+        if dob and dob >= timezone.localdate():
+            raise forms.ValidationError("Date of birth must be in the past.")
+        # Same rule as signup (accounts/services.py): no under-18s in the pilot.
+        # Without this, someone could fix a typo into an under-18 birth date.
+        if dob and age_on(dob) < MINIMUM_AGE:
+            raise forms.ValidationError(
+                f"FitStrive is for people aged {MINIMUM_AGE} and over during the pilot. "
+                "If this date is right, please speak to the gym."
+            )
+        return dob

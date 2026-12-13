@@ -8,10 +8,13 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from .forms import EmailLoginForm
+from .views import ProfileView
 
 app_name = "accounts"
 
 urlpatterns = [
+    # PRD section 7: the person views and edits their own profile.
+    path("profile/", ProfileView.as_view(), name="profile"),
     path(
         "login/",
         auth_views.LoginView.as_view(
