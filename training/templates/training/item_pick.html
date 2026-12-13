@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Add exercise{% endblock %}
+{% block content %}
+  {% include "training/_crumb.html" %}
+  <h1>Add to {{ day.name }}</h1>
+
+  <form method="get" class="search" role="search">
+    <label for="q" class="visually-hidden">Exercise name</label>
+    <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search exercises" autocomplete="off">
+    <button type="submit" class="button button--secondary">Search</button>
+    {% if muscle %}<input type="hidden" name="muscle" value="{{ muscle }}">{% endif %}
+  </form>
+  {% include "training/_muscle_filter.html" %}
+
+  <ul class="list">
+    {% for ex in exercises %}
+      <li>
+        <a class="list__row list__link" href="{% url 'training:'|add:kind|add:'_item_add' plan.pk day.pk ex.pk %}">
+          <span>{{ ex.name }}{% if ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}</span>
+          <span class="muted">{{ ex.get_equipment_display }}</span>
+        </a>
+      </li>
+    {% empty %}
+      <li class="list__row muted">No exercise matches. A trainer can add it in the <a href="{% url 'training:exercises' %}">exercise library</a>.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

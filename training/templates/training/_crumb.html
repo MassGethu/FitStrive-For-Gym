@@ -1,0 +1,2 @@
+{# Back link from an editor page: to the template list, or to the member. #}
+<p class="crumb">{% if kind == "template" %}<a href="{% url 'training:template' plan.pk %}">← {{ plan.name }}</a>{% else %}<a href="{% url 'training:program' plan.pk %}">← {{ plan.user.get_short_name }}'s program</a>{% endif %}</p>

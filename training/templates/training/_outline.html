@@ -1,0 +1,17 @@
+{# Read-only list of days and exercises. Needs `days` from services.plan_outline. #}
+{% for day in days %}
+  <article class="card">
+    <h3 class="card__title">{{ day.name }}</h3>
+    {% if day.ordered_items %}
+      <ul class="plain">
+        {% for item in day.ordered_items %}
+          <li class="target"><span>{{ item.exercise.name }}</span><span class="muted">{% include "training/_target.html" %}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No exercises yet.</p>
+    {% endif %}
+  </article>
+{% empty %}
+  <p class="empty">No days yet.</p>
+{% endfor %}

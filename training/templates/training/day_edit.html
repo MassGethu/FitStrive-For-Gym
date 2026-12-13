@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ day.name }}{% endblock %}
+{% block content %}
+  {% include "training/_crumb.html" %}
+  <h1>{{ day.name }}</h1>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "core/includes/field.html" with field=form.name %}
+    <button type="submit" class="button">Save</button>
+  </form>
+  <form method="post" class="danger-zone">
+    {% csrf_token %}
+    <button type="submit" name="delete" value="1" class="link-button link-button--danger">Remove this day and its exercises</button>
+  </form>
+{% endblock %}

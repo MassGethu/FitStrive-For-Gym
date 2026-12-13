@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.name }}{% endblock %}
+{% block content %}
+  {% if kind == "template" %}
+    <p class="crumb"><a href="{% url 'training:templates' %}">← Templates</a></p>
+    <h1>{{ plan.name }}</h1>
+    <p class="lead">Your template. Changes here don't affect programs you've already given.</p>
+  {% else %}
+    <p class="crumb"><a href="{% url 'training:client' plan.user.pk %}">← {{ plan.user.name }}</a></p>
+    <h1>{{ plan.name }}</h1>
+    <p class="lead">{{ plan.user.get_short_name }}'s own program. Changes apply from their next workout; past logs stay as they were.</p>
+  {% endif %}
+
+  {% for day in days %}
+    <article class="card">
+      <div class="section__head">
+        <h2 class="card__title">{{ day.name }}</h2>
+        <span class="row-actions">
+          {% if not forloop.first %}
+            <form method="post" action="{% url 'training:'|add:kind|add:'_day_move' plan.pk day.pk %}">{% csrf_token %}<button class="link-button" name="up" value="1" aria-label="Move {{ day.name }} up">↑</button></form>
+          {% endif %}
+          {% if not forloop.last %}
+            <form method="post" action="{% url 'training:'|add:kind|add:'_day_move' plan.pk day.pk %}">{% csrf_token %}<button class="link-button" aria-label="Move {{ day.name }} down">↓</button></form>
+          {% endif %}
+          <a href="{% url 'training:'|add:kind|add:'_day' plan.pk day.pk %}">Rename</a>
+        </span>
+      </div>
+      {% if day.ordered_items %}
+        <ul class="list list--flush">
+          {% for item in day.ordered_items %}
+            <li class="list__row">
+              <a class="target target--link" href="{% url 'training:'|add:kind|add:'_item' plan.pk item.pk %}">
+                <span>{{ item.exercise.name }}</span>
+                <span class="muted">{% include "training/_target.html" %}</span>
+              </a>
+              <span class="row-actions">
+                {% if not forloop.first %}<form method="post" action="{% url 'training:'|add:kind|add:'_item_move' plan.pk item.pk %}">{% csrf_token %}<button class="link-button" name="up" value="1" aria-label="Move {{ item.exercise.name }} up">↑</button></form>{% endif %}
+                {% if not forloop.last %}<form method="post" action="{% url 'training:'|add:kind|add:'_item_move' plan.pk item.pk %}">{% csrf_token %}<button class="link-button" aria-label="Move {{ item.exercise.name }} down">↓</button></form>{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <a class="button button--secondary button--small" href="{% url 'training:'|add:kind|add:'_item_pick' plan.pk day.pk %}">+ Add exercise</a>
+    </article>
+  {% empty %}
+    <p class="empty">Start with a day, for example “Day A · Push”.</p>
+  {% endfor %}
+
+  <section class="section">
+    <h2>Add a day</h2>
+    <form method="post" action="{% url 'training:'|add:kind|add:'_day_add' plan.pk %}" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=day_form.name %}
+      <button type="submit" class="button">Add day</button>
+    </form>
+  </section>
+
+  {% if rename_form %}
+    <section class="section">
+      <h2>Template name</h2>
+      <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "core/includes/field.html" with field=rename_form.name %}
+        <button type="submit" class="button button--secondary">Save name</button>
+      </form>
+      <form method="post" action="{% url 'training:template_delete' plan.pk %}" class="danger-zone">
+        {% csrf_token %}
+        <button type="submit" class="link-button link-button--danger">Delete this template</button>
+        <p class="muted">Programs you've already given stay as they are.</p>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}

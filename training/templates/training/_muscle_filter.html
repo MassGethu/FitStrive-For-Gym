@@ -1,0 +1,7 @@
+{# Muscle-group chips that keep the search text. #}
+<nav class="chips" aria-label="Muscle group">
+  <a class="chip{% if not muscle %} chip--on{% endif %}" href="?q={{ query|urlencode }}">All</a>
+  {% for value, label in muscles %}
+    <a class="chip{% if muscle == value %} chip--on{% endif %}" href="?q={{ query|urlencode }}&amp;muscle={{ value }}">{{ label }}</a>
+  {% endfor %}
+</nav>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ exercise.name }}{% endblock %}
+{% block content %}
+  {% include "training/_crumb.html" %}
+  <p class="step">{{ day.name }}</p>
+  <h1>{{ exercise.name }}</h1>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <div class="row-3">
+      {% include "core/includes/field.html" with field=form.target_sets %}
+      {% include "core/includes/field.html" with field=form.target_reps %}
+      {% include "core/includes/field.html" with field=form.target_weight_kg %}
+    </div>
+    <p class="help">Leave kg empty for bodyweight, or to let them pick.</p>
+    <button type="submit" class="button">{% if item %}Save{% else %}Add to {{ day.name }}{% endif %}</button>
+  </form>
+  {% if item %}
+    <form method="post" class="danger-zone">
+      {% csrf_token %}
+      <button type="submit" name="delete" value="1" class="link-button link-button--danger">Remove from {{ day.name }}</button>
+    </form>
+  {% endif %}
+{% endblock %}

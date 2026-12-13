@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Templates{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:clients' %}">← Clients</a></p>
+  <h1>Your templates</h1>
+  <p class="lead">Build a program once, then give each client their own copy to adjust.</p>
+
+  {% if templates %}
+    <ul class="list">
+      {% for t in templates %}
+        <li>
+          <a class="list__row list__link" href="{% url 'training:template' t.pk %}">
+            <strong>{{ t.name }}</strong>
+            <span class="muted">{{ t.days.all|length }} day{{ t.days.all|length|pluralize }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No templates yet. Name your first one below.</p>
+  {% endif %}
+
+  <section class="section">
+    <h2>New template</h2>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.name %}
+      <button type="submit" class="button">Create</button>
+    </form>
+  </section>
+{% endblock %}

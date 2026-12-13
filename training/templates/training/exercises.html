@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Exercise library{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:clients' %}">← Clients</a></p>
+  <h1>Exercise library</h1>
+
+  <form method="get" class="search" role="search">
+    <label for="q" class="visually-hidden">Exercise name</label>
+    <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search exercises" autocomplete="off">
+    <button type="submit" class="button button--secondary">Search</button>
+    {% if muscle %}<input type="hidden" name="muscle" value="{{ muscle }}">{% endif %}
+  </form>
+  {% include "training/_muscle_filter.html" %}
+
+  <ul class="list">
+    {% for ex in exercises %}
+      <li class="list__row">
+        <span>{{ ex.name }}{% if ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}</span>
+        <span class="muted">{{ ex.get_muscle_group_display }} · {{ ex.get_equipment_display }}</span>
+      </li>
+    {% empty %}
+      <li class="list__row muted">No exercise matches.</li>
+    {% endfor %}
+  </ul>
+
+  <section class="section" id="add">
+    <h2>Add an exercise</h2>
+    <p class="muted">Only trainers at {{ gym.name }} see exercises you add.</p>
+    {% if duplicate %}
+      <div class="notice">
+        <p><strong>“{{ duplicate.name }}” is already in the library.</strong> Use that one so progress lines up, or tap “Add anyway” if yours is different.</p>
+      </div>
+    {% endif %}
+    <form method="post" action="#add" class="form" novalidate>
+      {% csrf_token %}
+      {{ form.confirm_duplicate }}
+      {% include "core/includes/field.html" with field=form.name %}
+      {% include "core/includes/field.html" with field=form.muscle_group %}
+      {% include "core/includes/field.html" with field=form.equipment %}
+      <button type="submit" class="button">{% if duplicate %}Add anyway{% else %}Add exercise{% endif %}</button>
+    </form>
+  </section>
+{% endblock %}

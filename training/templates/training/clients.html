@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Your clients</h1>
+  <p class="lead">Members the owner has assigned to you at {{ gym.name }}.</p>
+
+  {% if people %}
+    <ul class="list">
+      {% for person in people %}
+        <li>
+          <a class="list__row list__link" href="{% url 'training:client' person.pk %}">
+            <strong>{{ person.name }}</strong>
+            {% if person.active_program %}<span class="muted">{{ person.active_program.name }}</span>{% else %}<span class="badge badge--quiet">No program</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No clients yet. The owner assigns members to you.</p>
+  {% endif %}
+
+  <nav class="menu menu--spaced">
+    <a class="menu__item" href="{% url 'training:templates' %}"><span>Your templates</span></a>
+    <a class="menu__item" href="{% url 'training:exercises' %}"><span>Exercise library</span></a>
+  </nav>
+{% endblock %}
