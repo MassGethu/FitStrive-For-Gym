@@ -1,10 +1,16 @@
 """core uses function-based views: it only has small shared pages."""
 
+import datetime
+
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.utils import timezone
 
 from core.permissions import active_roles, owned_gym
-from gyms.models import GymRole
+from core.services import pilot_report
+from gyms.models import Gym, GymRole
 from memberships.services import counts
 from training.services import clients_per_trainer
 
@@ -46,3 +52,27 @@ def home(request):
             "member_gyms": [r.gym for r in roles if r.role == GymRole.Role.MEMBER],
         },
     )
+
+
+@login_required
+def pilot(request):
+    """
+    PRD sections 1 and 9: the pilot numbers, for you (the developer) only:
+    Django admin users (is_staff). Everyone else, owners included, gets 403.
+    (Django's staff_member_required would send them to the admin login
+    instead, which is confusing for a gym owner who opens this address.)
+
+    ?start=YYYY-MM-DD counts from another day, e.g. to check the page against
+    `manage.py demo_data` before the pilot begins.
+    """
+    if not request.user.is_staff:
+        raise PermissionDenied
+    start = settings.PILOT_START
+    if request.GET.get("start"):
+        try:
+            start = datetime.date.fromisoformat(request.GET["start"])
+        except ValueError:
+            pass  # a typo in the address: fall back to the real start
+    today = timezone.localdate()
+    reports = [pilot_report(gym, start, today) for gym in Gym.objects.order_by("name")]
+    return render(request, "core/pilot.html", {"reports": reports, "start": start, "today": today})

@@ -34,7 +34,7 @@ The developer (Mass) knows Python and Django and is still learning larger-codeba
 
 ```
 config/              settings, urls, wsgi
-core/                permissions.py, shared mixins, base templates
+core/                permissions.py, shared mixins, base templates, staff-only pilot numbers (/internal/pilot/)
 accounts/            custom User (email login), Consent, signup/login/reset
 gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Pilot numbers{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Pilot numbers</h1>
+  <p class="lead">PRD section 1. Counted from {{ start|date:"D j M Y" }} in 7-day weeks. Only you (staff) can see this page.</p>
+
+  {% for r in reports %}
+    <section class="section">
+      <h2>{{ r.gym.name }}</h2>
+
+      <div class="measures">
+        <article class="measure">
+          <h3>S1 · Logging twice a week in week 2</h3>
+          <p class="measure__value">{{ r.s1_count }} of {{ r.members|length }}
+            {% if r.members %}<span class="muted">({% widthratio r.s1_count r.members|length 100 %}%)</span>{% endif %}</p>
+          <p class="muted">Target 50% or more.
+            {% if not r.week_two_started %}Week 2 hasn't started.
+            {% elif r.s1_met %}<span class="status status--active">On target</span>
+            {% else %}<span class="status status--expiring">Below target{% if not r.week_two_over %} so far{% endif %}</span>{% endif %}</p>
+        </article>
+        <article class="measure">
+          <h3>S2 · Trainers who assigned a program</h3>
+          <p class="measure__value">{{ r.s2_count }} of {{ r.trainers|length }}</p>
+          <p class="muted">Target: every trainer, at least once.
+            {% if r.s2_met %}<span class="status status--active">Met</span>{% endif %}</p>
+        </article>
+        <article class="measure">
+          <h3>S3 · WhatsApp taps on the expiring list</h3>
+          <p class="measure__value">{{ r.taps }}</p>
+          <p class="muted">Target: at least once.
+            {% if r.taps %}<span class="status status--active">Met</span> Last {{ r.last_tap|date:"j M, H:i" }}{% endif %}</p>
+        </article>
+        <article class="measure">
+          <h3>S4 · Still logging in week 2</h3>
+          <p class="measure__value">{{ r.still_logging }}</p>
+          <p class="muted">Rethink if fewer than 3.
+            {% if r.week_two_started and r.s4_rethink %}<span class="status status--expired">Rethink trigger{% if not r.week_two_over %} so far{% endif %}</span>{% endif %}</p>
+        </article>
+      </div>
+
+      <h3 class="subhead">Members</h3>
+      {% if r.members %}
+        <div class="table-wrap">
+          <table class="numbers">
+            <thead>
+              <tr><th>Member</th>{% for n, first, last in r.weeks %}<th title="{{ first|date:'j M' }} – {{ last|date:'j M' }}">Wk {{ n }}</th>{% endfor %}<th>Total</th><th>Last</th></tr>
+            </thead>
+            <tbody>
+              {% for m in r.members %}
+                <tr>
+                  <td>{{ m.user.name }}{% if m.status != "Active" %} <span class="muted">({{ m.status|lower }})</span>{% endif %}</td>
+                  {% for n in m.per_week %}<td class="{% if n >= 2 %}numbers--good{% elif not n %}muted{% endif %}">{{ n }}</td>{% endfor %}
+                  <td>{{ m.total }}</td>
+                  <td>{{ m.last|date:"j M"|default:"–" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No approved members yet.</p>
+      {% endif %}
+
+      <h3 class="subhead">Trainers</h3>
+      {% if r.trainers %}
+        <div class="table-wrap">
+          <table class="numbers">
+            <thead><tr><th>Trainer</th><th>Programs</th><th>On behalf</th></tr></thead>
+            <tbody>
+              {% for t in r.trainers %}
+                <tr><td>{{ t.user.name }}</td><td>{{ t.programs }}</td><td>{{ t.on_behalf }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No trainers yet.</p>
+      {% endif %}
+
+      <h3 class="subhead">Sessions per day</h3>
+      {% if r.days %}
+        <ul class="list">
+          {% for day, n in r.days %}
+            <li class="list__row"><span>{{ day|date:"D j M" }}</span><span class="muted">{{ n }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">No workouts logged since the start.</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+{% endblock %}

@@ -7,6 +7,7 @@ email, hosts) comes from environment variables. Locally they are read from a
 in its dashboard. Nothing secret is ever written in this file.
 """
 
+import datetime
 from pathlib import Path
 
 import environ
@@ -130,6 +131,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FitStrive <no-reply@loca
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Shown on the consent screen as where to ask for account deletion (PRD section 7).
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="")
+# First day of the pilot. The internal pilot page (/internal/pilot/) counts
+# its weeks from here for the PRD section 1 measures.
+PILOT_START = datetime.date.fromisoformat(env("PILOT_START", default="2026-12-20"))
 
 
 # --- Language and time ---------------------------------------------------------

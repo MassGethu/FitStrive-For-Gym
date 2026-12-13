@@ -324,3 +324,18 @@ a.button.section { display: flex; }
 .remove-check { display: flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--muted); }
 .set__error { grid-column: 1 / -1; margin: 0; }
 .button--danger { background: var(--danger); }
+
+/* Internal pilot numbers page (core/pilot.html) */
+.measures { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.measure { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.measure h3 { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); font-weight: 600; }
+.measure__value { margin: 0 0 0.375rem; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.measure__value .muted { font-size: 1rem; font-weight: 500; }
+.measure p:last-child { margin: 0; font-size: 0.875rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.numbers { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.numbers th, .numbers td { padding: 0.5rem 0.75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.numbers th:first-child, .numbers td:first-child { text-align: left; }
+.numbers th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+.numbers tr:last-child td { border-bottom: 0; }
+.numbers--good { font-weight: 700; }

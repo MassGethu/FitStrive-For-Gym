@@ -189,6 +189,36 @@ def owner_activity(gym) -> dict:
     }
 
 
+def pilot_activity(gym, start, end) -> dict:
+    """
+    For the developer's pilot numbers page only (staff, PRD sections 1 and 9):
+    sessions per member per day at this gym between two dates. Counts and
+    dates, never sets, weights or exercises, like the owner's view.
+
+    Returns {user_id: {date: count}}. Unlike owner_activity, members who left
+    during the pilot still count: S1 is about everyone who took part.
+    """
+    from django.db.models import Count
+    from django.db.models.functions import TruncDate
+    from django.utils import timezone
+
+    from workouts.models import WorkoutSession
+
+    rows = (
+        WorkoutSession.objects.filter(gym=gym, started_at__date__gte=start, started_at__date__lte=end)
+        # TruncDate uses the current time zone (Asia/Kolkata), so a 6 a.m.
+        # workout counts on the day it happened in India, not in UTC.
+        .annotate(day=TruncDate("started_at", tzinfo=timezone.get_current_timezone()))
+        .order_by()
+        .values("user", "day")
+        .annotate(n=Count("pk"))
+    )
+    out: dict = {}
+    for r in rows:
+        out.setdefault(r["user"], {})[r["day"]] = r["n"]
+    return out
+
+
 def member_required(view):
     """
     For the logging pages: anyone with an active member role. An owner or
