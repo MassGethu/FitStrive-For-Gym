@@ -1,0 +1,213 @@
+# FitStrive Gym — Lean PRD (Dec 20 pilot)
+
+Dec 13, 2026 · @MassGethu
+
+One real gym starts using FitStrive on Dec 20, 2026 for a 2-week pilot. It covers two loops: the owner tracks memberships and payments, and trainers assign programs that members log on their phones. Everything else waits until the pilot shows these two loops get used.
+
+## 1. Pilot goal and success criteria
+
+The pilot tests one thing: do trainers and members at a real gym keep using a shared program + logging loop for 2 weeks, and does the owner find the membership view useful enough to keep?
+
+| # | Measure | Target | How it's measured |
+| --- | --- | --- | --- |
+| S1 | Members logging at least 2 workouts a week in week 2 | 50% or more of pilot members | Workout sessions per member per week (internal count) |
+| S2 | Trainers assigning a program without help | Every pilot trainer, at least once | Programs created by each trainer |
+| S3 | Owner using the expiring list to follow up | At least once | WhatsApp-link taps on the expiring list |
+| S4 | Rethink trigger | Fewer than 3 members still logging in week 2 | Same count as S1 |
+
+Feedback: a 10-minute conversation with the owner, 2 trainers and 3 members on day 3 and day 14.
+
+## 2. Confirm with the owner before Dec 20
+
+The design below doesn't change with these answers. What can change is which screen gets polished first. Ask them in a 15-minute call while the build runs.
+
+- [ ] **How do trainers give workouts today?** (paper, WhatsApp, verbally, not at all). If it's "not at all", the member logging screen is the priority and the trainer program builder can stay basic.
+- [ ] **What is your biggest problem right now?** If it's renewals, polish the owner's expiring list. If it's members dropping off, polish member logging.
+- [ ] **Who uses it on day 1, and how many members?** This sets how much testing the logging screen needs on real phones.
+- [ ] **What would make you keep using this after 2 weeks?** Add the answer to section 1 as S5.
+- [ ] **Any members under 18?** If yes, they need a parent's consent, or they sit out the pilot.
+
+## 3. Users, roles and onboarding
+
+An account belongs to a person. A gym only holds roles and memberships linked to that person.
+
+| Role | Who | Main job in the pilot |
+| --- | --- | --- |
+| Owner | Gym owner (also covers front desk) | Approve members, manage plans, memberships and payments, assign trainers |
+| Trainer | Gym's trainers | Build programs, assign them to their members, review logs |
+| Member | Gym members | Follow the program, log workouts, see progress |
+
+**Rules**
+
+- One person can hold several roles at the same gym. An owner or trainer who also trains there is also a member, with their own logs.
+- Login is by email + password. Password reset is by email.
+- There is no bulk import of existing members.
+
+**Onboarding flow**
+
+1. You create the gym and the owner account yourself before Dec 20 (Django admin is fine).
+2. The owner adds trainers by email. Each trainer gets an invite email to set a password.
+3. The owner shares one gym invite link (in their WhatsApp group, or as a QR at the front desk).
+4. A member opens the link, signs up (name, email, phone, date of birth, gender, password) and accepts the consent screen.
+5. The member lands in **Pending approval**. The link can be forwarded to anyone, so approval is the gate.
+6. The owner approves them, attaches a membership plan and dates, and optionally assigns a trainer.
+7. The owner can switch the invite link off or regenerate it at any time.
+
+**Acceptance**
+
+- A pending member can log in but sees only a "waiting for approval" screen.
+- A rejected request removes only the link to the gym. The person's account stays.
+- Registering a second time with the same email shows a log-in option, not a duplicate account.
+
+## 4. Owner operations
+
+The owner side records what already happens at the gym. It moves no money, sends no messages on its own and tracks no attendance.
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| O1 | Membership plans | The owner creates, edits and archives plans: name, duration in days, price in ₹. An archived plan can't be chosen for new memberships, but existing memberships keep it. |
+| O2 | Memberships | Each membership holds a member, plan, start date and end date. The end date fills in automatically from the plan's duration and can be edited. Status is calculated, not stored: **active**, **expiring** (7 days or fewer left) or **expired**. |
+| O3 | Renewal | "Renew" creates a new membership that starts the day after the current one ends, or today if it has already expired. Old memberships stay in the member's history. |
+| O4 | Payment records | Each payment holds membership, amount (₹), date, mode (cash / UPI / card / other) and an optional note. A membership shows paid vs plan price. There is no gateway. |
+| O5 | Approvals | A pending list with approve (attach plan + dates, optional trainer) and reject. |
+| O6 | Expiring list + WhatsApp nudge | Lists members expiring within 7 days and those expired within the last 30 days. Each row has a button that opens `wa.me` with the member's phone and a prefilled renewal message. |
+| O7 | Trainer assignment | The owner assigns or changes a member's trainer. The change takes effect at once: the old trainer loses access and the new trainer gains it. |
+| O8 | Owner home | Counts of active, expiring this week, expired and pending, plus clients per trainer. Each count opens its list. |
+| O9 | Member list | Search by name or phone. Each row shows membership status, trainer and last workout date (not workout details, see section 7). |
+
+Gateway payments are planned for the real product, after the pilot.
+
+## 5. Trainer loop
+
+A program is a set of days that repeats. For example: Day A Push, Day B Pull, Day C Legs. Each day lists exercises with target sets × reps × weight. There are no weeks and no automatic progression in the pilot; the trainer edits targets by hand.
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| T1 | Exercise library | Ships with about 80 seeded gym exercises (name, muscle group, equipment). Trainers can add custom exercises that only their gym sees. A custom name that duplicates a seeded one shows a warning. |
+| T2 | Templates | A trainer creates a template: name, then days, then exercises with target sets / reps / weight (weight optional). Templates belong to the trainer. |
+| T3 | Assign a program | Assigning a template to a member creates **that member's own copy**. Editing the copy never changes the template, and editing the template never changes copies already assigned. A member has at most one active program. Assigning a new one archives the old. |
+| T4 | Edit a member's program | The trainer edits a member's targets directly, for example to raise squat to 45 kg. Past logs are not affected. |
+| T5 | Client list | Shows the trainer's assigned members, sorted by days since their last workout (longest first). Each row shows the last workout date and sessions this week. |
+| T6 | Client detail | Shows the member's recent sessions with all sets, and the best set per exercise. |
+| T7 | Comment on a session | The trainer can leave one short text comment on a logged session, which the member sees on that session. |
+| T8 | Log on behalf | A trainer can start and log a session for their client. The session records who logged it. |
+
+## 6. Member loop
+
+The logging screen is where the pilot succeeds or fails. Logging a set should take about as long as not logging it: one tap in most cases.
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| M1 | Today screen | Shows the active program's days with the suggested next day (the one after the last one logged). A "Start empty workout" option is always there. |
+| M2 | Fast set logging | Each set is pre-filled with last time's reps and weight for that exercise, or the target if there's no history. One tap marks it done. Tapping the numbers lets you edit them. You can add or remove sets and add exercises mid-session. |
+| M3 | Survives bad network | An in-progress session is saved on the phone after every change and sent to the server on Finish. Closing the browser and reopening it resumes the session. If the network is down on Finish, it retries and shows "saved on this phone, not yet synced". |
+| M4 | Finish and summary | Finishing records start/end time and shows the session summary plus any new personal bests. An unfinished session older than 12 hours is closed automatically, keeping what was logged. |
+| M5 | History | A list of past sessions. Each opens with its sets and any trainer comment. A member can edit or delete their own sessions. |
+| M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
+| M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
+
+The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
+
+## 7. Permissions and data ownership
+
+Workout data belongs to the member. Membership and payment records belong to the gym. Access follows an active relationship and ends when that relationship ends.
+
+| Data | Member (self) | Assigned trainer | Owner |
+| --- | --- | --- | --- |
+| Profile (name, email, phone, DOB, gender) | View, edit | Name only | View |
+| Memberships and payments | View own | No | Full |
+| Program (member's copy) | View | Full, while assigned | No |
+| Workout sessions and sets | Full | View + comment + log on behalf, while assigned | Last workout date and sessions per week only |
+| Personal bests and progress | View | View, while assigned | No |
+| Trainer templates | No | Own templates only | No |
+
+**When relationships end**
+
+- **Trainer reassigned:** the old trainer loses access immediately. The member keeps everything, including the program copy and the comments.
+- **Member leaves the gym** (owner ends their membership role): the member keeps all their sessions and a read-only copy of past programs. The gym keeps membership and payment records. The trainer and owner lose access to workout data.
+- **Deletion:** in the pilot, deletion happens on request by email to you. Export comes later.
+
+**Enforcement rule for the code:** every query for workout data is filtered by the requesting user's *active* relationship, never only by gym. Write tests for the reassignment and leaving cases before Dec 20. India's DPDP Act applies; review its obligations before any rollout beyond this pilot.
+
+## 8. Data model (person-first)
+
+Workout data hangs off the **User**, not the Gym. That one choice is what lets home users, gym changes and the Schools account link be added later without moving data. The names below are conceptual; adjust them in code.
+
+| Entity | Key fields | Belongs to |
+| --- | --- | --- |
+| User | email, password, name, phone, dob, gender | — (the person) |
+| Consent | user, version, accepted\_at | User |
+| Gym | name, invite\_code, invite\_enabled | — |
+| GymRole | user, gym, role (owner / trainer / member), status (pending / active / ended), started\_at, ended\_at | User + Gym |
+| MembershipPlan | gym, name, duration\_days, price, archived | Gym |
+| Membership | user, gym, plan, start\_date, end\_date | Gym |
+| Payment | membership, amount, paid\_on, mode, note | Gym |
+| TrainerAssignment | trainer (user), member (user), gym, started\_at, ended\_at | Gym |
+| Exercise | name, muscle\_group, equipment, gym (null = seeded) | Global or Gym |
+| Template → TemplateDay → TemplateExercise | trainer, name / order / targets | Trainer |
+| Program → ProgramDay → ProgramExercise | user, assigned\_by, source\_template, gym, status (active / archived), targets | User |
+| WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by | User |
+| SetLog | session, exercise, set\_no, reps, weight\_kg | User (via session) |
+| SessionComment | session, author, text | User (via session) |
+
+Notes:
+
+- `gym` on WorkoutSession records where the session happened. It does not decide who owns it. A null gym later means a home workout.
+- Status like "expiring" is calculated from dates, never stored.
+- Personal bests are calculated from SetLog, not stored, at pilot scale.
+- Weights are stored in kg.
+
+## 9. Tech, hosting and support
+
+| Area | Decision |
+| --- | --- |
+| App | Django with server-rendered templates, mobile-first. Only the logging screen gets real JavaScript (local save + sync). No native app. |
+| Repository | New repository for the gym product, separate from Schools. Schools V1 is not reused. |
+| Database | PostgreSQL, managed by the host, with daily automatic backups. Test one restore before Dec 20. |
+| Hosting | A simple host (Render, Railway or a small VPS) for the pilot. Move to AWS after validation. |
+| Domain | A cheap domain or subdomain with HTTPS. The owner gets one bookmarkable link. |
+| Email | A transactional email service on a free tier, for invites and password resets. |
+| Errors and usage | Sentry free tier (or Django error emails), plus an internal page showing sessions logged per day and per member, for the section 1 measures. |
+| Support | You, through a WhatsApp group with the owner and trainers. Aim for same-day fixes. Never change the database by hand without a backup first. |
+| AI agents | Claude Code / Codex read the project context and this PRD before each feature, in separate chats per feature. |
+
+## 10. Build plan, Dec 13–19
+
+Seven build days is tight. Deploy on day 1 so hosting problems show up early, not on Dec 19.
+
+| Day | Build | Done when |
+| --- | --- | --- |
+| Sun Dec 13 | Repository, settings, User model, email login, deploy an empty app with Postgres + HTTPS | You can sign up on the live URL from your phone |
+| Mon Dec 14 | Gym, GymRole, invite link, pending approval, consent, trainer invites | A test member joins through the link and the owner approves them |
+| Tue Dec 15 | Plans, memberships, renewals, payments, expiring list + WhatsApp link, owner home | O1–O9 pass with fake data |
+| Wed Dec 16 | Exercise seed, templates, assign as member copy, trainer assignment, client list | A trainer builds a template and assigns it to two members |
+| Thu Dec 17 | Logging screen: pre-fill, one-tap, local save + sync, finish, auto-close | A full workout logs on a phone with Wi-Fi switched off mid-session |
+| Fri Dec 18 | History, PRs, progress, trainer client detail + comments, log on behalf, owner's last-workout view | M5–M7 and T5–T8 pass |
+| Sat Dec 19 | Permission tests, real-phone walkthrough in every role, backup restore test, create the real gym + owner account | Section 7 tests pass; restore works |
+| Sun Dec 20 | Onboard the gym in person: owner, then trainers, then members | First real workout logged |
+
+**If you fall behind, cut in this order:**
+
+1. T8 log on behalf
+2. T7 session comments
+3. M6 charts (keep the personal-best numbers, drop the chart)
+4. O3 renew shortcut (the owner just adds a new membership)
+5. Custom exercises in T1 (seed list only)
+
+Never cut M2 (fast logging), M3 (survives bad network), approvals, or the permission rules.
+
+## 11. Out of scope and deferred decisions
+
+| Item | Status | Revisit when |
+| --- | --- | --- |
+| FitScore, ranks, improvement leaderboard | Deferred | Gym progress metrics are designed (goal-specific, safe to compare) |
+| Weeks and progression rules in programs | Deferred | After the pilot shows programs get followed |
+| Payment gateway, invoices, receipts | Deferred | After the pilot, for the real product |
+| Automated WhatsApp/SMS reminders | Deferred | After the pilot; needs cost and DLT registration checks |
+| QR attendance | Deferred | Only if the owner asks for it |
+| Home / independent users | Deferred | After the gym pilot |
+| AI coaching or insights | Deferred | Safety rules defined |
+| Body measurements, photos, nutrition | Deferred | A clear user need appears |
+| Multi-gym UI, Schools account linking | Deferred (the data model already allows it) | After the pilot |
+| Bulk member import, data export | Deferred | A second gym joins |
+| Native app, regional languages | Deferred | After the pilot |
