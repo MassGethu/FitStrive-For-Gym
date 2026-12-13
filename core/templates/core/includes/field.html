@@ -1,0 +1,19 @@
+{# One form field: label, input, help text, errors. Usage: {% include "core/includes/field.html" with field=form.email %} #}
+<div class="field{% if field.errors %} field--error{% endif %}">
+  {% if field.field.widget.input_type == "radio" %}
+    <fieldset>
+      <legend>{{ field.label }}</legend>
+      <div class="choices">
+        {% for radio in field %}
+          <label class="choice">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% else %}
+    {# Written out by hand so labels have no trailing ":" (Django's default). #}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
