@@ -128,6 +128,8 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FitStrive <no-reply@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Shown on the consent screen as where to ask for account deletion (PRD section 7).
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="")
 
 
 # --- Language and time ---------------------------------------------------------
@@ -148,13 +150,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# --- HTTPS behind a proxy ---------------------------------------------------------
+# Render/Railway, and a Cloudflare tunnel during phone testing, end HTTPS at
+# their proxy and talk to Django over plain http, adding this header to say
+# the visitor used https. Trusting it makes request.is_secure() and the links
+# we build (invite links, emails) use https. Only safe when every request
+# comes through such a proxy, which is true on the host; locally, faking the
+# header changes nothing that matters.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+
 # --- Production security -----------------------------------------------------------
 # These only switch on when DEBUG is off, so local http://localhost still works.
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
-    # Render/Railway end HTTPS at their proxy and pass this header on; without
-    # it Django would think every request is plain http and redirect forever.
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
