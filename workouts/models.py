@@ -1,3 +1,85 @@
-from django.db import models
+"""
+Workout sessions and the sets logged in them (PRD M2-M4, section 8).
 
-# Create your models here.
+These belong to the person (AGENTS.md rule 1): `user` owns the session, and
+`gym` only records where it happened. Reading them always goes through the
+helpers in core/permissions.py (AGENTS.md rule 2).
+
+Personal bests are not stored: they're worked out from SetLog when needed
+(AGENTS.md rule 3).
+"""
+
+import uuid
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.utils import timezone
+
+
+class WorkoutSession(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workout_sessions"
+    )
+    # Which program day this followed, if any. SET_NULL: editing or deleting a
+    # program later never deletes a logged workout.
+    program_day = models.ForeignKey(
+        "training.ProgramDay", on_delete=models.SET_NULL, null=True, blank=True, related_name="sessions"
+    )
+    # Context only: where it happened. Null later means a home workout.
+    gym = models.ForeignKey(
+        "gyms.Gym", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # The name shown in history, copied at the time ("Day A · Legs" or
+    # "Workout"), so renaming the program day later doesn't rewrite history.
+    title = models.CharField(max_length=80)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    # Who pressed Finish: the member, or later their trainer (T8).
+    logged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    # True when the phone closed it after 12 hours without a Finish (M4).
+    auto_closed = models.BooleanField(default=False)
+    # Made on the phone when the workout starts. Sending the same workout
+    # twice (a retry after a dropped connection) finds this and doesn't
+    # create a duplicate.
+    client_id = models.UUIDField(default=uuid.uuid4)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-started_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "client_id"], name="one_session_per_client_id"),
+            models.CheckConstraint(
+                condition=models.Q(ended_at__gte=models.F("started_at")), name="session_ends_after_start"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} · {self.title} · {self.started_at:%d %b %Y}"
+
+    @property
+    def duration_minutes(self) -> int:
+        return round((self.ended_at - self.started_at).total_seconds() / 60)
+
+
+class SetLog(models.Model):
+    session = models.ForeignKey(WorkoutSession, on_delete=models.CASCADE, related_name="sets")
+    exercise = models.ForeignKey("training.Exercise", on_delete=models.PROTECT, related_name="+")
+    # Order of the exercise within the session, then the set number within it.
+    position = models.PositiveSmallIntegerField()
+    set_no = models.PositiveSmallIntegerField()
+    reps = models.PositiveSmallIntegerField(validators=[MaxValueValidator(1000)])
+    # Kilograms (AGENTS.md). Null for bodyweight sets.
+    weight_kg = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(1000)],
+    )
+
+    class Meta:
+        ordering = ["position", "set_no"]
+
+    def __str__(self):
+        weight = f" × {self.weight_kg} kg" if self.weight_kg is not None else ""
+        return f"{self.exercise} {self.reps}{weight}"
