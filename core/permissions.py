@@ -126,3 +126,29 @@ def programs_trainer_can_edit(trainer):
     assigned to right now. Archived programs are the member's read-only history.
     """
     return Program.objects.filter(user__in=clients_of(trainer), status=Program.Status.ACTIVE)
+
+
+# --- Workout data (AGENTS.md rule 2) ------------------------------------------------------
+
+
+def own_sessions(user):
+    """A person's own workout sessions. The member sees all of theirs (PRD section 7)."""
+    from workouts.models import WorkoutSession  # here, not at the top: workouts imports this module
+
+    return WorkoutSession.objects.filter(user=user)
+
+
+def member_required(view):
+    """
+    For the logging pages: anyone with an active member role. An owner or
+    trainer who also trains at the gym is a member too (PRD section 3).
+    """
+
+    @login_required
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not active_roles(request.user).filter(role=GymRole.Role.MEMBER).exists():
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return wrapper
