@@ -59,6 +59,25 @@ def request_to_join(user, gym) -> GymRole:
     return GymRole.objects.create(user=user, gym=gym, role=Role.MEMBER, status=Status.PENDING)
 
 
+@transaction.atomic
+def end_member_role(role: GymRole) -> GymRole:
+    """
+    PRD section 7, "member leaves the gym": the owner ends the member role.
+    The trainer assignment ends too, so if the person rejoins later the old
+    trainer doesn't silently get their workouts back. Nothing is deleted: the
+    person keeps sessions and programs, the gym keeps memberships and payments.
+    (The import is here because training already imports gyms.)
+    """
+    from training.models import TrainerAssignment
+
+    now = timezone.now()
+    role.status = Status.ENDED
+    role.ended_at = now
+    role.save()
+    TrainerAssignment.objects.filter(member=role.user, gym=role.gym, ended_at__isnull=True).update(ended_at=now)
+    return role
+
+
 # --- Owner: approvals (O5) -----------------------------------------------------------
 
 

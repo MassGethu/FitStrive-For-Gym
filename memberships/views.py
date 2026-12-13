@@ -14,6 +14,8 @@ from django.views.decorators.http import require_POST
 
 from core.permissions import owner_activity, owner_required
 from core.templatetags.money import inr
+from gyms import services as gym_services
+from gyms.models import GymRole
 from training import services as training_services
 from training.forms import TrainerPickForm
 
@@ -137,6 +139,22 @@ def member_trainer(request, gym, user_id):
     else:
         messages.error(request, "Pick one of your trainers.")
     return redirect("memberships:member", user_id=person.pk)
+
+
+@owner_required
+def member_remove(request, gym, user_id):
+    """
+    PRD section 7: the owner ends a member's role ("member leaves the gym").
+    GET asks to confirm, POST does it. Their trainer and the owner lose
+    workout access at once; the gym keeps the membership and payment records.
+    """
+    person = _member(gym, user_id)
+    if request.method == "POST":
+        role = GymRole.objects.get(user=person, gym=gym, role=GymRole.Role.MEMBER, status=GymRole.Status.ACTIVE)
+        gym_services.end_member_role(role)
+        messages.success(request, f"{person.name} is no longer a member of {gym.name}.")
+        return redirect("memberships:members")
+    return render(request, "memberships/member_remove.html", {"person": person, "gym": gym})
 
 
 @owner_required

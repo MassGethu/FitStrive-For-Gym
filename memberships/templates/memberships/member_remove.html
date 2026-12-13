@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Remove {{ person.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'memberships:member' person.pk %}">← {{ person.name }}</a></p>
+  <h1>Remove {{ person.get_short_name }} from {{ gym.name }}?</h1>
+  <p class="lead">Use this when someone has left the gym for good.</p>
+  <ul>
+    <li>{{ person.get_short_name }} can't log workouts here any more, and drops off your member list.</li>
+    <li>Their trainer stops seeing their workouts straight away.</li>
+    <li>You keep their memberships and payments. They keep their workouts and programs.</li>
+    <li>To come back, they ask to join again with your invite link.</li>
+  </ul>
+  <form method="post" class="form">
+    {% csrf_token %}
+    <button type="submit" class="button button--danger">Remove from gym</button>
+    <a class="button button--secondary" href="{% url 'memberships:member' person.pk %}">Cancel</a>
+  </form>
+{% endblock %}

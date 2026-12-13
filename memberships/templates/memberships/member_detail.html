@@ -48,4 +48,8 @@
       <p class="empty">No memberships yet.</p>
     {% endif %}
   </section>
+
+  <div class="danger-zone">
+    <a class="link-button link-button--danger" href="{% url 'memberships:member_remove' person.pk %}">Remove {{ person.get_short_name }} from the gym</a>
+  </div>
 {% endblock %}
