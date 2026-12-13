@@ -74,3 +74,5 @@ class TrainerPickForm(forms.Form):
     def __init__(self, *args, trainers, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["trainer"].queryset = trainers
+        # Names only: the default label adds the email, which is cut off on a phone.
+        self.fields["trainer"].label_from_instance = lambda user: user.name
