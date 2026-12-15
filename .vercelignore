@@ -1,0 +1,9 @@
+# Only needed if you deploy with the Vercel CLI from this folder; Git deploys
+# only see committed files anyway. Keeps secrets and local junk off Vercel.
+.env
+.venv/
+__pycache__/
+staticfiles/
+db.sqlite3
+.impeccable/
+.claude/

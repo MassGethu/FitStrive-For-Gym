@@ -1,3 +1,6 @@
 Django>=5.2,<6.0
 django-environ>=0.11
 psycopg[binary]>=3.2
+# Serves our CSS/JS when DEBUG is off. Vercel runs only Python functions,
+# with no separate web server for static files, so Django has to serve them.
+whitenoise>=6.8

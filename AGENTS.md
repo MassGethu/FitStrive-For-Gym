@@ -93,7 +93,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
 5. ✅ Logging screen (done Dec 13): Today screen, logging saved on the phone and sent once on Finish (`workouts/static/workouts/log.js`), summary with personal bests.
 6. ✅ History, progress, trainer views (done Dec 13): M5–M7, T5–T8 and the O9 last-workout column. Who sees workouts is decided in `core/permissions.py` (`own_sessions`, `sessions_visible_to`, `owner_activity`).
 7. Permission tests and a real-phone walkthrough in every role. Tests done Dec 13: `core/tests.py` checks PRD section 7 row by row over HTTP, plus reassignment, leaving (the owner's "Remove from gym") and every private URL refusing logged-out visitors. Still to do: the real-phone walkthrough in `docs/WALKTHROUGH.md`.
-8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
+8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Testing host chosen Dec 15: Vercel (app) + Neon (Postgres), free tiers; steps and limits in `docs/DEPLOY.md`. Still to do: email service, and daily backups before the real gym's data goes in. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
 
 Until deploy, test on phones through a Cloudflare tunnel (see below).
 

@@ -8,6 +8,7 @@ in its dashboard. Nothing secret is ever written in this file.
 """
 
 import datetime
+import warnings
 from pathlib import Path
 
 import environ
@@ -53,6 +54,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves /static/ files when DEBUG is off (see "Static files" below).
+    # Must sit right after SecurityMiddleware so static requests skip the rest.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -92,7 +96,15 @@ DATABASES = {
     "default": env.db("DATABASE_URL"),
 }
 # Reuse connections for 60 s instead of opening one per request.
+# On Vercel set CONN_MAX_AGE=0: serverless functions are frozen between
+# requests, so a kept connection just sits open on Neon until it times out.
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+# Neon's pooled address (host contains "-pooler") runs PgBouncer in
+# transaction mode, which can't keep the server-side cursors Django uses for
+# .iterator(). Django's docs say to turn them off behind such a pooler.
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = env.bool(
+    "DB_POOLED", default=False
+)
 
 
 # --- Users and login ------------------------------------------------------------
@@ -151,8 +163,30 @@ USE_TZ = True
 STATIC_URL = "static/"
 # `collectstatic` copies every app's static files here for the server.
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# WhiteNoise normally serves the collected copy in STATIC_ROOT. Vercel has no
+# step that runs `collectstatic` and keeps its output, so instead WhiteNoise
+# finds files straight in each app's static/ folder, as runserver does.
+# Trade-off: file names carry no content hash, so after a deploy a phone may
+# use the old app.css/log.js for up to WHITENOISE_MAX_AGE seconds.
+WHITENOISE_USE_FINDERS = True
+WHITENOISE_MAX_AGE = 60
+# WhiteNoise also looks in STATIC_ROOT and warns on every start when it is
+# missing, which it always is on Vercel. Hide only that one warning.
+warnings.filterwarnings("ignore", message="No directory at: .*staticfiles")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# --- Logging ----------------------------------------------------------------------
+# With DEBUG off, Django's default logging only emails errors to ADMINS, and
+# we have none, so a crash would leave no trace. Sending warnings and errors
+# to the console puts every traceback in Vercel's function logs instead.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
 
 
 # --- HTTPS behind a proxy ---------------------------------------------------------
