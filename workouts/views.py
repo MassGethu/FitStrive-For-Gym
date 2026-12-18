@@ -294,6 +294,19 @@ def program(request):
     )
 
 
+@login_required
+def exercise_guide(request):
+    """
+    M8: every exercise by name with its how-to video. Read-only: the shared
+    library plus the custom exercises of the member's own gym, if they have one.
+    """
+    return render(
+        request,
+        "workouts/exercise_guide.html",
+        training_services.library(services.member_gym(request.user), request.GET),
+    )
+
+
 # --- Trainer views of a client (T6-T8) ---------------------------------------------------------------
 
 

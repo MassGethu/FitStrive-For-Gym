@@ -14,13 +14,14 @@ Anything else is a 404, so a trainer can't even learn whether it exists.
 """
 
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.permissions import clients_of, programs_trainer_can_edit, sessions_visible_to, trainer_required
 from workouts import services as workout_services
 
-from . import services
+from . import services, starters
 from .forms import AssignForm, DayForm, ExerciseForm, TargetForm, TemplateForm
 from .models import Exercise, Program, Template
 
@@ -112,6 +113,31 @@ def template_delete(request, gym, pk):
     template.delete()  # members' programs are copies, so they stay as they are
     messages.success(request, f"Template “{name}” deleted. Programs already assigned are unchanged.")
     return redirect("training:templates")
+
+
+# --- Starter programs (T9) ----------------------------------------------------------------------
+
+
+@trainer_required
+def starter_list(request, gym):
+    return render(request, "training/starters.html", {"gym": gym, "starters": starters.STARTERS})
+
+
+@trainer_required
+def starter_detail(request, gym, slug):
+    """GET shows the plan; POST copies it into the trainer's own templates."""
+    starter = starters.BY_SLUG.get(slug)
+    if starter is None:
+        raise Http404
+    if request.method == "POST":
+        template = services.add_starter(starter, request.user, gym)
+        messages.success(request, f"“{template.name}” is now one of your templates. Change anything you like.")
+        return redirect("training:template", pk=template.pk)
+    return render(
+        request,
+        "training/starter_detail.html",
+        {"gym": gym, "starter": starter, "days": services.starter_outline(starter)},
+    )
 
 
 # --- The editor, shared by templates and programs (T2, T4) -------------------------------------
@@ -282,9 +308,6 @@ def item_move(request, gym, kind, pk, item_id):
 
 @trainer_required
 def exercises(request, gym):
-    query, muscle = request.GET.get("q", ""), request.GET.get("muscle", "")
-    if muscle not in Exercise.Muscle.values:
-        muscle = ""
     form = ExerciseForm(request.POST or None, gym=gym)
     duplicate = None
     if request.method == "POST" and form.is_valid():
@@ -297,7 +320,12 @@ def exercises(request, gym):
             form.is_valid()
         else:
             exercise = services.add_custom_exercise(
-                gym, request.user, data["name"], data["muscle_group"], data["equipment"]
+                gym,
+                request.user,
+                data["name"],
+                data["muscle_group"],
+                data["equipment"],
+                data["video_url"],
             )
             messages.success(request, f"{exercise.name} added. Only {gym.name} sees it.")
             return redirect("training:exercises")
@@ -308,9 +336,6 @@ def exercises(request, gym):
             "gym": gym,
             "form": form,
             "duplicate": duplicate,
-            "query": query,
-            "muscle": muscle,
-            "muscles": Exercise.Muscle.choices,
-            "exercises": services.search_exercises(gym, query, muscle),
+            **services.library(gym, request.GET),
         },
     )

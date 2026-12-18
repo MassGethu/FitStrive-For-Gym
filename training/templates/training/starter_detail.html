@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ starter.name }}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:starters' %}">← Starter programs</a></p>
+  <h1>{{ starter.name }}</h1>
+  <p class="lead">{{ starter.who }}</p>
+
+  {# Laptop: two columns (app.css "Two-column pages"); phones: one, in this order. #}
+  <div class="layout">
+  <section class="section panel layout__side">
+    <h2>How to run it</h2>
+    <dl class="facts">
+      <div><dt>For</dt><dd>{{ starter.level }}</dd></div>
+      <div><dt>When</dt><dd>{{ starter.schedule }}</dd></div>
+      <div><dt>Rest</dt><dd>{{ starter.rest }}</dd></div>
+      <div><dt>Moving on</dt><dd>{{ starter.progress }}</dd></div>
+    </dl>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="button">Add to my templates</button>
+    </form>
+    <p class="muted">You get your own copy to edit. It has no weights, because you set those for each client.</p>
+  </section>
+
+  <div class="layout__main">
+    {% include "training/_outline.html" %}
+    <p class="muted">Sets × reps. For one-sided exercises, the reps are for each side.</p>
+    <h2 class="subhead">Based on</h2>
+    <ul class="plain">
+      {% for label, url in starter.based_on %}
+        <li><a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  </div>
+{% endblock %}

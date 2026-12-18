@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Starter programs{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:templates' %}">← Templates</a></p>
+  <h1>Starter programs</h1>
+  <p class="lead">Pick one, copy it into your templates, then change it to suit your client.</p>
+
+  <ul class="list">
+    {% for s in starters %}
+      <li>
+        <a class="list__row list__link" href="{% url 'training:starter' s.slug %}">
+          <span class="starter">
+            <strong>{{ s.name }}</strong>
+            <span class="muted">{{ s.level }}. {{ s.schedule }}</span>
+          </span>
+          <span class="go" aria-hidden="true">›</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

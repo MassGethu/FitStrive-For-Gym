@@ -8,29 +8,12 @@
   {# Laptop: two columns (app.css "Two-column pages"); phones: one, in this order. #}
   <div class="layout">
   <div class="layout__main">
-  <form method="get" class="search" role="search">
-    <label for="q" class="visually-hidden">Exercise name</label>
-    <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search exercises" autocomplete="off">
-    <button type="submit" class="button button--secondary">Search</button>
-    {% if muscle %}<input type="hidden" name="muscle" value="{{ muscle }}">{% endif %}
-  </form>
-  {% include "training/_muscle_filter.html" %}
-
-  <ul class="list">
-    {% for ex in exercises %}
-      <li class="list__row">
-        <span>{{ ex.name }}{% if ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}</span>
-        <span class="muted">{{ ex.get_muscle_group_display }} · {{ ex.get_equipment_display }}</span>
-      </li>
-    {% empty %}
-      <li class="list__row muted">No exercise matches.</li>
-    {% endfor %}
-  </ul>
+  {% include "training/_exercise_list.html" %}
   </div>
 
   <section class="section panel layout__side" id="add">
     <h2>Add an exercise</h2>
-    <p class="muted">Only trainers at {{ gym.name }} see exercises you add.</p>
+    <p class="muted">Only people at {{ gym.name }} see exercises you add.</p>
     {% if duplicate %}
       <div class="notice">
         <p><strong>“{{ duplicate.name }}” is already in the library.</strong> Use that one so progress lines up, or tap “Add anyway” if yours is different.</p>
@@ -42,6 +25,7 @@
       {% include "core/includes/field.html" with field=form.name %}
       {% include "core/includes/field.html" with field=form.muscle_group %}
       {% include "core/includes/field.html" with field=form.equipment %}
+      {% include "core/includes/field.html" with field=form.video_url %}
       <button type="submit" class="button">{% if duplicate %}Add anyway{% else %}Add exercise{% endif %}</button>
     </form>
   </section>

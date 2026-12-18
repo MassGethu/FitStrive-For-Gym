@@ -41,6 +41,8 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 5. Open Asha's program and change a target. Log in as Asha (step 4) and check that she sees the change.
 6. Bina: **Log a workout for Bina**, do two sets, Finish. It shows "Logged by Karan Mehta".
 7. Log in as `tanvi`: she sees Chirag only, and opening Asha's address (copy it from Karan's phone) gives "not found".
+8. **Templates → Starter programs**: open one, **Add to my templates**, change a number, then give it to Bina.
+9. **Exercise library**: tap a few video links. YouTube opens, and the video really shows that exercise.
 
 ## 4. Member (`asha`, ideally at the gym on mobile data)
 
@@ -50,6 +52,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 4. **History**: the workout is there with Karan's comment on the earlier one. Edit a set and delete a test workout.
 5. **Progress**: week bars (empty weeks are grey, never red), squat chart going up, "+… kg vs your first session".
 6. **My program**, **My gym** (plan, end date, payments) and **Your profile** (change your phone number).
+7. **Exercise guide**: search "squat", filter by muscle, open a video and come back.
 
 ## 5. Leaving (`esha`)
 

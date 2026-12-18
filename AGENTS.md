@@ -19,7 +19,7 @@ The developer (Mass) knows Python and Django and is still learning larger-codeba
 2. **Access follows active relationships.** A trainer sees a member's workouts only while a `TrainerAssignment` between them has `ended_at = NULL`. The owner sees only the last workout date and sessions per week, never sets or weights. Every query that returns workout data must go through the permission helpers in `core/permissions.py`. Never filter only by gym.
 3. **Status is calculated, not stored.** Membership status (active / expiring / expired) and personal bests are derived from dates and `SetLog`.
 4. **Assigning a template creates a copy.** Editing a template never changes programs already assigned, and editing a member's program never changes the template.
-5. **No streaks, scores, ranks or leaderboards.** They are deferred on purpose (PRD section 11).
+5. **No streaks, scores, ranks or leaderboards.** They are deferred on purpose (PRD section 11). `docs/FITSCORE.md` compares formulas; it's research, not a feature to build.
 6. **No new dependencies or services** without saying why in your reply. Prefer what Django already provides.
 
 ## Tech stack
@@ -38,7 +38,7 @@ core/                permissions.py, shared mixins, base templates, staff-only p
 accounts/            custom User (email login), Consent, signup/login/reset
 gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home
-training/            Exercise (+ seed data), Template*, Program*, TrainerAssignment
+training/            Exercise (+ seed data, YouTube links), starters.py (ready-made programs), Template*, Program*, TrainerAssignment
 workouts/            WorkoutSession, SetLog, SessionComment, history, progress
 docs/PRD.md          the requirements
 ```
@@ -92,6 +92,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
 4. ✅ Exercises, templates, programs, assignments (done Dec 13), plus O7 trainer assignment.
 5. ✅ Logging screen (done Dec 13): Today screen, logging saved on the phone and sent once on Finish (`workouts/static/workouts/log.js`), summary with personal bests.
 6. ✅ History, progress, trainer views (done Dec 13): M5–M7, T5–T8 and the O9 last-workout column. Who sees workouts is decided in `core/permissions.py` (`own_sessions`, `sessions_visible_to`, `owner_activity`).
+   Added Dec 18: starter programs (T9), exercise videos (T1) and the member's exercise guide (M8).
 7. Permission tests and a real-phone walkthrough in every role. Tests done Dec 13: `core/tests.py` checks PRD section 7 row by row over HTTP, plus reassignment, leaving (the owner's "Remove from gym") and every private URL refusing logged-out visitors. Still to do: the real-phone walkthrough in `docs/WALKTHROUGH.md`.
 8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Testing host chosen Dec 15: Vercel (app) + Neon (Postgres), free tiers; steps and limits in `docs/DEPLOY.md`. Still to do: email service, and daily backups before the real gym's data goes in. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
 

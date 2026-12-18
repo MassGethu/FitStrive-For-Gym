@@ -12,14 +12,26 @@ two never share rows: editing one can't change the other. The day and target
 fields are shared through two small abstract models, so they can't drift apart.
 """
 
+from urllib.parse import urlsplit
+
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
 # --- Exercise library (T1) ------------------------------------------------------------------
+
+
+YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+
+
+def validate_youtube(url):
+    """Members tap this link, so a trainer can't send them to any other site with it."""
+    if urlsplit(url).hostname not in YOUTUBE_HOSTS:
+        raise ValidationError("Paste a YouTube link, for example https://www.youtube.com/watch?v=…")
 
 
 class Exercise(models.Model):
@@ -50,6 +62,12 @@ class Exercise(models.Model):
     name = models.CharField(max_length=80)
     muscle_group = models.CharField(max_length=20, choices=Muscle.choices)
     equipment = models.CharField(max_length=20, choices=Equipment.choices)
+    # A "how to" video. A plain link: nothing from YouTube loads on our pages.
+    video_url = models.URLField(
+        "YouTube link",
+        blank=True,
+        validators=[URLValidator(schemes=["http", "https"]), validate_youtube],
+    )
     # Null = part of the seeded library everyone sees. Set = a custom exercise
     # that only this gym's trainers see (T1).
     gym = models.ForeignKey(

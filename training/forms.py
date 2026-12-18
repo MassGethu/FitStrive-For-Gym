@@ -40,8 +40,8 @@ class ExerciseForm(forms.ModelForm):
 
     class Meta:
         model = Exercise
-        fields = ("name", "muscle_group", "equipment")
-        labels = {"muscle_group": "Muscle group"}
+        fields = ("name", "muscle_group", "equipment", "video_url")
+        labels = {"muscle_group": "Muscle group", "video_url": "YouTube link (optional)"}
 
     def __init__(self, *args, gym, **kwargs):
         super().__init__(*args, **kwargs)

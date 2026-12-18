@@ -29,6 +29,8 @@ urlpatterns = [
     path("train/clients/<int:user_id>/assign/", views.assign, name="assign"),
     path("train/templates/", views.templates, name="templates"),
     path("train/templates/<int:pk>/delete/", views.template_delete, name="template_delete"),
+    path("train/starters/", views.starter_list, name="starters"),
+    path("train/starters/<slug:slug>/", views.starter_detail, name="starter"),
     path("train/exercises/", views.exercises, name="exercises"),
     *editor_urls(views.TEMPLATE),
     *editor_urls(views.PROGRAM),

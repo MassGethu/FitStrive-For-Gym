@@ -52,7 +52,7 @@ def nav(request):
             "title": "Training",
             "links": [
                 _link("Clients", "training:clients"),
-                _link("Templates", "training:templates"),
+                _link("Templates", "training:templates", also=("/train/starters/",)),
                 _link("Exercise library", "training:exercises"),
             ],
         })
@@ -64,6 +64,7 @@ def nav(request):
                 _link("History", "workouts:history", also=("/log/sessions/",)),
                 _link("Progress", "workouts:progress"),
                 _link("My program", "workouts:program"),
+                _link("Exercise guide", "workouts:exercise_guide"),
                 _link("My gym", "workouts:my_gym"),
             ],
         })

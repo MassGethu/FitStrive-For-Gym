@@ -22,8 +22,11 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No templates yet. Name your first one here.</p>
+    <p class="empty">No templates yet. Copy a starter program, or name your own.</p>
   {% endif %}
+  <nav class="menu menu--spaced">
+    <a class="menu__item" href="{% url 'training:starters' %}"><span>Starter programs</span><span class="go" aria-hidden="true">›</span></a>
+  </nav>
   </div>
 
   <section class="section panel layout__side">

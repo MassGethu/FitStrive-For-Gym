@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.permissions import is_assigned_trainer, live_assignments
 from gyms.models import GymRole
 
+from . import starters
 from .models import (
     Exercise,
     Program,
@@ -46,14 +47,32 @@ def search_exercises(gym, query="", muscle=""):
     return found
 
 
+def library(gym, params) -> dict:
+    """What training/_exercise_list.html needs, from the page's ?q= and ?muscle=."""
+    query, muscle = params.get("q", ""), params.get("muscle", "")
+    if muscle not in Exercise.Muscle.values:
+        muscle = ""
+    return {
+        "query": query,
+        "muscle": muscle,
+        "muscles": Exercise.Muscle.choices,
+        "exercises": search_exercises(gym, query, muscle),
+    }
+
+
 def seeded_duplicate(name: str) -> Exercise | None:
     """T1: a custom name that matches a seeded exercise gets a warning."""
     return Exercise.objects.filter(gym__isnull=True, name__iexact=name.strip()).first()
 
 
-def add_custom_exercise(gym, trainer, name, muscle_group, equipment) -> Exercise:
+def add_custom_exercise(gym, trainer, name, muscle_group, equipment, video_url="") -> Exercise:
     return Exercise.objects.create(
-        gym=gym, created_by=trainer, name=name.strip(), muscle_group=muscle_group, equipment=equipment
+        gym=gym,
+        created_by=trainer,
+        name=name.strip(),
+        muscle_group=muscle_group,
+        equipment=equipment,
+        video_url=video_url,
     )
 
 
@@ -142,6 +161,43 @@ def plan_outline(plan):
     for day in days:
         day.ordered_items = by_day[day.pk]
     return days
+
+
+# --- Starter programs (T9) --------------------------------------------------------------------
+
+
+def starter_outline(starter):
+    """
+    The starter's days as TemplateDay objects that aren't saved, shaped like
+    plan_outline(), so one include shows both and add_starter() can save them.
+    """
+    names = {name for _, items in starter.days for name, _, _ in items}
+    # Seeded names are unique, so a name finds exactly one exercise.
+    by_name = {e.name: e for e in Exercise.objects.filter(gym__isnull=True, name__in=names)}
+    days = []
+    for n, (day_name, items) in enumerate(starter.days, start=1):
+        day = TemplateDay(name=day_name, order=n)
+        day.ordered_items = [
+            TemplateExercise(
+                day=day, exercise=by_name[name], order=i, target_sets=sets, target_reps=reps
+            )
+            for i, (name, sets, reps) in enumerate(items, start=1)
+        ]
+        days.append(day)
+    return days
+
+
+@transaction.atomic
+def add_starter(starter: starters.Starter, trainer, gym) -> Template:
+    """T9: copy a starter program into the trainer's own templates, theirs to change."""
+    template = Template.objects.create(trainer=trainer, gym=gym, name=starter.name)
+    for day in starter_outline(starter):
+        day.template = template
+        day.save()
+        for item in day.ordered_items:
+            item.day = day  # set again, now that the day has an id
+        TemplateExercise.objects.bulk_create(day.ordered_items)
+    return template
 
 
 # --- Assigning a template as the member's own copy (T3) ---------------------------------------

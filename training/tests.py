@@ -18,7 +18,7 @@ from gyms.models import Gym, GymRole
 from gyms.tests import make_user
 from memberships.models import MembershipPlan
 
-from . import services
+from . import services, starters
 from .models import (
     Exercise,
     Program,
@@ -121,6 +121,142 @@ class ExerciseLibraryTests(TrainingTestCase):
 
 
 # --- Templates (T2) -------------------------------------------------------------------------------
+
+
+class ExerciseVideoTests(TrainingTestCase):
+    """T1 and M8: every seeded exercise has a how-to video; members see a read-only guide."""
+
+    def test_every_seeded_exercise_has_its_own_youtube_video(self):
+        seeded = Exercise.objects.filter(gym__isnull=True)
+        for exercise in seeded:
+            with self.subTest(exercise=exercise.name):
+                self.assertRegex(exercise.video_url, r"^https://www\.youtube\.com/watch\?v=[\w-]{11}$")
+        urls = set(seeded.values_list("video_url", flat=True))
+        self.assertEqual(len(urls), seeded.count())
+
+    def test_library_shows_the_link_under_the_name(self):
+        self.client.force_login(self.tara)
+        page = self.client.get(reverse("training:exercises"), {"q": "Back squat"})
+        self.assertContains(page, "Back squat")
+        self.assertContains(page, f'href="{self.squat.video_url}"')
+
+    def add(self, **extra):
+        data = {"name": "Sled push", "muscle_group": "full_body", "equipment": "other", **extra}
+        return self.client.post(reverse("training:exercises"), data)
+
+    def test_trainer_can_add_a_video_to_a_custom_exercise(self):
+        self.client.force_login(self.tara)
+        self.add(video_url="https://youtu.be/abcdefghijk")
+        self.assertEqual(Exercise.objects.get(name="Sled push").video_url, "https://youtu.be/abcdefghijk")
+
+    def test_only_youtube_links_are_accepted(self):
+        self.client.force_login(self.tara)
+        for bad in (
+            "https://example.com/watch?v=abcdefghijk",
+            "https://youtube.com.example.com/watch",
+            "https://youtube.com@example.com/",
+            "javascript:alert(1)//youtube.com",
+            "ftp://youtube.com/watch",
+        ):
+            with self.subTest(url=bad):
+                self.assertEqual(self.add(video_url=bad).status_code, 200)  # the form again, with an error
+                self.assertFalse(Exercise.objects.filter(name="Sled push").exists())
+
+    def test_member_guide_shows_the_library_and_only_their_own_gyms_exercises(self):
+        for gym, name in ((self.gym, "Sled push"), (self.other_gym, "Secret lift")):
+            Exercise.objects.create(gym=gym, name=name, muscle_group="full_body", equipment="other")
+        self.client.force_login(self.priya)
+        page = self.client.get(reverse("workouts:exercise_guide"))
+        self.assertContains(page, self.squat.video_url)
+        self.assertContains(page, "Sled push")
+        self.assertNotContains(page, "Secret lift")
+        self.assertNotContains(page, "Add an exercise")  # read-only
+
+    def test_admin_can_swap_a_video_but_not_rename_a_seeded_exercise(self):
+        admin = make_user("admin@example.com", name="Admin", is_staff=True, is_superuser=True)
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse("admin:training_exercise_changelist")).status_code, 200)
+        url = "https://www.youtube.com/watch?v=abcdefghijk"
+        self.client.post(
+            reverse("admin:training_exercise_change", args=[self.squat.pk]),
+            {"name": "Renamed", "muscle_group": "quads", "equipment": "barbell", "video_url": url},
+        )
+        self.squat.refresh_from_db()
+        self.assertEqual((self.squat.name, self.squat.video_url), ("Back squat", url))
+        delete = reverse("admin:training_exercise_delete", args=[self.squat.pk])
+        self.assertEqual(self.client.get(delete).status_code, 403)
+
+    def test_former_member_sees_the_seeded_library_only(self):
+        Exercise.objects.create(gym=self.gym, name="Sled push", muscle_group="full_body", equipment="other")
+        GymRole.objects.filter(user=self.priya).update(status=Status.ENDED, ended_at=timezone.now())
+        self.client.force_login(self.priya)
+        page = self.client.get(reverse("workouts:exercise_guide"))
+        self.assertContains(page, "Back squat")
+        self.assertNotContains(page, "Sled push")
+
+
+class StarterProgramTests(TrainingTestCase):
+    """T9: ready-made programs a trainer copies into their own templates."""
+
+    def test_every_starter_is_valid(self):
+        slugs = [s.slug for s in starters.STARTERS]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        for starter in starters.STARTERS:
+            with self.subTest(starter=starter.slug):
+                self.assertTrue(starter.based_on)
+                # full_clean catches names or targets the database would refuse.
+                Template(trainer=self.tara, gym=self.gym, name=starter.name).full_clean()
+                for day in services.starter_outline(starter):  # KeyError if a name isn't seeded
+                    day.full_clean(exclude=["template"])
+                    self.assertTrue(day.ordered_items)
+                    for item in day.ordered_items:
+                        item.full_clean(exclude=["day"])
+                        self.assertNotEqual(item.exercise.muscle_group, Exercise.Muscle.CARDIO)
+
+    def test_pages_show_every_starter(self):
+        self.client.force_login(self.tara)
+        page = self.client.get(reverse("training:starters"))
+        for starter in starters.STARTERS:
+            url = reverse("training:starter", args=[starter.slug])
+            self.assertContains(page, url)
+            detail = self.client.get(url)
+            self.assertContains(detail, starter.days[0][1][0][0])
+            self.assertContains(detail, starter.based_on[0][1])
+        self.assertEqual(self.client.get(reverse("training:starter", args=["nope"])).status_code, 404)
+        self.assertFalse(Template.objects.exists())  # looking never adds anything
+
+    def test_adding_one_makes_the_trainers_own_editable_copy(self):
+        starter = starters.STARTERS[0]
+        self.client.force_login(self.tara)
+        response = self.client.post(reverse("training:starter", args=[starter.slug]))
+        template = Template.objects.get()
+        self.assertRedirects(response, reverse("training:template", args=[template.pk]))
+        self.assertEqual((template.trainer, template.gym, template.name), (self.tara, self.gym, starter.name))
+        copied = tuple(
+            (day.name, tuple((i.exercise.name, i.target_sets, i.target_reps) for i in day.ordered_items))
+            for day in services.plan_outline(template)
+        )
+        self.assertEqual(copied, starter.days)
+
+        # Another trainer can't open it, and changing it doesn't change the starter.
+        self.client.force_login(self.tom)
+        self.assertEqual(self.client.get(reverse("training:template", args=[template.pk])).status_code, 404)
+        TemplateExercise.objects.filter(day__template=template).update(target_sets=9)
+        second = services.add_starter(starter, self.tom, self.gym)
+        self.assertEqual(services.plan_outline(second)[0].ordered_items[0].target_sets, starter.days[0][1][0][1])
+
+    def test_a_copied_starter_can_be_assigned(self):
+        template = services.add_starter(starters.STARTERS[1], self.tara, self.gym)
+        program = services.assign_template(template, self.priya, self.tara)
+        self.assertEqual(program.days.count(), len(starters.STARTERS[1].days))
+
+    def test_only_trainers(self):
+        url = reverse("training:starter", args=[starters.STARTERS[0].slug])
+        for person in (self.owner, self.priya):
+            self.client.force_login(person)
+            self.assertEqual(self.client.get(reverse("training:starters")).status_code, 403)
+            self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertFalse(Template.objects.exists())
 
 
 class TemplateBuilderTests(TrainingTestCase):

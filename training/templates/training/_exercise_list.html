@@ -1,0 +1,26 @@
+{# Search, muscle filter and every exercise by name, with its video underneath. #}
+{# Used by the trainer's library and the member's guide; context from services.library. #}
+<form method="get" class="search" role="search">
+  <label for="q" class="visually-hidden">Exercise name</label>
+  <input type="search" id="q" name="q" value="{{ query }}" placeholder="Search exercises" autocomplete="off">
+  <button type="submit" class="button button--secondary">Search</button>
+  {% if muscle %}<input type="hidden" name="muscle" value="{{ muscle }}">{% endif %}
+</form>
+{% include "training/_muscle_filter.html" %}
+
+<ul class="list">
+  {% for ex in exercises %}
+    <li class="list__row exercise">
+      <div>
+        <span class="exercise__name">{{ ex.name }}</span>{% if ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}
+        {% if ex.video_url %}
+          {# noopener: the opened page can't touch this one. #}
+          <a class="exercise__video" href="{{ ex.video_url }}" target="_blank" rel="noopener">Watch on YouTube<span class="visually-hidden">: {{ ex.name }} (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </div>
+      <span class="muted">{{ ex.get_muscle_group_display }} · {{ ex.get_equipment_display }}</span>
+    </li>
+  {% empty %}
+    <li class="list__row muted">No exercise matches.</li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Exercise guide{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Exercise guide</h1>
+  <p class="lead">Not sure how to do one? Watch the video, or ask your trainer.</p>
+  {% include "training/_exercise_list.html" %}
+{% endblock %}

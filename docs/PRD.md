@@ -83,7 +83,7 @@ A program is a set of days that repeats. For example: Day A Push, Day B Pull, Da
 
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
-| T1 | Exercise library | Ships with about 80 seeded gym exercises (name, muscle group, equipment). Trainers can add custom exercises that only their gym sees. A custom name that duplicates a seeded one shows a warning. |
+| T1 | Exercise library | Ships with about 80 seeded gym exercises (name, muscle group, equipment). Trainers can add custom exercises that only their gym sees. A custom name that duplicates a seeded one shows a warning. Each exercise is listed by name with a link to a how-to video on YouTube below it; custom ones can have a link too (added Dec 18). |
 | T2 | Templates | A trainer creates a template: name, then days, then exercises with target sets / reps / weight (weight optional). Templates belong to the trainer. |
 | T3 | Assign a program | Assigning a template to a member creates **that member's own copy**. Editing the copy never changes the template, and editing the template never changes copies already assigned. A member has at most one active program. Assigning a new one archives the old. |
 | T4 | Edit a member's program | The trainer edits a member's targets directly, for example to raise squat to 45 kg. Past logs are not affected. |
@@ -91,6 +91,7 @@ A program is a set of days that repeats. For example: Day A Push, Day B Pull, Da
 | T6 | Client detail | Shows the member's recent sessions with all sets, and the best set per exercise. |
 | T7 | Comment on a session | The trainer can leave one short text comment on a logged session, which the member sees on that session. |
 | T8 | Log on behalf | A trainer can start and log a session for their client. The session records who logged it. |
+| T9 | Starter programs (added Dec 18) | Trainers can browse ready-made programs, each with who it's for, rest, how to progress and its sources. Adding one copies it into the trainer's own templates, where they can change anything. |
 
 ## 6. Member loop
 
@@ -105,6 +106,7 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M5 | History | A list of past sessions. Each opens with its sets and any trainer comment. A member can edit or delete their own sessions. |
 | M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
 | M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
+| M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -200,7 +202,7 @@ Never cut M2 (fast logging), M3 (survives bad network), approvals, or the permis
 
 | Item | Status | Revisit when |
 | --- | --- | --- |
-| FitScore, ranks, improvement leaderboard | Deferred | Gym progress metrics are designed (goal-specific, safe to compare) |
+| FitScore, ranks, improvement leaderboard | Deferred | Gym progress metrics are designed (goal-specific, safe to compare). Simulations and a recommended formula are in `docs/FITSCORE.md`; nothing is built |
 | Weeks and progression rules in programs | Deferred | After the pilot shows programs get followed |
 | Payment gateway, invoices, receipts | Deferred | After the pilot, for the real product |
 | Automated WhatsApp/SMS reminders | Deferred | After the pilot; needs cost and DLT registration checks |

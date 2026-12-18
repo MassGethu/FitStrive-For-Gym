@@ -309,6 +309,12 @@ h3 { font-size: var(--fs-name); margin: 0 0 0.5rem; }
 .target--link { flex: 1; min-width: 0; min-height: 44px; align-items: center; color: var(--ink); text-decoration: none; }
 .list--flush { margin: 0 -1rem 0.75rem; clip-path: none; box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
 .list--flush .list__row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* Exercise lists: the video link sits under the name, with a full-size tap target. */
+.exercise__name { font-weight: 600; }
+.exercise { align-items: baseline; }
+.exercise__video { display: block; width: fit-content; line-height: 44px; white-space: nowrap; margin-bottom: -0.625rem; }
+.exercise > .muted { text-align: right; }
+.starter { display: grid; gap: 0.125rem; padding: 0.25rem 0; }
 .button--small { min-height: 44px; font-size: 1rem; }
 .danger-zone { margin-top: 1.5rem; }
 .danger-zone p { margin: 0; font-size: var(--fs-meta); }
