@@ -64,9 +64,13 @@
     {% if program %}
       <div class="section__head">
         <h2>{{ program.name }}</h2>
-        <a href="{% url 'training:program' program.pk %}">Edit</a>
+        {% if not program.is_member_made %}<a href="{% url 'training:program' program.pk %}">Edit</a>{% endif %}
       </div>
-      <p class="muted">Their own copy, given {{ program.created_at|date:"j M" }}. Changes here don't touch your template.</p>
+      {% if program.is_member_made %}
+        <p class="muted">{{ person.get_short_name }} made this plan. You can see it, but only they can change it.</p>
+      {% else %}
+        <p class="muted">Their own copy, given {{ program.created_at|date:"j M" }}. Changes here don't touch your template.</p>
+      {% endif %}
       {% include "training/_outline.html" %}
     {% else %}
       <h2>Program</h2>
@@ -77,9 +81,11 @@
   <section class="section panel">
     <h2>{% if program %}Give a new program{% else %}Assign a program{% endif %}</h2>
     {% if has_templates %}
-      {% if program %}<p class="muted">Assigning a new one archives the current program. {{ person.get_short_name }} keeps it in their history.</p>{% endif %}
+      {% if program.is_member_made %}<div class="notice"><p><strong>{{ person.get_short_name }} has their own plan.</strong> Assigning yours replaces it. They keep it and can switch back.</p></div>
+      {% elif program %}<p class="muted">Assigning a new one archives the current program. {{ person.get_short_name }} keeps it in their history.</p>{% endif %}
       <form method="post" action="{% url 'training:assign' person.pk %}" class="form">
         {% csrf_token %}
+        {% if program.is_member_made %}<input type="hidden" name="replacing" value="{{ program.pk }}">{% endif %}
         {% include "core/includes/field.html" with field=assign_form.template %}
         <button type="submit" class="button{% if program %} button--secondary{% endif %}">Assign</button>
       </form>

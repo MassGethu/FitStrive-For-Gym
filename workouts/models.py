@@ -66,7 +66,8 @@ class WorkoutSession(models.Model):
 
 class SetLog(models.Model):
     session = models.ForeignKey(WorkoutSession, on_delete=models.CASCADE, related_name="sets")
-    exercise = models.ForeignKey("training.Exercise", on_delete=models.PROTECT, related_name="+")
+    # RESTRICT: see TargetBase.exercise in training/models.py.
+    exercise = models.ForeignKey("training.Exercise", on_delete=models.RESTRICT, related_name="+")
     # Order of the exercise within the session, then the set number within it.
     position = models.PositiveSmallIntegerField()
     set_no = models.PositiveSmallIntegerField()

@@ -1,6 +1,7 @@
 from django import forms
 
-from .models import Exercise, Template
+from . import services
+from .models import Exercise, Program, Template
 
 weight_input = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
 count_input = forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"})
@@ -11,6 +12,51 @@ class TemplateForm(forms.ModelForm):
         model = Template
         fields = ("name",)
         help_texts = {"name": "For example “Beginner 3-day split”."}
+
+
+class PlanNameForm(forms.ModelForm):
+    """Rename a plan the member made (M10)."""
+
+    class Meta:
+        model = Program
+        fields = ("name",)
+
+
+class NewPlanForm(forms.Form):
+    """M10: tap the days you want; each becomes a day of the new plan."""
+
+    days = forms.MultipleChoiceField(
+        choices=[(name, name) for name in services.DAY_TYPES],
+        error_messages={"required": "Tap at least one day."},
+    )
+
+    def clean_days(self):
+        # In the order they're shown, whatever order the browser sends.
+        return [name for name in services.DAY_TYPES if name in self.cleaned_data["days"]]
+
+
+class MissingExerciseForm(forms.Form):
+    """
+    M11: "Can't find it? Add it". Part of the picker's form, so exercises
+    already ticked are added in the same tap. An empty name means "not used".
+    """
+
+    name = forms.CharField(max_length=80, required=False, label="Exercise name")
+    muscle_group = forms.ChoiceField(choices=Exercise.Muscle.choices, required=False, label="Muscle group")
+    equipment = forms.ChoiceField(choices=Exercise.Equipment.choices, required=False)
+    # Offered only after a clash with an exercise that's already in the list.
+    add_anyway = forms.BooleanField(required=False, label="Mine is different, add it anyway")
+
+    def clean_name(self):
+        return " ".join(self.cleaned_data["name"].split())
+
+    def clean(self):
+        data = super().clean()
+        if data.get("name"):
+            for field in ("muscle_group", "equipment"):
+                if not data.get(field) and field not in self.errors:
+                    self.add_error(field, "Pick one.")
+        return data
 
 
 class DayForm(forms.Form):

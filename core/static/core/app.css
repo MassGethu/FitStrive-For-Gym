@@ -468,6 +468,26 @@ a.button.section { display: flex; }
 
 @media (prefers-reduced-motion: reduce) { .done::before { transition: none; } }
 
+/* --- A member's own plan: the exercise picker (training/own_pick.html) ----------------- */
+.pick-search { position: sticky; top: 0; z-index: 2; padding: 0.5rem 0; background: var(--bg); }
+.pick-group { margin: 1.25rem 0 0.5rem; color: var(--muted); font-size: var(--fs-meta); }
+/* The whole row is the tap target, not just the box. */
+.tick { min-height: 56px; cursor: pointer; justify-content: flex-start; }
+.tick input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--accent); }
+.tick__name { flex: 1; min-width: 0; font-weight: 500; }
+.tick:has(input:checked:not(:disabled)) { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+.tick:has(input:disabled) { color: var(--muted); cursor: default; }
+.tick:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.more { margin-top: 1.5rem; border-top: 1px solid var(--line); }
+.more > summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: "+"; color: var(--accent-text); font-size: 1.375rem; line-height: 1; }
+.more[open] > summary::after { content: "–"; }
+.day-types { margin-bottom: 1.25rem; }
+button.choice { font: inherit; font-weight: 600; color: var(--ink); }
+button.choice:active { background: var(--raised); }
+.save-day { margin-bottom: 1rem; }
+
 /* --- History, progress, trainer client pages ------------------------------------------- */
 .section--tight { margin-top: 0; }
 /* A trainer's comment: a faint red tint marks it as "from your trainer" without a side bar. */

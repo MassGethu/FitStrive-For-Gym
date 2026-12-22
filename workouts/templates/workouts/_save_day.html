@@ -1,0 +1,14 @@
+{# M9: "Save as a plan day". Needs `session` and `offer` (services.plan_day_offer). #}
+<section class="card save-day">
+  <h2 class="card__title">Do this workout again?</h2>
+  <form method="post" action="{% url 'workouts:session_save_day' session.pk %}" class="form" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="day-name">Day name</label>
+      <input type="text" id="day-name" name="name" value="{{ offer.name }}" maxlength="60" autocomplete="off">
+    </div>
+    <p class="help">Saves {{ offer.count }} exercise{{ offer.count|pluralize }} with today's sets, reps and weights to {% if offer.own %}“{{ offer.own.name }}”{% else %}your own plan{% endif %}.</p>
+    {% include "training/_replaces.html" with active=offer.replaces %}
+    <button type="submit" class="button">{% if offer.replaces %}Save and switch to my plan{% else %}Save as a plan day{% endif %}</button>
+  </form>
+</section>

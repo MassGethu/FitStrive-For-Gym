@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Exercises for {{ day.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'training:own' plan.pk %}">← {{ plan.name }}</a></p>
+  {% if steps > 1 %}<p class="step">Day {{ step }} of {{ steps }}</p>{% endif %}
+  <h1>{{ day.name }}</h1>
+  <p class="lead">Tick your exercises. Each starts at 3 × 10, and you can change that later.</p>
+
+  {# Everything is in the page, so pick.js can search it without losing what's ticked. #}
+  <form method="post" id="pick" novalidate>
+    {% csrf_token %}
+    <div class="pick-search" data-search hidden>
+      <label for="pick-q" class="visually-hidden">Search exercises</label>
+      <input type="search" id="pick-q" placeholder="Search all exercises" autocomplete="off">
+    </div>
+
+    {% for label, exercises in first %}{% include "training/_pick_group.html" %}{% endfor %}
+    {% if first %}
+      <details class="more" data-more>
+        <summary>All other exercises</summary>
+        {% for label, exercises in rest %}{% include "training/_pick_group.html" %}{% endfor %}
+      </details>
+    {% else %}
+      {% for label, exercises in rest %}{% include "training/_pick_group.html" %}{% endfor %}
+    {% endif %}
+    <p class="empty" data-none hidden>No exercise matches. Add it below.</p>
+
+    <details class="more" id="missing" data-missing{% if missing.name.value %} open{% endif %}>
+      <summary>Can't find it? Add it</summary>
+      <div class="form">
+        {% if duplicate %}
+          <div class="notice"><p><strong>“{{ duplicate.name }}” is already in the list.</strong> We ticked it for you, so your progress stays in one place.</p></div>
+          {% if not clash_is_own %}<label class="choice">{{ missing.add_anyway }} <span>{{ missing.add_anyway.label }}</span></label>{% endif %}
+        {% endif %}
+        {% include "core/includes/field.html" with field=missing.name %}
+        {% include "core/includes/field.html" with field=missing.muscle_group %}
+        {% include "core/includes/field.html" with field=missing.equipment %}
+        <p class="help">Only you will find this one when picking exercises.</p>
+      </div>
+    </details>
+
+    <div class="finish-bar">
+      <span class="muted" data-count aria-live="polite"></span>
+      <button type="submit" class="button">Add to {{ day.name }}</button>
+    </div>
+  </form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'training/pick.js' %}" defer></script>{% endblock %}

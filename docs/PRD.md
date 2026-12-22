@@ -2,6 +2,8 @@
 
 Dec 13, 2026 · @MassGethu
 
+**Status, Dec 22:** the gym pilot hasn't started. A small group of friends tests the app first; the pilot follows, and its dates below move with it.
+
 One real gym starts using FitStrive on Dec 20, 2026 for a 2-week pilot. It covers two loops: the owner tracks memberships and payments, and trainers assign programs that members log on their phones. Everything else waits until the pilot shows these two loops get used.
 
 ## 1. Pilot goal and success criteria
@@ -11,7 +13,7 @@ The pilot tests one thing: do trainers and members at a real gym keep using a sh
 | # | Measure | Target | How it's measured |
 | --- | --- | --- | --- |
 | S1 | Members logging at least 2 workouts a week in week 2 | 50% or more of pilot members | Workout sessions per member per week (internal count) |
-| S2 | Trainers assigning a program without help | Every pilot trainer, at least once | Programs created by each trainer |
+| S2 | Trainers assigning a program without help | Every pilot trainer, at least once | Programs created by each trainer. Counts only programs a trainer assigned, never member-made ones (M9–M12) |
 | S3 | Owner using the expiring list to follow up | At least once | WhatsApp-link taps on the expiring list |
 | S4 | Rethink trigger | Fewer than 3 members still logging in week 2 | Same count as S1 |
 
@@ -86,7 +88,7 @@ A program is a set of days that repeats. For example: Day A Push, Day B Pull, Da
 | T1 | Exercise library | Ships with about 80 seeded gym exercises (name, muscle group, equipment). Trainers can add custom exercises that only their gym sees. A custom name that duplicates a seeded one shows a warning. Each exercise is listed by name with a link to a how-to video on YouTube below it; custom ones can have a link too (added Dec 18). |
 | T2 | Templates | A trainer creates a template: name, then days, then exercises with target sets / reps / weight (weight optional). Templates belong to the trainer. |
 | T3 | Assign a program | Assigning a template to a member creates **that member's own copy**. Editing the copy never changes the template, and editing the template never changes copies already assigned. A member has at most one active program. Assigning a new one archives the old. |
-| T4 | Edit a member's program | The trainer edits a member's targets directly, for example to raise squat to 45 kg. Past logs are not affected. |
+| T4 | Edit a member's program | The trainer edits the targets of a program a trainer assigned (a member's own plan is view-only for them, M9–M12) directly, for example to raise squat to 45 kg. Past logs are not affected. |
 | T5 | Client list | Shows the trainer's assigned members, sorted by days since their last workout (longest first). Each row shows the last workout date and sessions this week. |
 | T6 | Client detail | Shows the member's recent sessions with all sets, and the best set per exercise. |
 | T7 | Comment on a session | The trainer can leave one short text comment on a logged session, which the member sees on that session. |
@@ -110,6 +112,21 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
+### Member-made plans (added Dec 22)
+
+Experienced members often don't want a trainer's plan, and logging an empty workout means picking every exercise again each time. Members can make their own plan, the same kind of program a trainer assigns: days that repeat, each with exercises and target sets × reps × weight. It should take under a minute to set up.
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| M9 | Save a workout as a plan day | The summary after Finish offers "Save as a plan day". It creates a day in the member's own plan (creating the plan if they have none) with the exercises they did, in order, and targets taken from their logged sets (set count, most common reps, and the top weight lifted at those reps). The name is filled in from the muscles trained (e.g. "Push") and can be changed. Nothing else to type. If a trainer's program is active it asks first, then switches to the member's latest own plan and adds the day there. |
+| M10 | Build a plan | From Today or My program: "Make my own plan". Either copy a ready-made plan (the starter programs, T9), or tap the days wanted (Push, Pull, Legs, Upper, Lower, Full body, Core, Arms; other names can be added after). Then tick exercises for each day from one list and add them together: that day type's muscle groups come first, and search covers the whole library. Each added exercise starts at 3 × 10 with no weight, and both can be changed. Days and exercises can be reordered, edited and removed later. |
+| M11 | Add a missing exercise | In the picker: "Can't find it? Add it" (name, muscle group, equipment). It's private to that member: no one else's picker shows it, including their trainer's when logging for them (T8). A name matching a library exercise shows a warning and the existing one, as in T1. |
+| M12 | One active plan | A member has at most one active program, theirs or a trainer's. Making or copying a plan while one is active asks first, then archives the old one (never deletes). Today, history and progress work the same for both kinds. |
+
+**Trainer assigns while the member has their own plan:** the trainer sees "\<Name\> has their own plan" before assigning. Assigning archives the member's plan; the member can restore it from My program (which archives the trainer's). They can switch back to the trainer's program too, while that trainer is still theirs.
+
+**Not in scope:** sharing plans between members, weeks or progression rules (section 11), members editing a trainer-assigned program, AI suggestions.
+
 ## 7. Permissions and data ownership
 
 Workout data belongs to the member. Membership and payment records belong to the gym. Access follows an active relationship and ends when that relationship ends.
@@ -118,7 +135,9 @@ Workout data belongs to the member. Membership and payment records belong to the
 | --- | --- | --- | --- |
 | Profile (name, email, phone, DOB, gender) | View, edit | Name only | View |
 | Memberships and payments | View own | No | Full |
-| Program (member's copy) | View | Full, while assigned | No |
+| Program (member's copy, from a trainer) | View | Full, while assigned | No |
+| Program (member-made) | Full | View, while assigned | No |
+| Member's private exercises | Full | See them, with their sets, where they appear in the member's sessions or plan; can't edit or reuse them | No |
 | Workout sessions and sets | Full | View + comment + log on behalf, while assigned | Last workout date and sessions per week only |
 | Personal bests and progress | View | View, while assigned | No |
 | Trainer templates | No | Own templates only | No |
@@ -126,7 +145,8 @@ Workout data belongs to the member. Membership and payment records belong to the
 **When relationships end**
 
 - **Trainer reassigned:** the old trainer loses access immediately. The member keeps everything, including the program copy and the comments.
-- **Member leaves the gym** (owner ends their membership role): the member keeps all their sessions and a read-only copy of past programs. The gym keeps membership and payment records. The trainer and owner lose access to workout data.
+- **Member leaves the gym** (owner ends their membership role): the member keeps all their sessions, a read-only copy of programs from trainers, and their own plans in full. The gym keeps membership and payment records. The trainer and owner lose access to workout data.
+- **Member-made plans** belong to the member like everything else: they keep them when they leave or change trainer, and the trainer's view ends with the assignment.
 - **Deletion:** in the pilot, deletion happens on request by email to you. Export comes later.
 
 **Enforcement rule for the code:** every query for workout data is filtered by the requesting user's *active* relationship, never only by gym. Write tests for the reassignment and leaving cases before Dec 20. India's DPDP Act applies; review its obligations before any rollout beyond this pilot.
@@ -145,7 +165,7 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | Membership | user, gym, plan, start\_date, end\_date | Gym |
 | Payment | membership, amount, paid\_on, mode, note | Gym |
 | TrainerAssignment | trainer (user), member (user), gym, started\_at, ended\_at | Gym |
-| Exercise | name, muscle\_group, equipment, gym (null = seeded) | Global or Gym |
+| Exercise | name, muscle\_group, equipment, gym, owner (both null = seeded; gym = that gym's; owner = private to that member) | Global, Gym or User |
 | Template → TemplateDay → TemplateExercise | trainer, name / order / targets | Trainer |
 | Program → ProgramDay → ProgramExercise | user, assigned\_by, source\_template, gym, status (active / archived), targets | User |
 | WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by | User |

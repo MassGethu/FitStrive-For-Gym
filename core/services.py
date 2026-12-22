@@ -20,7 +20,7 @@ from django.db.models import Count, F, Q
 
 from gyms.models import GymRole
 from memberships.models import NudgeTap
-from training.models import Program
+from training.models import MEMBER_MADE, Program
 from workouts.models import WorkoutSession
 
 from .permissions import pilot_activity
@@ -138,7 +138,10 @@ def pilot_report(gym, start, today) -> PilotReport:
         .order_by("user__name")
     )
     programs = dict(
+        # S2 is about trainers: plans members made themselves don't count, also
+        # when a trainer who trains here made one for themself.
         Program.objects.filter(gym=gym, created_at__date__gte=start)
+        .exclude(MEMBER_MADE)
         .order_by().values("assigned_by").annotate(n=Count("pk")).values_list("assigned_by", "n")
     )
     # T8 sessions: logged_by is the member themself for their own workouts,

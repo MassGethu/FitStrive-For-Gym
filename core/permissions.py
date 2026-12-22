@@ -17,7 +17,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Exists, OuterRef
 
 from gyms.models import GymRole
-from training.models import Program, TrainerAssignment
+from training.models import MEMBER_MADE, Program, TrainerAssignment
 
 User = get_user_model()
 
@@ -123,9 +123,22 @@ def is_assigned_trainer(trainer, member) -> bool:
 def programs_trainer_can_edit(trainer):
     """
     T4: a trainer edits only the *active* program of a member they're
-    assigned to right now. Archived programs are the member's read-only history.
+    assigned to right now. Archived programs are the member's read-only
+    history, and a plan the member made is theirs alone to change (M9-M12):
+    the trainer sees it on the client page but never edits it.
     """
-    return Program.objects.filter(user__in=clients_of(trainer), status=Program.Status.ACTIVE)
+    return Program.objects.filter(
+        user__in=clients_of(trainer), status=Program.Status.ACTIVE
+    ).exclude(MEMBER_MADE)
+
+
+def programs_member_can_edit(member):
+    """
+    M10: a member edits only the plan they made themself, while it's the
+    active one. A trainer's program stays read-only for them. No gym role is
+    needed: the plan stays theirs after they leave (PRD section 7).
+    """
+    return Program.objects.filter(MEMBER_MADE, user=member, status=Program.Status.ACTIVE)
 
 
 # --- Workout data (AGENTS.md rule 2) ------------------------------------------------------

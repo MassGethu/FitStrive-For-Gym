@@ -6,6 +6,10 @@
     <p class="crumb"><a href="{% url 'training:templates' %}">← Templates</a></p>
     <h1>{{ plan.name }}</h1>
     <p class="lead">Your template. Changes here don't affect programs you've already given.</p>
+  {% elif kind == "own" %}
+    <p class="crumb"><a href="{% url 'workouts:program' %}">← My program</a></p>
+    <h1>{{ plan.name }}</h1>
+    <p class="lead">Your own plan. Tap an exercise to change its sets, reps or weight.</p>
   {% else %}
     <p class="crumb"><a href="{% url 'training:client' plan.user.pk %}">← {{ plan.user.name }}</a></p>
     <h1>{{ plan.name }}</h1>
@@ -45,36 +49,47 @@
           {% endfor %}
         </ul>
       {% endif %}
-      <a class="button button--secondary button--small" href="{% url 'training:'|add:kind|add:'_item_pick' plan.pk day.pk %}">+ Add exercise</a>
+      <a class="button button--secondary button--small" href="{% url 'training:'|add:kind|add:'_item_pick' plan.pk day.pk %}">+ Add exercise{% if kind == "own" %}s{% endif %}</a>
     </article>
   {% empty %}
-    <p class="empty">Start with a day, for example “Day A · Push”.</p>
+    <p class="empty">{% if kind == "own" %}No days yet. Add your first one below.{% else %}Start with a day, for example “Day A · Push”.{% endif %}</p>
   {% endfor %}
+  {% if kind == "own" and days %}<a class="button section" href="{% url 'workouts:today' %}">Done</a>{% endif %}
   </div>
 
   <div class="layout__side">
   <section class="section panel">
     <h2>Add a day</h2>
+    {% if kind == "own" %}
+      {# One tap: each button sends its own name as the day's name. #}
+      <form method="post" action="{% url 'training:own_day_add' plan.pk %}" class="choices day-types">
+        {% csrf_token %}
+        {% for name in day_types %}<button name="{{ day_form.name.html_name }}" value="{{ name }}" class="choice">{{ name }}</button>{% endfor %}
+      </form>
+      <h3>Something else</h3>
+    {% endif %}
     <form method="post" action="{% url 'training:'|add:kind|add:'_day_add' plan.pk %}" class="form" novalidate>
       {% csrf_token %}
       {% include "core/includes/field.html" with field=day_form.name %}
-      <button type="submit" class="button">Add day</button>
+      <button type="submit" class="button{% if kind == "own" %} button--secondary{% endif %}">Add day</button>
     </form>
   </section>
 
   {% if rename_form %}
     <section class="section panel">
-      <h2>Template name</h2>
+      <h2>{% if kind == "own" %}Plan name{% else %}Template name{% endif %}</h2>
       <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "core/includes/field.html" with field=rename_form.name %}
         <button type="submit" class="button button--secondary">Save name</button>
       </form>
+      {% if kind == "template" %}
       <form method="post" action="{% url 'training:template_delete' plan.pk %}" class="danger-zone">
         {% csrf_token %}
         <button type="submit" class="link-button link-button--danger">Delete this template</button>
         <p class="muted">Programs you've already given stay as they are.</p>
       </form>
+      {% endif %}
     </section>
   {% endif %}
   </div>

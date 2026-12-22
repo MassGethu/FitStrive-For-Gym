@@ -13,6 +13,7 @@ urlpatterns = [
     path("log/sessions/<int:pk>/", views.session_detail, name="session"),
     path("log/sessions/<int:pk>/edit/", views.session_edit, name="session_edit"),
     path("log/sessions/<int:pk>/delete/", views.session_delete, name="session_delete"),
+    path("log/sessions/<int:pk>/save-day/", views.session_save_day, name="session_save_day"),
     path("log/progress/", views.progress, name="progress"),
     path("log/my-gym/", views.my_gym, name="my_gym"),
     path("log/program/", views.program, name="program"),

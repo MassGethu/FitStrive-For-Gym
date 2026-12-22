@@ -12,6 +12,7 @@ still saves it only once.
 
 import datetime
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -22,6 +23,7 @@ from django.utils.dateparse import parse_datetime
 from core.permissions import own_sessions
 from gyms.models import GymRole
 from training.models import Program, ProgramDay
+from training import services as training_services
 from training.services import exercises_for, plan_outline
 
 from .models import SetLog, WorkoutSession
@@ -137,15 +139,20 @@ def day_plan(user, day) -> list[dict]:
     ]
 
 
-def exercise_catalog(user) -> list[dict]:
+def exercise_catalog(user, viewer=None) -> list[dict]:
     """
     Everything the member can add mid-session (M2). Sent with the page, with
     history_prefill, so adding an exercise works offline too.
+
+    `viewer` is whoever is logging. When that's the trainer (T8), the
+    member's private exercises are left out (M11: "no one else's picker").
+    Any that are already on the program day still show, through day_plan.
     """
+    is_self = viewer is None or viewer.pk == user.pk
     gym = member_gym(user)
     return [
         {"id": e.pk, "name": e.name, "muscle": e.get_muscle_group_display()}
-        for e in exercises_for(gym).order_by("name")
+        for e in exercises_for(gym, user if is_self else None).order_by("name")
     ]
 
 
@@ -217,7 +224,7 @@ def record_session(user, data: dict, logged_by=None) -> SavedSession:
             raise SyncError("That program day isn't yours.")
 
     gym = member_gym(user)
-    allowed = set(exercises_for(gym).values_list("pk", flat=True))
+    allowed = set(exercises_for(gym, user).values_list("pk", flat=True))
     exercises = data.get("exercises") or []
     if not isinstance(exercises, list) or len(exercises) > MAX_EXERCISES:
         raise SyncError("Too many exercises in one workout.")
@@ -295,6 +302,84 @@ def _weight(value):
     if not Decimal("0") <= weight <= MAX_WEIGHT:
         raise SyncError("Weight must be between 0 and 1000 kg.")
     return weight
+
+
+# --- Save a workout as a plan day (M9) ----------------------------------------------------------
+
+
+def _targets(sets) -> tuple:
+    """
+    Targets from one exercise's logged sets: how many sets, the most common
+    reps, and the heaviest weight lifted *at those reps*. The heaviest weight
+    overall could come from a hard triple, and 3 × 10 at that weight would be
+    a target nobody lifted. On a tie, the reps of the heavier set win.
+    """
+    counts = Counter(s.reps for s in sets)
+    reps = max(counts, key=lambda r: (counts[r], max(s.weight_kg or 0 for s in sets if s.reps == r)))
+    weights = [s.weight_kg for s in sets if s.reps == reps and s.weight_kg is not None]
+    # Logging allows more than targets do (TargetBase validators).
+    return min(len(sets), 20), min(reps, 100), max(weights, default=None)
+
+
+def _day_items(session) -> list:
+    """(exercise, sets, reps, weight) in the order done, for exercises the member can still use."""
+    usable = set(exercises_for(member_gym(session.user), session.user).values_list("pk", flat=True))
+    by_exercise = {}
+    for s in session.sets.select_related("exercise").order_by("position", "set_no"):
+        # 0 reps is a failed attempt, not a target.
+        if s.reps and s.exercise_id in usable:
+            by_exercise.setdefault(s.exercise, []).append(s)
+    return [(exercise, *_targets(sets)) for exercise, sets in by_exercise.items()]
+
+
+def plan_day_offer(session) -> dict | None:
+    """
+    What the summary needs to offer "Save as a plan day", or None when
+    there's nothing to offer: nothing was logged, or the workout already
+    followed a day of the active program.
+    """
+    if member_gym(session.user) is None:
+        return None
+    active = active_program(session.user)
+    if active and session.program_day_id and session.program_day.program_id == active.pk:
+        return None
+    items = _day_items(session)
+    if not items:
+        return None
+    own = training_services.latest_own_plan(session.user)
+    name = training_services.suggest_day_name({exercise.muscle_group for exercise, *_ in items})
+    return {
+        "name": training_services.free_day_name(own, name),
+        "count": len(items),
+        "own": own,
+        # A trainer's program that saving would archive: the page asks first (M12).
+        "replaces": active if active and not active.is_member_made else None,
+    }
+
+
+@transaction.atomic
+def save_as_plan_day(session, name, replacing=None) -> ProgramDay | None:
+    """
+    M9: add this workout to the member's own plan as a day. Returns None if
+    it's already there (a second tap). Raises training_services.WouldReplace
+    if a trainer's program is active and the member wasn't asked about it.
+    """
+    # Lock the workout so two quick taps can't add the day twice.
+    session = own_sessions(session.user).select_for_update().get(pk=session.pk)
+    if plan_day_offer(session) is None:
+        return None
+    active = active_program(session.user)
+    if active and not active.is_member_made:
+        training_services.check_replacing(session.user, replacing)
+    plan = training_services.own_plan_for_new_day(session.user, member_gym(session.user))
+    day = training_services.add_day(plan, training_services.free_day_name(plan, name))
+    for exercise, sets, reps, weight in _day_items(session):
+        training_services.add_item(day, exercise, sets, reps, weight)
+    # This workout was the first time through that day, so Today suggests the
+    # one after it next, and the summary stops offering to save it.
+    session.program_day = day
+    session.save(update_fields=["program_day"])
+    return day
 
 
 # --- Summary and personal bests (M4) -----------------------------------------------------------

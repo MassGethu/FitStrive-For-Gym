@@ -41,7 +41,7 @@ from gyms.models import Gym, GymRole
 from memberships.models import MembershipPlan
 from memberships.services import create_membership, record_payment
 from training import services as training_services
-from training.models import Exercise, Template
+from training.models import Template
 from workouts import services as workout_services
 
 User = get_user_model()
@@ -149,7 +149,7 @@ class Command(BaseCommand):
         workout_services.save_comment(last, karan, "Strong session. Add 2.5 kg to your first lift next time.")
 
         # Chirag: a free workout (no program) logged by Tanvi on his behalf.
-        squat = Exercise.objects.get(name="Back squat", gym__isnull=True)
+        squat = training_services.seeded_exercises().get(name="Back squat")
         self.free_workout(chirag, [(squat, 5, Decimal("50"))] * 3, days_ago=3, logged_by=tanvi)
 
         # Esha trained, then left. Her workouts and program stay hers.
@@ -168,7 +168,7 @@ class Command(BaseCommand):
         for day_name, items in plan.items():
             day = training_services.add_day(template, day_name)
             for name, sets, reps, kg in items:
-                exercise = Exercise.objects.get(name=name, gym__isnull=True)
+                exercise = training_services.seeded_exercises().get(name=name)
                 training_services.add_item(day, exercise, sets, reps, Decimal(kg) if kg else None)
         return template
 

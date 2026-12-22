@@ -25,11 +25,15 @@
     </section>
   {% endif %}
 
+  {% if offer and just_finished %}{% include "workouts/_save_day.html" %}{% endif %}
+
   <div class="card-grid">{% include "workouts/_blocks.html" %}</div>
 
   {% if just_finished %}
-    <a class="button section" href="{% url 'core:home' %}">Done</a>
+    <a class="button{% if offer %} button--secondary{% endif %} section" href="{% url 'core:home' %}">Done</a>
   {% else %}
+    {# An older workout: the same offer, below the sets, since it isn't why they came. #}
+    {% if offer %}{% include "workouts/_save_day.html" %}{% endif %}
     <p class="row-actions section">
       <a class="button button--secondary" href="{% url 'workouts:session_edit' session.pk %}">Edit sets</a>
       <a class="link-button link-button--danger" href="{% url 'workouts:session_delete' session.pk %}">Delete workout</a>

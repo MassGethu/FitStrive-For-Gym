@@ -12,7 +12,7 @@
   {% for ex in exercises %}
     <li class="list__row exercise">
       <div>
-        <span class="exercise__name">{{ ex.name }}</span>{% if ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}
+        <span class="exercise__name">{{ ex.name }}</span>{% if ex.is_private %} <span class="badge badge--quiet">Only you</span>{% elif ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}
         {% if ex.video_url %}
           {# noopener: the opened page can't touch this one. #}
           <a class="exercise__video" href="{{ ex.video_url }}" target="_blank" rel="noopener">Watch on YouTube<span class="visually-hidden">: {{ ex.name }} (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>

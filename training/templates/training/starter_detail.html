@@ -2,7 +2,7 @@
 {% block title %}{{ starter.name }}{% endblock %}
 {% block page_class %}page--wide{% endblock %}
 {% block content %}
-  <p class="crumb"><a href="{% url 'training:starters' %}">← Starter programs</a></p>
+  <p class="crumb">{% if for_member %}<a href="{% url 'training:own_new' %}">← Make my own plan</a>{% else %}<a href="{% url 'training:starters' %}">← Starter programs</a>{% endif %}</p>
   <h1>{{ starter.name }}</h1>
   <p class="lead">{{ starter.who }}</p>
 
@@ -18,9 +18,10 @@
     </dl>
     <form method="post">
       {% csrf_token %}
-      <button type="submit" class="button">Add to my templates</button>
+      {% if for_member %}{% include "training/_replaces.html" %}{% endif %}
+      <button type="submit" class="button">{% if for_member %}Use this plan{% else %}Add to my templates{% endif %}</button>
     </form>
-    <p class="muted">You get your own copy to edit. It has no weights, because you set those for each client.</p>
+    <p class="muted">{% if for_member %}You get your own copy to change. It has no weights: enter yours as you log.{% else %}You get your own copy to edit. It has no weights, because you set those for each client.{% endif %}</p>
   </section>
 
   <div class="layout__main">

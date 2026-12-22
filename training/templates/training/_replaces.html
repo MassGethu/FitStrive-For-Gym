@@ -1,0 +1,5 @@
+{# M12: asks before archiving. The hidden id tells the server which program was named here. Needs `active`; `verb` is what the button does. #}
+{% if active %}
+  <input type="hidden" name="replacing" value="{{ active.pk }}">
+  <p class="help">This replaces “{{ active.name }}”{% if not active.is_member_made and active.assigned_by %} from {{ active.assigned_by.name }}{% endif %} for now. You can switch back in My program.</p>
+{% endif %}

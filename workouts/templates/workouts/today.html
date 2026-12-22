@@ -19,7 +19,9 @@
         <a class="button button--big" href="{% url 'workouts:workout' %}?day={{ suggested.pk }}">
           Start {{ suggested.name }}
         </a>
-        <p class="help center">Next in your program.</p>
+        <p class="help center">Next in your {% if program.is_member_made %}plan{% else %}program{% endif %}.</p>
+      {% elif program.is_member_made %}
+        <a class="button" href="{% url 'training:own' program.pk %}">Add your first day</a>
       {% else %}
         <p class="muted">Your program has no days yet. Ask your trainer.</p>
       {% endif %}
@@ -33,7 +35,8 @@
         </ul>
       {% endif %}
     {% else %}
-      <p class="lead">No program yet. Your trainer can give you one; until then you can log anything.</p>
+      <p class="lead">No program yet. Make your own plan, or log a workout and save it as a plan day after.</p>
+      <a class="button" href="{% url 'training:own_new' %}">Make my own plan</a>
     {% endif %}
 
     <a class="button button--secondary section" href="{% url 'workouts:workout' %}">Start empty workout</a>

@@ -18,7 +18,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -68,10 +68,17 @@ class Exercise(models.Model):
         blank=True,
         validators=[URLValidator(schemes=["http", "https"]), validate_youtube],
     )
-    # Null = part of the seeded library everyone sees. Set = a custom exercise
-    # that only this gym's trainers see (T1).
+    # Who sees it. Neither gym nor owner = the seeded library, for everyone.
+    # gym = a custom exercise only this gym sees (T1). owner = private to one
+    # member (M11). Never both. Read them through services.exercises_for.
     gym = models.ForeignKey(
         "gyms.Gym", on_delete=models.CASCADE, null=True, blank=True, related_name="exercises"
+    )
+    # CASCADE, never SET_NULL: an exercise with no owner and no gym counts as
+    # seeded, so a deleted member's private exercises would appear for everyone.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="private_exercises",
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
@@ -83,9 +90,15 @@ class Exercise(models.Model):
         constraints = [
             # Case-insensitive: "Bench press" and "bench press" are one exercise.
             models.UniqueConstraint(
-                Lower("name"), condition=Q(gym__isnull=True), name="unique_seeded_exercise_name"
+                Lower("name"),
+                condition=Q(gym__isnull=True, owner__isnull=True),
+                name="unique_seeded_exercise_name",
             ),
             models.UniqueConstraint(Lower("name"), "gym", name="unique_custom_exercise_name_per_gym"),
+            models.UniqueConstraint(Lower("name"), "owner", name="unique_private_exercise_name_per_owner"),
+            models.CheckConstraint(
+                condition=Q(gym__isnull=True) | Q(owner__isnull=True), name="exercise_gym_or_owner_not_both"
+            ),
         ]
 
     def __str__(self):
@@ -94,6 +107,10 @@ class Exercise(models.Model):
     @property
     def is_custom(self):
         return self.gym_id is not None
+
+    @property
+    def is_private(self):
+        return self.owner_id is not None
 
 
 # --- Shared shape of a day and of one exercise's targets -------------------------------------
@@ -116,7 +133,10 @@ class DayBase(models.Model):
 class TargetBase(models.Model):
     """One exercise on a day, with target sets × reps × weight (weight optional)."""
 
-    exercise = models.ForeignKey(Exercise, on_delete=models.PROTECT, related_name="+")
+    # RESTRICT, like PROTECT, refuses to delete an exercise that's in use. The
+    # difference: deleting a member's account may take their private exercises
+    # along, because everything that uses those is deleted with them.
+    exercise = models.ForeignKey(Exercise, on_delete=models.RESTRICT, related_name="+")
     order = models.PositiveSmallIntegerField(default=0)
     target_sets = models.PositiveSmallIntegerField(
         default=3, validators=[MinValueValidator(1), MaxValueValidator(20)]
@@ -208,6 +228,16 @@ class Program(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.user})"
+
+    @property
+    def is_member_made(self):
+        """M9-M12: made by the member, not given by a trainer. In queries: MEMBER_MADE."""
+        return self.assigned_by_id is not None and self.assigned_by_id == self.user_id
+
+
+# The same test as Program.is_member_made, for .filter(). For "not member-made"
+# use .exclude(MEMBER_MADE), which keeps programs whose trainer's account is gone.
+MEMBER_MADE = Q(assigned_by=F("user"))
 
 
 class ProgramDay(DayBase):

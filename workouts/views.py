@@ -95,7 +95,7 @@ def _logging_page(request, person, day, *, sync_url, back_url, page_url, logged_
         "loginUrl": f"{reverse('accounts:login')}?next={page_url}",
         "day": {"id": day.pk, "name": day.name} if day else None,
         "exercises": services.day_plan(person, day),
-        "catalog": services.exercise_catalog(person),
+        "catalog": services.exercise_catalog(person, viewer=logged_by),
         "history": services.history_prefill(person),
     }
     return render(
@@ -183,8 +183,34 @@ def session_detail(request, pk):
     return render(
         request,
         "workouts/session.html",
-        _session_context(session, just_finished=request.GET.get("done") == "1"),
+        _session_context(
+            session,
+            just_finished=request.GET.get("done") == "1",
+            offer=services.plan_day_offer(session),
+        ),
     )
+
+
+@require_POST
+@member_required
+def session_save_day(request, pk):
+    """M9: save this workout as a day of the member's own plan."""
+    session = get_object_or_404(own_sessions(request.user), pk=pk)
+    offer = services.plan_day_offer(session)
+    # An emptied name falls back to the suggested one: nothing to get wrong.
+    name = " ".join(request.POST.get("name", "").split())[:60] or (offer["name"] if offer else "")
+    try:
+        day = services.save_as_plan_day(session, name, request.POST.get("replacing"))
+    except training_services.WouldReplace as error:
+        messages.error(
+            request, f"Your trainer's program “{error.program.name}” is active now. Save again to switch from it."
+        )
+        return redirect("workouts:session", pk=session.pk)
+    if day is None:
+        messages.success(request, "This workout is already in your plan.")
+    else:
+        messages.success(request, f"“{day.name}” is in your plan. Next time, start it from Today.")
+    return redirect("workouts:program")
 
 
 SetFormSet = modelformset_factory(SetLog, form=SetEditForm, extra=0, can_delete=True)
@@ -278,10 +304,13 @@ def my_gym(request):
 def program(request):
     """
     PRD section 7, "Program: member views": the active program in full, and
-    earlier ones read-only. Still there after leaving the gym ("a read-only
-    copy of past programs"). Only the trainer edits, on the trainer pages.
+    earlier ones read-only. Still there after leaving the gym. The trainer
+    edits a program they gave; the member edits a plan they made (M10). An
+    earlier one can be switched back to if training.services.can_restore says so.
     """
-    programs = Program.objects.filter(user=request.user).order_by("status", "-created_at")
+    programs = (
+        Program.objects.filter(user=request.user).select_related("assigned_by", "user").order_by("status", "-created_at")
+    )
     active = next((p for p in programs if p.status == Program.Status.ACTIVE), None)
     return render(
         request,
@@ -289,7 +318,12 @@ def program(request):
         {
             "program": active,
             "days": training_services.plan_outline(active) if active else [],
-            "past": [(p, training_services.plan_outline(p)) for p in programs if p.status != Program.Status.ACTIVE],
+            "past": [
+                (p, training_services.plan_outline(p), training_services.can_restore(p))
+                for p in programs
+                if p.status != Program.Status.ACTIVE
+            ],
+            "can_make": active_roles(request.user).filter(role=GymRole.Role.MEMBER).exists(),
         },
     )
 
@@ -303,7 +337,7 @@ def exercise_guide(request):
     return render(
         request,
         "workouts/exercise_guide.html",
-        training_services.library(services.member_gym(request.user), request.GET),
+        training_services.library(services.member_gym(request.user), request.GET, member=request.user),
     )
 
 

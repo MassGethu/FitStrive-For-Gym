@@ -1,0 +1,15 @@
+{# One muscle group of the member's picker. Needs `label`, `exercises`, `ticked`, `on_day`. #}
+<section data-group>
+  <h3 class="pick-group">{{ label }}</h3>
+  <ul class="list">
+    {% for ex in exercises %}
+      <li data-name="{{ ex.name|lower }}">
+        <label class="list__row tick">
+          <input type="checkbox" name="exercise" value="{{ ex.pk }}"{% if ex.pk in on_day %} checked disabled{% elif ex.pk in ticked %} checked{% endif %}>
+          <span class="tick__name">{{ ex.name }}{% if ex.is_private %} <span class="badge badge--quiet">Only you</span>{% elif ex.is_custom %} <span class="badge badge--quiet">Your gym</span>{% endif %}</span>
+          <span class="muted small">{% if ex.pk in on_day %}Added{% else %}{{ ex.get_equipment_display }}{% endif %}</span>
+        </label>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

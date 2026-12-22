@@ -5,19 +5,30 @@
   <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
   <h1>My program</h1>
   {% if program %}
-    <p class="lead">{{ program.name }}{% if program.assigned_by %} · from {{ program.assigned_by.name }}{% endif %}</p>
+    <p class="lead">{{ program.name }}{% if program.is_member_made %} · made by you{% elif program.assigned_by %} · from {{ program.assigned_by.name }}{% endif %}</p>
+    {% if program.is_member_made %}<a class="button button--secondary" href="{% url 'training:own' program.pk %}">Edit my plan</a>{% endif %}
     <div class="card-grid">{% include "training/_outline.html" with days=days %}</div>
   {% else %}
-    <p class="empty">No program assigned right now. Your trainer sets one up for you.</p>
+    <p class="empty">No program right now.{% if can_make %} Make your own, or your trainer can give you one.{% endif %}</p>
+  {% endif %}
+  {% if can_make %}
+    <a class="button{% if program %} button--secondary{% endif %} section" href="{% url 'training:own_new' %}">{% if program.is_member_made %}Make another plan{% else %}Make my own plan{% endif %}</a>
   {% endif %}
 
   {% if past %}
     <section class="section">
       <h2>Earlier programs</h2>
-      {% for p, p_days in past %}
+      {% for p, p_days, restorable in past %}
         <details class="card">
           <summary>{{ p.name }} · {{ p.created_at|date:"M Y" }}</summary>
           {% include "training/_outline.html" with days=p_days %}
+          {% if restorable %}
+            <form method="post" action="{% url 'training:own_restore' p.pk %}" class="section">
+              {% csrf_token %}
+              <button type="submit" class="button button--secondary">Switch to this one</button>
+              {% if program %}<p class="help">“{{ program.name }}” moves down here, so you can switch back.</p>{% endif %}
+            </form>
+          {% endif %}
         </details>
       {% endfor %}
     </section>

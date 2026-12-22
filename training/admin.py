@@ -15,6 +15,10 @@ class ExerciseAdmin(admin.ModelAdmin):
     search_fields = ("name",)
     fields = ("name", "muscle_group", "equipment", "gym", "video_url")
 
+    def get_queryset(self, request):
+        # Members' private exercises (M11) aren't part of the library.
+        return super().get_queryset(request).filter(owner__isnull=True)
+
     # Starter programs (starters.py) find seeded exercises by name, so renaming
     # or deleting one here would break them. Its video can still be changed.
     def get_readonly_fields(self, request, obj=None):

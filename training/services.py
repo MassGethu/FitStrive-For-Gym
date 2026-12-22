@@ -1,7 +1,10 @@
 """
 Business rules for exercises, templates, programs and trainer assignments
-(PRD T1-T4, O7). Views call these and stay thin.
+(PRD T1-T4, O7), and the plans members make themselves (M9-M12). Views call
+these and stay thin.
 """
+
+import re
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -13,6 +16,7 @@ from gyms.models import GymRole
 
 from . import starters
 from .models import (
+    MEMBER_MADE,
     Exercise,
     Program,
     ProgramDay,
@@ -30,16 +34,42 @@ class NotAllowed(Exception):
     """The trainer may not do this (for example, the member isn't their client)."""
 
 
+class WouldReplace(Exception):
+    """
+    This would archive an active program the person wasn't asked about yet
+    (M12). Carries that program, so the page can name it and ask.
+    """
+
+    def __init__(self, program):
+        super().__init__(f"{program.name} is active.")
+        self.program = program
+
+
 # --- Exercise library (T1) ------------------------------------------------------------------
 
 
-def exercises_for(gym):
-    """The seeded library plus this gym's own custom exercises."""
-    return Exercise.objects.filter(Q(gym__isnull=True) | Q(gym=gym))
+def seeded_exercises():
+    """The shared library: exercises that belong to no gym and no member."""
+    return Exercise.objects.filter(gym__isnull=True, owner__isnull=True)
 
 
-def search_exercises(gym, query="", muscle=""):
-    found = exercises_for(gym)
+def exercises_for(gym, member=None):
+    """
+    The seeded library plus this gym's own custom exercises. Pass `member`
+    only when that member is the one looking: it adds their private
+    exercises (M11), which nobody else may pick from.
+    """
+    mine = Q(gym__isnull=True, owner__isnull=True)
+    # With no gym, Q(gym=None) would match every member's private exercises.
+    if gym is not None:
+        mine |= Q(gym=gym)
+    if member is not None:
+        mine |= Q(owner=member)
+    return Exercise.objects.filter(mine)
+
+
+def search_exercises(gym, query="", muscle="", member=None):
+    found = exercises_for(gym, member)
     if query.strip():
         found = found.filter(name__icontains=query.strip())
     if muscle:
@@ -47,7 +77,7 @@ def search_exercises(gym, query="", muscle=""):
     return found
 
 
-def library(gym, params) -> dict:
+def library(gym, params, member=None) -> dict:
     """What training/_exercise_list.html needs, from the page's ?q= and ?muscle=."""
     query, muscle = params.get("q", ""), params.get("muscle", "")
     if muscle not in Exercise.Muscle.values:
@@ -56,13 +86,13 @@ def library(gym, params) -> dict:
         "query": query,
         "muscle": muscle,
         "muscles": Exercise.Muscle.choices,
-        "exercises": search_exercises(gym, query, muscle),
+        "exercises": search_exercises(gym, query, muscle, member),
     }
 
 
 def seeded_duplicate(name: str) -> Exercise | None:
     """T1: a custom name that matches a seeded exercise gets a warning."""
-    return Exercise.objects.filter(gym__isnull=True, name__iexact=name.strip()).first()
+    return seeded_exercises().filter(name__iexact=name.strip()).first()
 
 
 def add_custom_exercise(gym, trainer, name, muscle_group, equipment, video_url="") -> Exercise:
@@ -173,7 +203,7 @@ def starter_outline(starter):
     """
     names = {name for _, items in starter.days for name, _, _ in items}
     # Seeded names are unique, so a name finds exactly one exercise.
-    by_name = {e.name: e for e in Exercise.objects.filter(gym__isnull=True, name__in=names)}
+    by_name = {e.name: e for e in seeded_exercises().filter(name__in=names)}
     days = []
     for n, (day_name, items) in enumerate(starter.days, start=1):
         day = TemplateDay(name=day_name, order=n)
@@ -215,19 +245,31 @@ def assign_template(template: Template, member, trainer) -> Program:
     if not is_assigned_trainer(trainer, member):
         raise NotAllowed("You can only assign programs to your own clients.")
 
-    # select_for_update locks the member's active program, so two taps at
-    # once can't leave two active programs (the database constraint would
-    # also refuse the second one).
-    for old in Program.objects.select_for_update().filter(user=member, status=Program.Status.ACTIVE):
-        old.status = Program.Status.ARCHIVED
-        old.archived_at = timezone.now()
-        old.save(update_fields=["status", "archived_at"])
-
+    _archive_active(member)
     gym = live_assignments().filter(trainer=trainer, member=member).values_list("gym", flat=True).first()
     program = Program.objects.create(
         user=member, assigned_by=trainer, source_template=template, gym_id=gym, name=template.name
     )
-    for day in plan_outline(template):
+    _copy_days(plan_outline(template), program)
+    return program
+
+
+def _archive_active(member):
+    """
+    T3, M12: make room for another program. Nothing is deleted. Call inside a
+    transaction: locking the member's own row makes two taps at once wait for
+    each other, so they can't leave two active programs (the database
+    constraint would also refuse the second one).
+    """
+    User.objects.select_for_update().get(pk=member.pk)
+    Program.objects.filter(user=member, status=Program.Status.ACTIVE).update(
+        status=Program.Status.ARCHIVED, archived_at=timezone.now()
+    )
+
+
+def _copy_days(days, program):
+    """Copy days shaped like plan_outline() (a template's or a starter's) into a program."""
+    for day in days:
         new_day = ProgramDay.objects.create(program=program, name=day.name, order=day.order)
         ProgramExercise.objects.bulk_create(
             ProgramExercise(
@@ -240,11 +282,158 @@ def assign_template(template: Template, member, trainer) -> Program:
             )
             for item in day.ordered_items
         )
-    return program
 
 
 def active_program(member) -> Program | None:
     return Program.objects.filter(user=member, status=Program.Status.ACTIVE).first()
+
+
+# --- Plans members make themselves (M9-M12) -----------------------------------------------------
+
+# A day type and the muscle groups its exercises come from, in the order the
+# picker shows them. The type isn't stored: it's read from the day's name, so
+# renaming "Push" to "Push, heavy" keeps working and no column is needed.
+_M = Exercise.Muscle
+DAY_TYPES = {
+    "Push": (_M.CHEST, _M.SHOULDERS, _M.TRICEPS),
+    "Pull": (_M.BACK, _M.BICEPS),
+    "Legs": (_M.QUADS, _M.HAMSTRINGS, _M.GLUTES, _M.CALVES),
+    "Upper": (_M.CHEST, _M.BACK, _M.SHOULDERS, _M.BICEPS, _M.TRICEPS),
+    "Lower": (_M.QUADS, _M.HAMSTRINGS, _M.GLUTES, _M.CALVES, _M.CORE),
+    "Full body": (_M.FULL_BODY, _M.QUADS, _M.CHEST, _M.BACK, _M.HAMSTRINGS, _M.SHOULDERS, _M.CORE),
+    "Core": (_M.CORE,),
+    "Arms": (_M.BICEPS, _M.TRICEPS),
+}
+
+
+def groups_for_day(name) -> tuple:
+    """The muscle groups to show first for a day with this name; empty if the name says nothing."""
+    for day_type, groups in DAY_TYPES.items():
+        # Whole words, singular too: "Leg day" is Legs, but "Pushkar's day" isn't Push.
+        if re.search(rf"\b{day_type.rstrip('s')}s?\b", name, re.IGNORECASE):
+            return groups
+    return ()
+
+
+def suggest_day_name(muscles) -> str:
+    """M9: a name for a day that trained these muscle groups: the narrowest type that covers them."""
+    main = set(muscles) - {_M.CORE, _M.CARDIO}  # a few crunches don't stop it being a leg day
+    if not main:
+        return "Core" if _M.CORE in muscles else "Cardio" if muscles else "Workout"
+    for day_type in ("Arms", "Push", "Pull", "Legs", "Upper"):
+        if main <= set(DAY_TYPES[day_type]):
+            return day_type
+    return "Full body"
+
+
+def free_day_name(program, name) -> str:
+    """ "Push" -> "Push 2" when the plan already has a Push, so the days can be told apart."""
+    taken = {d.name.lower() for d in program.days.all()} if program else set()
+    candidate, n = name, 2
+    while candidate.lower() in taken:
+        candidate, n = f"{name} {n}", n + 1
+    return candidate
+
+
+def check_replacing(member, replacing):
+    """
+    M12: "asks first". `replacing` is the id of the active program the page
+    named when it asked. If another one is active by now (a trainer assigned
+    one meanwhile), that one hasn't been asked about, so refuse and ask again.
+    """
+    active = active_program(member)
+    if active and str(active.pk) != str(replacing or ""):
+        raise WouldReplace(active)
+
+
+@transaction.atomic
+def start_own_plan(member, gym, name="My plan", days=()) -> Program:
+    """
+    M10: a new plan made by the member, now their active one. `days` are
+    shaped like plan_outline(), for example a starter's, and are copied.
+    """
+    _archive_active(member)
+    program = Program.objects.create(user=member, assigned_by=member, gym=gym, name=name)
+    _copy_days(days, program)
+    return program
+
+
+def blank_days(names) -> list:
+    """Days with no exercises yet, in the shape start_own_plan() copies."""
+    days = [ProgramDay(name=name, order=n) for n, name in enumerate(names, start=1)]
+    for day in days:
+        day.ordered_items = []
+    return days
+
+
+def can_restore(program) -> bool:
+    """
+    M12: a member can switch back to a plan they made, or to a trainer's
+    program while that trainer is still theirs. Programs from earlier
+    trainers stay as read-only history (PRD section 7).
+    """
+    if program.status == Program.Status.ACTIVE:
+        return False
+    if program.is_member_made:
+        return True
+    return program.assigned_by is not None and is_assigned_trainer(program.assigned_by, program.user)
+
+
+@transaction.atomic
+def restore_program(program) -> Program:
+    if not can_restore(program):
+        raise NotAllowed("You can't switch back to this program.")
+    _archive_active(program.user)
+    program.status = Program.Status.ACTIVE
+    program.archived_at = None
+    program.save(update_fields=["status", "archived_at"])
+    return program
+
+
+def latest_own_plan(member) -> Program | None:
+    """The plan a saved workout joins (M9): their active own plan, else the one they used last."""
+    active = active_program(member)
+    if active and active.is_member_made:
+        return active
+    return Program.objects.filter(MEMBER_MADE, user=member).order_by("-archived_at").first()
+
+
+def own_plan_for_new_day(member, gym) -> Program:
+    """M9: the member's own plan, made active if it wasn't, or a new one if they have none."""
+    plan = latest_own_plan(member)
+    if plan is None:
+        return start_own_plan(member, gym)
+    return plan if plan.status == Program.Status.ACTIVE else restore_program(plan)
+
+
+def pick_groups(gym, member, day) -> tuple:
+    """
+    M10: every exercise the member can use, by muscle group, as two lists of
+    (label, exercises): the groups this day type trains, then all the others.
+    """
+    by_muscle = {}
+    for exercise in exercises_for(gym, member).order_by("name"):
+        by_muscle.setdefault(exercise.muscle_group, []).append(exercise)
+    first = [m for m in groups_for_day(day.name) if m in by_muscle]
+    rest = [m for m in Exercise.Muscle.values if m in by_muscle and m not in first]
+    return tuple([(Exercise.Muscle(m).label, by_muscle[m]) for m in part] for part in (first, rest))
+
+
+@transaction.atomic
+def add_items(day, exercises):
+    """M10: several exercises at once, each at 3 × 10. One already on the day isn't added again."""
+    there = set(day.items.values_list("exercise", flat=True))
+    new = [e for e in exercises if e.pk not in there]
+    for exercise in new:
+        add_item(day, exercise, 3, 10)
+    return new
+
+
+def add_private_exercise(member, name, muscle_group, equipment) -> Exercise:
+    """M11: only this member can find it."""
+    return Exercise.objects.create(
+        owner=member, created_by=member, name=name, muscle_group=muscle_group, equipment=equipment
+    )
 
 
 # --- Trainer assignment (O7) ------------------------------------------------------------------
