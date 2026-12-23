@@ -5,7 +5,7 @@
   {# width=device-width makes phones render at real size instead of zoomed out. #}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {# Colours the phone's browser bar to match the page (Forge night navy). #}
-  <meta name="theme-color" content="#0A0D1C">
+  <meta name="theme-color" content="{% block theme_color %}#0A0D1C{% endblock %}">
   <title>{% block title %}FitStrive{% endblock %} · FitStrive</title>
   <link rel="icon" type="image/png" href="{% static 'core/img/logo-96.png' %}">
   <link rel="apple-touch-icon" href="{% static 'core/img/logo-192.png' %}">
@@ -15,6 +15,7 @@
   <link rel="preload" href="{% static 'core/fonts/barlow-semi-condensed-700-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'core/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  {% block styles %}{% endblock %}
 </head>
 <body>
   {# Pages with the big brand block (log in, sign up) replace this whole block, #}

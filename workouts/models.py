@@ -113,3 +113,51 @@ class SessionComment(models.Model):
 
     def __str__(self):
         return f"{self.author_name}: {self.text[:40]}"
+
+
+# --- FitScore settings (M13) -------------------------------------------------------------------
+
+
+class ScoreProfile(models.Model):
+    """
+    What the FitScore needs that workouts can't tell it. The row exists only
+    for people who turned the score on. The score itself is never stored
+    (AGENTS.md rule 3): workouts/standing.py works it out from the logs.
+    """
+
+    class View(models.TextChoices):
+        ASCENT = "ascent", "Ascent"
+        BAR = "bar", "Loaded bar"
+
+    # Two at least: with one planned day, turning up once a week would be full marks.
+    MIN_DAYS, MAX_DAYS = 2, 6
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="score_profile")
+    days_per_week = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(MIN_DAYS), MaxValueValidator(MAX_DAYS)]
+    )
+    view = models.CharField(max_length=10, choices=View.choices, default=View.ASCENT)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f"{self.user}: {self.days_per_week} days a week"
+
+
+class BodyWeight(models.Model):
+    """
+    The person's weight on one day. Dated, so losing fat while keeping your
+    lifts shows as progress. Only they see it: no trainer or owner page reads it.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="body_weights")
+    date = models.DateField(default=timezone.localdate)
+    kg = models.DecimalField(
+        max_digits=4, decimal_places=1, validators=[MinValueValidator(30), MaxValueValidator(300)]
+    )
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [models.UniqueConstraint(fields=["user", "date"], name="one_body_weight_per_day")]
+
+    def __str__(self):
+        return f"{self.user} on {self.date:%d %b %Y}"

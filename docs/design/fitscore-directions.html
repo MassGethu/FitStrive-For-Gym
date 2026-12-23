@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitScore · three directions</title>
+<!-- Board only, not app code. The app would self-host the chosen fonts, as it does Barlow. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700;800&family=Big+Shoulders+Display:wght@700;900&family=Archivo:wght@400;500;600&family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #C9CDD3; color: #14171F; font: 16px/1.5 Barlow, sans-serif; -webkit-font-smoothing: antialiased; }
+.board { max-width: 1240px; margin: 0 auto; padding: 40px 24px 72px; }
+.board > header { max-width: 62ch; margin-bottom: 32px; }
+.board > header h1 { font: 700 34px/1.1 "Barlow Semi Condensed", sans-serif; margin-bottom: 8px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 40px 32px; }
+.dir h2 { font: 700 24px/1.2 "Barlow Semi Condensed", sans-serif; margin: 20px 0 6px; }
+.dir p { max-width: 42ch; margin-bottom: 8px; }
+.dir small { display: block; font-size: 14px; color: #3D4452; max-width: 44ch; }
+.phone { position: relative; width: 100%; max-width: 372px; height: 780px; border-radius: 38px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 8px #0B0D13, 0 24px 48px -16px rgba(11,13,19,.5); }
+.phone svg { display: block; }
+.pad { padding: 24px 22px 0; }
+.go { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; padding: 0 20px; border: 0; font: inherit; text-align: left; cursor: pointer; transition: transform 120ms cubic-bezier(.23,1,.32,1); }
+.go:active { transform: scale(.98); }
+.go:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.tabs { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 10px 18px; }
+.tabs span { display: grid; place-items: center; min-height: 48px; font-size: 14px; font-weight: 600; }
+
+/* A. Loaded bar: a gym poster. */
+.bar { background: #D92330; color: #fff; font-family: Archivo, sans-serif; }
+.bar .num { font: 900 176px/.8 "Big Shoulders Display", sans-serif; letter-spacing: -.02em; margin: 14px 0 0 -6px; }
+.bar .rank { font: 700 30px/1 "Big Shoulders Display", sans-serif; }
+.bar .top, .cry .top, .map .top { display: flex; justify-content: space-between; align-items: baseline; }
+.bar .plates { flex: none; margin-top: 10px; }
+.bar text { font: 700 19px "Big Shoulders Display", sans-serif; }
+.bar .go { background: #14171F; color: #fff; }
+.bar .go b { font: 900 25px/1 "Big Shoulders Display", sans-serif; }
+.bar .tabs { color: #fff; }
+.bar .tip { padding: 0 22px 14px; font-size: 16px; line-height: 1.4; }
+.plate { animation: load 620ms cubic-bezier(.16,1,.3,1) backwards; }
+.plate:nth-of-type(2) { animation-delay: 110ms; } .plate:nth-of-type(3) { animation-delay: 220ms; }
+@keyframes load { from { transform: translateX(300px); } }
+
+/* B. Crystal: grown from the shield in the logo. */
+.cry { background: #0A0D1C; color: #ECEEF3; }
+.cry .num { font: 800 92px/.9 "Barlow Semi Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.cry .mid { text-align: center; margin-top: -8px; }
+.cry .rank { font: 700 22px/1.2 "Barlow Semi Condensed", sans-serif; }
+.cry .soft { color: #A9B1C6; }
+.cry .parts { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 16px 22px; }
+.cry .parts b { display: block; font: 700 23px/1.2 "Barlow Semi Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.cry .parts span { font-size: 14px; color: #A9B1C6; }
+.cry .go { margin: 0 22px; width: auto; background: #D92330; color: #fff; font: 700 19px "Barlow Semi Condensed", sans-serif; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.cry .tip { margin: 14px 22px 0; font-size: 16px; line-height: 1.4; color: #CDD3E1; }
+.shard { transform-box: fill-box; transform-origin: 50% 100%; animation: grow 760ms cubic-bezier(.16,1,.3,1) backwards; }
+.shard:nth-of-type(2) { animation-delay: 90ms; } .shard:nth-of-type(3) { animation-delay: 180ms; }
+@keyframes grow { from { transform: scaleY(.15); opacity: 0; } }
+
+/* C. Ascent: the score as altitude on a survey map. */
+.map { background: #DCE6EA; color: #14233A; font-family: Overpass, sans-serif; }
+.map .num { font: 800 78px/.95 Overpass, sans-serif; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.map .num i { font: 600 24px Overpass, sans-serif; letter-spacing: 0; }
+.map .rank { font-weight: 800; font-size: 19px; }
+.map text { font: 600 13px "Overpass Mono", monospace; fill: #14233A; }
+.map .legs { margin: 14px 22px 12px; display: grid; gap: 7px; }
+.map .legs div { display: grid; grid-template-columns: 84px 1fr 66px; gap: 10px; align-items: center; font-size: 15px; }
+.map .legs u { height: 8px; background: #B5C5CC; text-decoration: none; display: block; }
+.map .legs u::before { content: ""; display: block; height: 100%; width: var(--w); background: #14233A; }
+.map .legs em { font: 600 14px "Overpass Mono", monospace; text-align: right; }
+.map .go { background: #14233A; color: #fff; font-weight: 800; font-size: 18px; margin: 0 22px; width: auto; border-radius: 30px; }
+.map .tip { margin: 0 22px 14px; font-size: 16px; line-height: 1.4; }
+.trail { stroke-dasharray: 1; stroke-dashoffset: 0; animation: walk 1100ms cubic-bezier(.65,0,.35,1) backwards; }
+@keyframes walk { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) { .plate, .shard, .trail { animation: none; } .go { transition: none; } }
+</style>
+</head>
+<body>
+<main class="board">
+  <header>
+    <h1>FitScore: what a member sees when they open the app</h1>
+    <p>Three directions for one screen, the member's home. It is a list of links today. Asha is an example member, scored with the weights in workouts/fitscore.py. Reload to replay the motion.</p>
+  </header>
+  <div class="row">
+
+    <section class="dir">
+      <div class="phone bar">
+        <div class="pad">
+          <div class="top"><span>Asha, you're at</span><span class="rank">Gold 1</span></div>
+          <div class="num">695</div>
+        </div>
+        <svg class="plates" viewBox="0 0 372 266" width="100%" role="img" aria-label="Rhythm 368 of 400, Strength 195 of 400, Climb 132 of 200"><g id="plates"></g></svg>
+        <p class="tip">35 more to Elite. Legs are your lightest plate: squat 50 kg, not 46, for about 8 points.</p>
+        <button class="go"><b>Start Day A, Legs</b><span>3 exercises</span></button>
+        <nav class="tabs" aria-label="Example"><span>Home</span><span>Progress</span><span>Program</span><span>You</span></nav>
+      </div>
+      <h2>A. Loaded bar</h2>
+      <p>The score is weight on a bar. Each part is a plate as big as the points it earned, and the outline shows what's still on the rack.</p>
+      <small>Big Shoulders and Archivo on brand red. Signature: plates slide on when a workout is saved. Loudest, and furthest from today's app.</small>
+    </section>
+
+    <section class="dir">
+      <div class="phone cry">
+        <div class="pad"><div class="top"><span class="soft">Tuesday 22 December</span><span class="soft">Asha</span></div></div>
+        <svg viewBox="0 0 372 268" width="100%" role="img" aria-label="Three crystals, one for each part of the score"><g id="shards"></g></svg>
+        <div class="mid"><div class="num">695</div><div class="rank">Gold 1</div><div class="soft">35 to Elite</div></div>
+        <div class="parts"><div><b>368</b><span>Rhythm / 400</span></div><div><b>195</b><span>Strength / 400</span></div><div><b>132</b><span>Climb / 200</span></div></div>
+        <button class="go"><span>Start Day A, Legs</span><span aria-hidden="true">→</span></button>
+        <p class="tip">Legs are your biggest gap. Squat 50 kg instead of 46 for about 8 points.</p>
+        <nav class="tabs" aria-label="Example"><span>Home</span><span>Progress</span><span>Program</span><span>You</span></nav>
+      </div>
+      <h2>B. Crystal</h2>
+      <p>The shield in your logo is made of crystals, so the score grows them. Outlines show full size. A new rank turns them bronze, silver, then gold.</p>
+      <small>Barlow and the navy you already have. Signature: the crystals grow, then catch the light on a new rank. The easiest to build and the closest to your brand.</small>
+    </section>
+
+    <section class="dir">
+      <div class="phone map">
+        <div class="pad"><div class="top"><div class="num">695<i> m</i></div><div class="rank">Gold 1 camp</div></div>
+        <p>Up 197 m since your first score</p></div>
+        <svg viewBox="0 0 372 292" width="100%" role="img" aria-label="Score over ten weeks, from 498 to 695, with rank camps marked"><g id="terrain"></g></svg>
+        <div class="legs">
+          <div><span>Rhythm</span><u style="--w:92%"></u><em>368/400</em></div>
+          <div><span>Strength</span><u style="--w:49%"></u><em>195/400</em></div>
+          <div><span>Climb</span><u style="--w:66%"></u><em>132/200</em></div>
+        </div>
+        <p class="tip">Elite camp is 35 m up. The short way is legs: squat 50 kg, not 46.</p>
+        <button class="go"><span>Start Day A, Legs</span><span aria-hidden="true">→</span></button>
+        <nav class="tabs" aria-label="Example"><span>Home</span><span>Progress</span><span>Program</span><span>You</span></nav>
+      </div>
+      <h2>C. Ascent</h2>
+      <p>The climber in your logo, on a real mountain. The score is altitude, ranks are camps, and your own past is the ground you walked.</p>
+      <small>Overpass, the road-sign typeface, on a cool survey map. Signature: the trail draws itself to today. Best at showing progress. A light theme, so every page would need restyling.</small>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id, html) => document.getElementById(id).innerHTML = html;
+
+// A. Plate height = share of points earned, plate width = how much the part can be worth.
+const plates = [['Rhythm', 368, 400, '#14171F', '#fff'], ['Strength', 195, 400, '#fff', '#14171F'], ['Climb', 132, 200, '#F6B70A', '#14171F']];
+let x = 22;
+$('plates', `<rect x="0" y="126" width="372" height="14" fill="#14171F"/>` + plates.map(([n, got, max, fill, ink]) => {
+  const w = max === 400 ? 88 : 62, full = 250, h = Math.max(full * got / max, 60), cx = x + w / 2, left = x; x += w + 10;
+  return `<rect x="${left + 1}" y="${133 - full / 2}" width="${w - 2}" height="${full}" rx="8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <g class="plate"><rect x="${left}" y="${133 - h / 2}" width="${w}" height="${h}" rx="8" fill="${fill}"/>
+  <text x="${cx}" y="122" text-anchor="middle" fill="${ink}">${n}</text><text x="${cx}" y="156" text-anchor="middle" fill="${ink}" style="font-size:25px;font-weight:900">${got}</text></g>`;
+}).join('') + `<rect x="${x}" y="116" width="16" height="34" rx="3" fill="#14171F"/>`);
+
+// B. One crystal: tip, shoulders, base, split into facets. `f` = share earned.
+function shard(cx, base, w, h, tilt, f, c) {
+  const at = s => { const H = h * s, W = w * (0.55 + 0.45 * s), t = base - H, m = base - H * 0.62;
+    return { tip: [cx, t], l: [cx - W / 2, m], r: [cx + W / 2, m], bl: [cx - W * 0.3, base], br: [cx + W * 0.3, base], c: [cx - W * 0.08, m + H * 0.1] }; };
+  const P = (...p) => p.map(q => q.join()).join(' '), o = at(1), g = at(f);
+  return `<g transform="rotate(${tilt} ${cx} ${base})"><polygon points="${P(o.tip, o.r, o.br, o.bl, o.l)}" fill="#ECEEF3" fill-opacity=".04" stroke="#A9B1C6" stroke-opacity=".55" stroke-dasharray="2 5"/>
+  <g class="shard"><polygon points="${P(g.tip, g.l, g.c)}" fill="${c[0]}"/><polygon points="${P(g.tip, g.c, g.r)}" fill="${c[1]}"/><polygon points="${P(g.l, g.c, g.bl)}" fill="${c[1]}"/><polygon points="${P(g.c, g.r, g.br, g.bl)}" fill="${c[2]}"/><polyline points="${P(g.l, g.tip, g.r)}" fill="none" stroke="#fff" stroke-opacity=".7"/></g></g>`;
+}
+const gold = ['#FFF0C2', '#E2AE4A', '#8A5A1C'];   // Gold 1: the rank's metal
+$('shards', shard(128, 250, 92, 214, -24, .92, gold) + shard(186, 256, 112, 240, 0, .49, gold) + shard(244, 250, 80, 176, 24, .66, gold));
+
+// C. Ground = weekly scores, dashed lines = rank camps.
+const s = [498, 520, 548, 561, 590, 584, 612, 640, 668, 695], X = i => 14 + i * 32, Y = v => 262 - (v - 470) * .78;
+const path = s.map((v, i) => `${X(i)},${Y(v)}`).join(' L');
+const layers = [0, 22, 44, 66, 88].map((d, k) => `<path d="M-10,${Y(480) + d} L${s.map((v, i) => `${X(i)},${Y(v) + d + (k ? 5 * Math.sin(i * 1.7 + k) : 0)}`).join(' L')} L340,${Y(640) + d} L382,${Y(585) + d} V300 H-10Z" fill="${['#A9BFC8', '#93AEB9', '#7C9CA9', '#658997', '#4F7685'][k]}"/>`).join('');
+$('terrain', [[520, 'Silver 1'], [570, 'Gold 3'], [620, 'Gold 2'], [670, 'Gold 1'], [730, 'Elite']].map(([v, n]) =>
+  `<line x1="0" x2="372" y1="${Y(v)}" y2="${Y(v)}" stroke="#14233A" stroke-opacity=".35" stroke-dasharray="2 5"/><text x="14" y="${Y(v) - 6}">${v} ${n}</text>`).slice(2).join('') + layers +
+  `<path class="trail" pathLength="1" d="M${path}" fill="none" stroke="#D92330" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(9)}" cy="${Y(695)}" r="9" fill="#D92330" stroke="#fff" stroke-width="3"/>`);
+</script>
+</body>
+</html>

@@ -13,6 +13,8 @@ from core.services import pilot_report
 from gyms.models import Gym, GymRole
 from memberships.services import counts
 from training.services import clients_per_trainer
+from workouts.services import active_program, suggested_day
+from workouts.standing import empty_map, standing
 
 
 @login_required
@@ -40,6 +42,26 @@ def home(request):
         return render(request, "core/no_gym.html", {"has_records": has_records})
 
     gym = owned_gym(user)
+    member_gyms = [r.gym for r in roles if r.role == GymRole.Role.MEMBER]
+    member = {}
+    if member_gyms:
+        program = active_program(user)
+        day = suggested_day(user, program) if program else None
+        where = standing(user)
+        # The trail (or the plates) moves only when there's something new to
+        # show: the first look at a new score or a new view, not every visit.
+        seen = f"{where.profile.view}:{where.score.total}" if where else "none"
+        member = {
+            "standing": where,
+            "empty_map": empty_map() if where is None else None,
+            "day": day,
+            "day_size": day.items.count() if day else 0,
+            "score_is_new": request.session.get("score_seen") != seen,
+            # Someone who is only a member gets the whole page in the score's colours.
+            "only_member": len(member_gyms) == len(roles),
+        }
+        if member["score_is_new"]:
+            request.session["score_seen"] = seen
     return render(
         request,
         "core/home.html",
@@ -49,7 +71,8 @@ def home(request):
             "counts": counts(gym) if gym else None,
             "trainer_load": clients_per_trainer(gym) if gym else [],
             "trainer_gyms": [r.gym for r in roles if r.role == GymRole.Role.TRAINER],
-            "member_gyms": [r.gym for r in roles if r.role == GymRole.Role.MEMBER],
+            "member_gyms": member_gyms,
+            **member,
         },
     )
 

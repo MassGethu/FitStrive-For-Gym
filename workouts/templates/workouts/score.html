@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}FitScore{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>{% if standing %}Your FitScore{% else %}Find out where you stand{% endif %}</h1>
+  <p class="lead">One number out of 1000, worked out from the workouts you log. It compares you with people of your age, size and sex, so nobody starts ahead.</p>
+
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "core/includes/field.html" with field=form.kg %}
+    {% include "core/includes/field.html" with field=form.days_per_week %}
+    {% include "core/includes/field.html" with field=form.view %}
+    <p class="help">Your score and your weight are for you only. Your trainer, the gym owner and other members don't see them. Your age and gender come from your profile.</p>
+    <button type="submit" class="button">{% if standing %}Save{% else %}Show my score{% endif %}</button>
+  </form>
+
+  <section class="section">
+    <h2>How it's worked out</h2>
+    <dl class="facts">
+      <div><dt>Rhythm, 400</dt><dd>Days you trained out of the days you planned. Your best 4 of the last 6 weeks count, so a holiday costs little.</dd></div>
+      <div><dt>Strength, 400</dt><dd>Your best lifts for legs, push and pull. Half marks is an Indian benchmark for your body. Full marks is the world's top 10% of competing lifters.</dd></div>
+      <div><dt>Climb, 200</dt><dd>You against your own past two months. Holding steady earns 60%.</dd></div>
+    </dl>
+    <p class="help">The first score appears in your third week of logging. For dumbbells, log the weight of one, not the pair. It's a training score, not a health check.</p>
+  </section>
+
+  {% if standing %}
+    <section class="section">
+      <h2>Ranks</h2>
+      <ul class="list">
+        {% for at, name in ranks %}
+          <li class="list__row"><span>{{ name }}</span><span class="muted">{% if name == standing.rank %}You're here{% else %}{{ at }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="help">You move up at once. You only move down after 4 weeks below, so one bad week takes nothing.</p>
+    </section>
+    <form method="post" action="{% url 'workouts:score_off' %}" class="danger-zone" onsubmit="return confirm('Turn FitScore off and delete the weights you entered?')">
+      {% csrf_token %}
+      <button type="submit" class="link-button link-button--danger">Turn off FitScore and delete my weights</button>
+      <p class="muted">Your workouts stay.</p>
+    </form>
+  {% endif %}
+{% endblock %}

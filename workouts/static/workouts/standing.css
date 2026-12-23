@@ -1,0 +1,138 @@
+/*
+  M13: the FitScore on a member's home page, in two views picked by the member.
+    .score--ascent  the score as altitude on a cool survey map
+    .score--bar     the score as plates on a bar, on brand red
+  Board: docs/design/fitscore-directions.html (C and A). Loaded only by core/home.html.
+
+  .page--ascent / .page--bar put the whole page in those colours, by giving
+  app.css's own colour variables new values. That's used when the person is only
+  a member. An owner or trainer who also trains keeps their navy page, and the
+  score sits in it as one panel. The laptop sidebar stays navy for everyone.
+*/
+
+/* ---------- Colours ------------------------------------------------------------------- */
+.score--ascent, .page--ascent, body:has(.page--ascent) .topbar {
+  --bg: #DCE6EA; --surface: #EDF3F5; --raised: #CCD9DF;
+  --ink: #14233A; --muted: #42536A; --faint: #55657A;
+  --line: rgba(20, 35, 58, 0.14); --line-strong: rgba(20, 35, 58, 0.30);
+  --accent-text: #A3121F; --ok-bg: #BFE3CD;
+  --go: #14233A; --go-ink: #fff; --go-hover: #20365A;
+  color-scheme: light;
+}
+.score--bar, .page--bar, body:has(.page--bar) .topbar {
+  --bg: #D92330; --surface: #14171F; --raised: #262B38;
+  --ink: #fff; --muted: #fff; --faint: #fff;
+  --line: rgba(255, 255, 255, 0.16); --line-strong: rgba(255, 255, 255, 0.55);
+  --accent: #fff; --accent-text: #fff; --ok-bg: #14171F;
+  --go: #14171F; --go-ink: #fff; --go-hover: #262B38;
+}
+body:has(.page--ascent) { background: #DCE6EA; }
+body:has(.page--bar) { background: #D92330; }
+/* The sidebar is see-through navy: give it something navy to sit on. */
+body:has(.page--ascent) .sidebar, body:has(.page--bar) .sidebar { background: #0A0D1C; }
+.page--ascent, .page--bar, .score { color: var(--ink); }
+
+/* On a member's own page the score says hello by itself. */
+.page--ascent .page-head, .page--bar .page-head { margin-bottom: 0.75rem; }
+.page--ascent .page-head h1, .page--bar .page-head h1 { font-size: 1.25rem; margin: 0; }
+.page--ascent .page-head .lead, .page--bar .page-head .lead { font-size: var(--fs-meta); }
+.member-at.eyebrow { color: var(--muted); margin: 2rem 0 0.75rem; letter-spacing: 0; text-transform: none; font-size: var(--fs-meta); }
+
+/* ---------- Layout -------------------------------------------------------------------- */
+.score { background: var(--bg); margin: 0 -1rem; padding: 0 1rem 1.25rem; }
+.section > .score { padding-top: 1.25rem; }
+.score p { margin: 0; }
+/* Wraps, so a long rank name drops under the number on the narrowest phones. */
+.score__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.score__num { font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.score__title { font-family: var(--font-display); font-weight: 800; font-size: 2.25rem; line-height: 1.05; flex-basis: 100%; text-wrap: balance; }
+.score__rank { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; }
+.score__change { flex-basis: 100%; font-size: 1rem; text-wrap: pretty; }
+.score__title + .score__change { margin-top: 0.5rem; }
+.score__art { display: block; width: calc(100% + 2rem); height: auto; margin: 0 -1rem; }
+.score__side { display: grid; gap: 0.875rem; padding-top: 1rem; }
+.score__tip { font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
+
+.score__go {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 3.75rem; padding: 0.5rem 1.375rem;
+  background: var(--go); color: var(--go-ink); text-decoration: none;
+  font-family: var(--font-display); font-weight: 700; font-size: 1.1875rem; line-height: 1.2;
+  transition: transform var(--t-press) var(--ease-out), background-color var(--t-press) var(--ease-out);
+}
+.score__go span:last-child { flex: none; font-family: var(--font); font-weight: 500; font-size: var(--fs-meta); }
+.score__go:active { transform: scale(0.98); }
+.score__other, .score__setup { display: grid; place-items: center; min-height: 44px; margin: -0.375rem 0; font-weight: 600; }
+.score__setup { min-height: 3.25rem; margin: 0; box-shadow: inset 0 0 0 2px var(--ink); text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; }
+
+/* The two views. The chosen one is filled; both are full thumb size. */
+.score__views { display: grid; grid-template-columns: 1fr 1fr; margin: 0; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.score__views button { min-height: var(--tap); border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.score__views button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.score__basis { font-size: var(--fs-meta); text-align: center; }
+.score__basis a { display: inline-block; padding: 0.75rem 0.25rem; margin: -0.75rem 0; font-weight: 600; }
+
+.score a:focus-visible, .score button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.score__go:focus-visible { outline-color: var(--ink); }
+
+/* ---------- Ascent -------------------------------------------------------------------- */
+.score--ascent .score__num { font-size: 4.875rem; line-height: 0.95; letter-spacing: -0.03em; }
+.score--ascent .score__num i { font-style: normal; font-weight: 600; font-size: 1.5rem; letter-spacing: 0; }
+.score--ascent .score__go, .score--ascent .score__views, .score--ascent .score__setup { border-radius: 30px; }
+.score--ascent .score__views { overflow: hidden; }
+.score--ascent text { font: 600 13px var(--font); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.camp { stroke: #14233A; stroke-opacity: 0.35; stroke-dasharray: 2 5; }
+.camp--next { stroke-opacity: 0.8; }
+.ground--1 { fill: #A9BFC8; } .ground--2 { fill: #93AEB9; } .ground--3 { fill: #7C9CA9; } .ground--4 { fill: #658997; } .ground--5 { fill: #4F7685; }
+.trail { fill: none; stroke: #D92330; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; }
+.here { fill: #D92330; stroke: #fff; stroke-width: 3; }
+
+.score__parts { display: grid; gap: 0.5rem; margin: 0; }
+.score__parts div { display: grid; grid-template-columns: 5.25rem 1fr; gap: 0.75rem; align-items: center; }
+.score__parts dt { font-weight: 500; }
+.score__parts dd { display: grid; grid-template-columns: 1fr 4rem; gap: 0.75rem; align-items: center; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.score__parts dd span:last-child { text-align: right; }
+.score__parts .meter { height: 8px; background: #B5C5CC; }
+.score__parts .meter span { display: block; height: 100%; background: var(--ink); }
+
+/* ---------- Loaded bar ---------------------------------------------------------------- */
+.score--bar .score__num { font-size: clamp(7rem, 39vw, 9.5rem); line-height: 0.8; letter-spacing: -0.03em; margin-left: -0.375rem; }
+.score--bar .score__rank { font-size: 1.625rem; }
+.score--bar .score__change { margin-top: 0.875rem; }
+.score--bar .score__art { margin-top: 0.75rem; }
+.bar { fill: #14171F; }
+.rack { fill: none; stroke: #fff; stroke-opacity: 0.55; stroke-width: 1.5; stroke-dasharray: 3 5; }
+.plate text { font: 700 17px var(--font-display); text-anchor: middle; fill: #14171F; }
+.plate text.big { font-weight: 800; font-size: 25px; font-variant-numeric: tabular-nums; }
+.plate--rhythm rect { fill: #14171F; } .plate--rhythm text { fill: #fff; }
+.plate--strength rect { fill: #fff; }
+.plate--climb rect { fill: #F6B70A; }
+
+/* ---------- Motion: once per new score, not on every visit (core/views.py) ------------ */
+.score--fresh .trail { animation: walk 800ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+.score--fresh .here { transform-box: fill-box; transform-origin: center; animation: arrive 260ms var(--ease-out) 700ms backwards; }
+.score--fresh .plate { animation: load 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.score--fresh .plate--strength { animation-delay: 110ms; }
+.score--fresh .plate--climb { animation-delay: 220ms; }
+@keyframes walk { from { stroke-dashoffset: 1; } }
+@keyframes arrive { from { transform: scale(0.4); opacity: 0; } }
+@keyframes load { from { transform: translateX(300px); } }
+@media (prefers-reduced-motion: reduce) {
+  .score--fresh .trail, .score--fresh .here, .score--fresh .plate { animation: none; }
+  .score__go { transition: none; }
+}
+@media (hover: hover) {
+  .score__go:hover { background: var(--go-hover); }
+}
+
+/* ---------- Laptops: the drawing on the left, what to do about it on the right --------- */
+@media (min-width: 48rem) {
+  .score {
+    margin: 0; padding: 0; display: grid; gap: 0 2.5rem;
+    grid-template: "head side" auto "art side" 1fr / minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .section > .score { padding: 1.5rem; }
+  .score__head { grid-area: head; }
+  .score__art { grid-area: art; width: 100%; margin: 0.75rem 0 0; }
+  .score__side { grid-area: side; align-content: start; padding-top: 0.5rem; }
+}

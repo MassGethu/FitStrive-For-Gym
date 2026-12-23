@@ -1,8 +1,8 @@
-"""Forms for editing a logged session (M5) and the trainer's comment (T7)."""
+"""Forms for editing a logged session (M5), the trainer's comment (T7) and the FitScore settings (M13)."""
 
 from django import forms
 
-from .models import SessionComment, SetLog
+from .models import BodyWeight, ScoreProfile, SessionComment, SetLog
 
 
 class SetEditForm(forms.ModelForm):
@@ -37,3 +37,24 @@ class CommentForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3, "maxlength": SessionComment.MAX_LENGTH}),
         help_text=f"Up to {SessionComment.MAX_LENGTH} characters. They see it on this session.",
     )
+
+
+class ScoreForm(forms.Form):
+    """What the FitScore needs besides the workouts."""
+
+    kg = forms.DecimalField(
+        label="Your weight today (kg)",
+        max_digits=4,
+        decimal_places=1,
+        validators=BodyWeight._meta.get_field("kg").validators,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        help_text="Lifts are compared with people of your size. Only you see it.",
+    )
+    days_per_week = forms.TypedChoiceField(
+        label="Days a week you plan to train",
+        coerce=int,
+        choices=[(n, str(n)) for n in range(ScoreProfile.MIN_DAYS, ScoreProfile.MAX_DAYS + 1)],
+        widget=forms.RadioSelect,
+        help_text="Pick what you can keep up. Doing 2 of 2 scores the same as 4 of 4.",
+    )
+    view = forms.ChoiceField(label="Show it as", choices=ScoreProfile.View.choices, widget=forms.RadioSelect)

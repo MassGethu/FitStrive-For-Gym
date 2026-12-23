@@ -19,7 +19,7 @@ The developer (Mass) knows Python and Django and is still learning larger-codeba
 2. **Access follows active relationships.** A trainer sees a member's workouts only while a `TrainerAssignment` between them has `ended_at = NULL`. The owner sees only the last workout date and sessions per week, never sets or weights. Every query that returns workout data must go through the permission helpers in `core/permissions.py`. Never filter only by gym.
 3. **Status is calculated, not stored.** Membership status (active / expiring / expired) and personal bests are derived from dates and `SetLog`.
 4. **Assigning a template creates a copy.** Editing a template never changes programs already assigned, and editing a member's program never changes the template.
-5. **No streaks, scores, ranks or leaderboards.** They are deferred on purpose (PRD section 11). `docs/FITSCORE.md` compares formulas; it's research, not a feature to build.
+5. **The FitScore is private, and never stored.** Mass approved it on Dec 22 (PRD M13). Only the member sees their score, rank and bodyweight: no trainer, owner or other member page may show them. It's calculated from logs in `workouts/standing.py` with the formula in `workouts/fitscore.py`. Still no streaks and no leaderboards (PRD section 11).
 6. **No new dependencies or services** without saying why in your reply. Prefer what Django already provides.
 
 ## Tech stack
@@ -39,7 +39,7 @@ accounts/            custom User (email login), Consent, signup/login/reset
 gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home
 training/            Exercise (+ seed data, YouTube links), starters.py (ready-made programs), Template*, Program*, TrainerAssignment
-workouts/            WorkoutSession, SetLog, SessionComment, history, progress
+workouts/            WorkoutSession, SetLog, SessionComment, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws)
 docs/PRD.md          the requirements
 ```
 
@@ -78,7 +78,7 @@ One feature per chat/session. Don't refactor unrelated code in the same change.
 
 ## Out of scope for the pilot (don't build)
 
-FitScore, ranks, leaderboards, streaks · weeks and progression rules in programs · payment gateway, invoices · automated WhatsApp/SMS · QR attendance · home/independent users · AI features · body measurements, photos, nutrition · multi-gym UI · Schools account linking · bulk import, data export · native app · regional languages.
+Leaderboards, streaks · weeks and progression rules in programs · payment gateway, invoices · automated WhatsApp/SMS · QR attendance · home/independent users · AI features · body measurements (except bodyweight for the FitScore), photos, nutrition · multi-gym UI · Schools account linking · bulk import, data export · native app · regional languages.
 
 The data model must still *allow* home users and multiple gyms later. Don't build UI for them.
 

@@ -1,0 +1,94 @@
+{# M13: where the member stands, on their home page. Two drawings of one score: Ascent #}
+{# (altitude on a map) and Loaded bar (plates). All numbers come from workouts/standing.py. #}
+{% with s=standing view=standing.profile.view|default:"ascent" total=standing.score.total|default_if_none:"" drawing=standing.drawing|default:empty_map %}
+<div class="score score--{{ view }}{% if score_is_new %} score--fresh{% endif %}">
+  <div class="score__head">
+    {% if s.rank %}
+      <p class="score__num"><span class="visually-hidden">Your FitScore is </span>{{ total }}{% if view == "ascent" %}<i aria-hidden="true"> m</i>{% endif %}</p>
+      <p class="score__rank">{{ s.rank }}{% if view == "ascent" %} camp{% endif %}</p>
+      {% if s.change_weeks %}
+        <p class="score__change">
+          {% if s.change > 0 %}Up {{ s.change }}{% if view == "ascent" %} m{% endif %}{% elif s.change < 0 %}{{ s.change_down }}{% if view == "ascent" %} m{% endif %} lower than{% else %}Level with{% endif %}
+          {% if s.change > 0 %}in {{ s.change_weeks }} week{{ s.change_weeks|pluralize }}{% else %}{{ s.change_weeks }} week{{ s.change_weeks|pluralize }} ago{% endif %}
+        </p>
+      {% endif %}
+    {% elif s %}
+      <p class="score__title">{% if view == "ascent" %}Base camp{% else %}Loading your bar{% endif %}</p>
+      <p class="score__change">{{ s.score.waiting_for }}</p>
+    {% else %}
+      <p class="score__title">Find out where you stand</p>
+      <p class="score__change">One number out of 1000, fair for any age, size or goal. It needs your weight and how often you plan to train.</p>
+    {% endif %}
+  </div>
+
+  {% if view == "bar" %}
+    <svg class="score__art" viewBox="0 0 372 266" aria-hidden="true">
+      <rect class="bar" x="0" y="126" width="372" height="14"/>
+      {% for p in s.drawing.plates %}
+        {% if p.height < 250 %}<rect class="rack" x="{{ p.x }}" y="8" width="{{ p.width }}" height="250" rx="8"/>{% endif %}
+        {% if p.height %}
+          <g class="plate plate--{{ p.key }}">
+            <rect x="{{ p.x }}" y="{{ p.y }}" width="{{ p.width }}" height="{{ p.height }}" rx="8"/>
+            <text x="{{ p.middle }}" y="123">{{ p.name }}</text>
+            <text class="big" x="{{ p.middle }}" y="152">{{ p.got }}</text>
+          </g>
+        {% endif %}
+      {% endfor %}
+      <rect class="bar" x="{{ s.drawing.collar_x }}" y="116" width="16" height="34" rx="3"/>
+    </svg>
+  {% else %}
+    <svg class="score__art" viewBox="0 0 372 292" aria-hidden="true">
+      {% for c in drawing.camps %}
+        <line class="camp{% if c.is_next %} camp--next{% endif %}" x1="0" x2="372" y1="{{ c.y }}" y2="{{ c.y }}"/>
+        {% if c.label_fits %}<text x="{{ drawing.label_x }}" y="{{ c.label_y }}" text-anchor="{{ drawing.anchor }}">{{ c.at }} {{ c.name }}</text>{% endif %}
+      {% endfor %}
+      {% for d in drawing.layers %}<path class="ground ground--{{ forloop.counter }}" d="{{ d }}"/>{% endfor %}
+      {% if drawing.trail %}<path class="trail" pathLength="1" d="{{ drawing.trail }}"/>{% endif %}
+      <circle class="here" cx="{{ drawing.x }}" cy="{{ drawing.y }}" r="9"/>
+    </svg>
+  {% endif %}
+
+  <div class="score__side">
+    {% if s.rank %}
+      <dl class="score__parts{% if view == "bar" %} visually-hidden{% endif %}">
+        {% for p in s.parts %}
+          <div><dt>{{ p.name }}</dt><dd><span class="meter" aria-hidden="true"><span style="width: {{ p.percent }}%"></span></span><span>{{ p.got }}/{{ p.max }}</span></dd></div>
+        {% endfor %}
+      </dl>
+      <p class="score__tip">
+        {% if s.next_rank %}{% if view == "ascent" %}{{ s.next_rank }} camp is {{ s.to_next }} m up.{% else %}{{ s.to_next }} more to {{ s.next_rank }}.{% endif %}{% else %}That's the top rank.{% endif %}
+        {% if s.step.kind == "rhythm" %}
+          The quickest way is showing up: {{ s.profile.days_per_week }} days a week for the next month is worth {{ s.step.points }}.
+        {% elif s.step.kind == "area" %}
+          You haven't logged {% if s.step.area == "legs" %}a leg{% else %}a {{ s.step.area }}{% endif %} exercise in 12 weeks, so there's a lot to gain there.
+        {% elif s.step.kind == "lift" %}
+          {% if s.step.area == "legs" %}Legs have{% else %}{{ s.step.area|capfirst }} has{% endif %} the most room. When it feels solid, take {{ s.step.exercise }} from {{ s.step.now }} to {{ s.step.then }}: about {{ s.step.points }} point{{ s.step.points|pluralize }}.
+        {% else %}
+          Keep your {{ s.profile.days_per_week }} days a week. That's what holds your place.
+        {% endif %}
+      </p>
+    {% endif %}
+
+    {% if day %}
+      <a class="score__go" href="{% url 'workouts:workout' %}?day={{ day.pk }}"><span>Start {{ day.name }}</span><span>{{ day_size }} exercise{{ day_size|pluralize }}</span></a>
+      <a class="score__other" href="{% url 'workouts:today' %}">Pick another day</a>
+    {% else %}
+      <a class="score__go" href="{% url 'workouts:today' %}"><span>Start today's workout</span><span aria-hidden="true">→</span></a>
+    {% endif %}
+
+    {% if s %}
+      <form class="score__views" method="post" action="{% url 'workouts:score_view' %}" aria-label="How your score is shown">
+        {% csrf_token %}
+        <button name="view" value="ascent" aria-pressed="{% if view == "ascent" %}true{% else %}false{% endif %}">Ascent</button>
+        <button name="view" value="bar" aria-pressed="{% if view == "bar" %}true{% else %}false{% endif %}">Loaded bar</button>
+      </form>
+      <p class="score__basis">
+        {% if s.weight_is_old %}Your weight is from {{ s.weight.date|date:"j F" }}. <a href="{% url 'workouts:score' %}">Update it</a>
+        {% else %}{{ s.weight.kg|floatformat }} kg, {{ s.profile.days_per_week }} days a week. <a href="{% url 'workouts:score' %}">Change</a>{% endif %}
+      </p>
+    {% else %}
+      <a class="score__setup" href="{% url 'workouts:score' %}">Get my FitScore</a>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

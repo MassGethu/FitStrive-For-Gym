@@ -1,6 +1,112 @@
-# FitScore: how should it be calculated?
+# FitScore
 
-**Status: an experiment, not a feature.** FitScore is still deferred (PRD section 11, AGENTS.md rule 5). Nothing in the app calculates or shows it. This page compares eight ways of doing it, so you can decide later with numbers in front of you.
+**Status, Dec 22, 2026: built (PRD M13).** The formula is in `workouts/fitscore.py`. `workouts/standing.py` runs it on a member's own logs and draws the result on their home page, as Ascent or Loaded bar. Nothing is stored except their weight, planned days and chosen view.
+
+The Dec 18 study further down recommended formula H, which scores showing up. H answers "am I on track?". It can't answer "where do I stand?", so this formula adds that.
+
+## The formula
+
+**FitScore (out of 1000) = 4 × Strength + 4 × Rhythm + 2 × Climb**, each part 0 to 100.
+
+| Part | Points | Question | How |
+| --- | --- | --- | --- |
+| Strength | 400 | How strong are you for your body? | Between three marks: 0 = half the Indian benchmark, 50 = the Indian benchmark, 100 = the world mark. Averaged over legs, push and pull |
+| Rhythm | 400 | Do you do what you planned? | Sessions done ÷ planned, best 4 of the last 6 weeks |
+| Climb | 200 | Are you moving, for someone at your level? | Share of the gap to 100 you closed: steady = 60, closing 5% of the gap = 100 |
+
+**The benchmark is the Schools idea, made continuous: Indian at the start, global at the top.** Schools took the worst and best of an age and scored between them. Here 100 is a top-10% drug-tested powerlifter aged 18 to 35 ([809,986 competition entries](https://pubmed.ncbi.nlm.nih.gov/39060209/)). 50 is half of that, scaled down to India (next section). Half of 50's lift is 0. Both marks are then adjusted for bodyweight ([published exponents](https://pubmed.ncbi.nlm.nih.gov/10613442/) for squat and bench) and age.
+
+| Best single lift | Man, 70 kg: 0 / 50 / 100 | Woman, 58 kg: 0 / 50 / 100 |
+| --- | --- | --- |
+| Squat | 46 / 92 / 209 kg | 28 / 56 / 135 kg |
+| Bench press | 30 / 60 / 145 kg | 15 / 30 / 81 kg |
+| Deadlift | 55 / 111 / 246 kg | 34 / 67 / 162 kg |
+
+**Why different goals can share it.** Whatever the goal, good training moves strength *for your body*. Build muscle or strength and your lifts go up. Lose fat and your bodyweight goes down while your lifts hold. Train for health at 62 and you're compared with 62. The exception is a cardio goal: we log no pace or distance, so it only earns Rhythm.
+
+**Why a logarithm.** Strength grows in percentages, and gains flatten after 1 to 2 years for every age and sex ([14,690 people](https://pure.solent.ac.uk/en/publications/long-term-time-course-of-strength-adaptation-to-minimal-dose-resi/)). So +5% earns the same at 20 kg and 200 kg, and Climb expects less from someone near their limit.
+
+## Are the benchmarks Indian?
+
+They are now. Until Dec 22 they weren't: they came from an international paper whose numbers match ordinary American competitions almost exactly, and were checked against American averages.
+
+**How the Indian marks were made.** [OpenIPF](https://www.openipf.org/mlist/pi) publishes every lift from Powerlifting India's drug-tested meets. We compared Indian national championships with American ones: ages 18 to 35, no equipment suits, adjusted for bodyweight, 3,415 Indian and 2,448 American entries, 2017 to 2026. The multiplier is India ÷ USA:
+
+| | Squat | Bench | Deadlift |
+| --- | --- | --- | --- |
+| Men | 0.88 | 0.83 | 0.90 |
+| Women | 0.82 | 0.75 | 0.83 |
+
+- **How sure is this?** The direction, fairly. The size, less so. With only meets from 2022 on, the gap is up to 4 points smaller. Against American college nationals (ages 18 to 23) it is smaller again. Indian regional meets look level with American local ones, but regional lifters are more selected.
+- **It follows your idea that levels meet at the top.** Ordinary people differ more than national lifters do: median grip for men around 35 to 40 is 35 kg in South Asia and 50 kg in Europe and North America ([PURE study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4833755/), read in a [summary](https://evidencedigest.com/grip-strength-reference-ranges/), not adjusted for body size).
+- **Age needs no Indian version.** From about 40 to 70, both countries lose roughly 1 point in 100 a year.
+- **Deadlift and bodyweight:** we had guessed an exponent of 0.6. Both countries' results say about 0.4, so it's now 0.4.
+- **One scale for every member.** We don't ask anyone's ethnicity. India is a setting of the app, not of a person.
+
+**Biggest hole:** we found no gym strength data for ordinary Indian women, so their mark rests on competitors alone. **The real fix is your own gym:** once about 50 members have 8 weeks of logs, their middle Strength should be near 50. If it isn't, change the `INDIA` numbers in `workouts/fitscore.py`.
+
+## Does it work?
+
+Run `.venv/bin/python docs/fitscore/standing.py` (5 seconds). Its 1000 invented members deliberately break the formula's assumptions about size and age. They show how the formula behaves, not how real people will.
+
+**Against real people it wasn't built from.** Average bench press of each group:
+
+| Group | Bench at bodyweight | World-only scale | Indian scale |
+| --- | --- | --- | --- |
+| Bengaluru men, never trained (120) | 53 kg at 64 kg | 31 | 44 |
+| Bengaluru men, after 8 weeks of training (48) | 64 kg at 66 kg | 44 | 56 |
+| Vijayawada men, 6+ months in a gym (40) | 44 kg at 72 kg | 12 | 26 |
+| Vijayawada men, 8 weeks later (20) | 49 kg at 72 kg | 21 | 35 |
+| American men 20-29 | 85 kg at 80 kg | 56 | 65 |
+| American women 20-29 | 41 kg at 63 kg | 47 | 63 |
+
+Sources: [Bengaluru](https://pmc.ncbi.nlm.nih.gov/articles/PMC11099261/), [Vijayawada](https://doi.org/10.29219/fnr.v67.8972) (rows after training use only the groups that got no supplement), Americans from Cooper Institute medians ([third-party copy](https://fitnessnorms.pages.dev/strength/cooper-bench-press/trend/)). The two Indian groups disagree with each other, and 50 falls between them.
+
+**Is it equal?** 0 means unrelated.
+
+| | Bodyweight | Age | Men minus women | Days in plan | Showing up | Strength for body |
+| --- | --- | --- | --- | --- | --- | --- |
+| Total kg lifted | 0.52 | −0.28 | +1.38 | −0.01 | 0.05 | 0.52 |
+| Squat ÷ bodyweight | 0.03 | −0.34 | +0.94 | 0.00 | 0.11 | 0.72 |
+| **FitScore** | −0.07 | −0.05 | −0.02 | −0.05 | **0.70** | **0.53** |
+
+**Different goals, week 4 to week 52:** lose fat 557 → 643, build muscle 557 → 627, get strong 626 → 694, healthy at 62 595 → 653, from zero 477 → 545, already advanced 752 → 787.
+
+**Familiar members:** light woman, regular 675. Heavy man, regular 673. Strong but comes 1 time in 3: 588. Beginner, regular 647. Strong and regular 789.
+
+**Cheating** (against an honest 734): junk volume −173, starting artificially low −5, a repeated typo −1, training daily +46, one-set visits earn no score.
+
+**Time off:** a normal week moves it about 22 points. One week off costs 27, two weeks 66, four weeks 250.
+
+**Why 40/40/20?** At 50/30/20 the strong member who skips two in three scores about the same as the light woman who never misses. At 30/50/20 the score stops saying much about where you stand.
+
+## Ranks
+
+The Schools ladder, from fixed scores, the same for everyone: Bronze 3 (0), Bronze 2 (300), Bronze 1 (360), Silver 3 (420), Silver 2 (470), Silver 1 (520), Gold 3 (570), Gold 2 (620), Gold 1 (670), Elite (730), Champion (800), Unreal (880).
+
+- You go up at once. The rank shown is from your best score of the last 4 weeks, so one bad week takes nothing.
+- It is not a position against other members. Consent version 1 promises "other members see nothing about you", so any leaderboard needs opt-in and a new consent version. If you make one, rank Climb, not the total: then a beginner can win.
+
+## What's weak about it
+
+- **The exercise table is mostly our estimate.** Only squat, bench and deadlift have published numbers. If one exercise is 20% off, the score is about 17 points off. Machines differ between gyms: the Vijayawada men's leg press averaged about 60 kg, where our table expects about 180. A trainer should check `LIFTS`.
+- **Dumbbells:** the table expects the weight of one dumbbell. Someone who logs the pair gains about 67 points per area, so the logging screen must say which.
+- **The reference bodyweights and the Climb numbers are our choices,** not published values.
+- **Strength for body isn't health.** Never present it as a medical number.
+
+## Decided when it was built
+
+- **It's opt-in and private.** Only the member sees the score, rank and weight, so consent version 1 still holds. Showing it to a trainer would need a new consent version.
+- **The member sets the planned days** (2 to 6). Choosing 2 to make it easy is possible, but it only affects their own private score. If trainers ever see it, let the trainer set it.
+- **A gym's own exercises count for Rhythm and Climb, never Strength.** We can't know what they compare with.
+
+**Still to do:** a trainer checks the exercise table, then scores 5 to 10 real members by gut feel. If the formula disagrees badly, fix the formula.
+
+---
+
+# Earlier study (Dec 18): eight simpler formulas
+
+**Replaced by the formula above, kept for its comparisons.** It compares eight ways of doing it, so you can decide later with numbers in front of you.
 
 Run it yourself: `.venv/bin/python docs/fitscore/simulate.py` (about 10 seconds, standard library only).
 

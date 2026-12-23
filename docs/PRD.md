@@ -109,6 +109,7 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
 | M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
 | M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
+| M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step, from their third week of logging. Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -222,14 +223,14 @@ Never cut M2 (fast logging), M3 (survives bad network), approvals, or the permis
 
 | Item | Status | Revisit when |
 | --- | --- | --- |
-| FitScore, ranks, improvement leaderboard | Deferred | Gym progress metrics are designed (goal-specific, safe to compare). Simulations and a recommended formula are in `docs/FITSCORE.md`; nothing is built |
+| Leaderboards, sharing a FitScore | Deferred (the private score is M13) | Members ask to compare; needs opt-in and a new consent version, because version 1 says other members see nothing about you |
 | Weeks and progression rules in programs | Deferred | After the pilot shows programs get followed |
 | Payment gateway, invoices, receipts | Deferred | After the pilot, for the real product |
 | Automated WhatsApp/SMS reminders | Deferred | After the pilot; needs cost and DLT registration checks |
 | QR attendance | Deferred | Only if the owner asks for it |
 | Home / independent users | Deferred | After the gym pilot |
 | AI coaching or insights | Deferred | Safety rules defined |
-| Body measurements, photos, nutrition | Deferred | A clear user need appears |
+| Body measurements (except weight for M13), photos, nutrition | Deferred | A clear user need appears |
 | Multi-gym UI, Schools account linking | Deferred (the data model already allows it) | After the pilot |
 | Bulk member import, data export | Deferred | A second gym joins |
 | Native app, regional languages | Deferred | After the pilot |

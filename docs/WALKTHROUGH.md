@@ -46,18 +46,19 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 
 ## 4. Member (`asha`, ideally at the gym on mobile data)
 
-1. Home → **Today's workout** → start Day A.
+1. Home shows her score as a mountain (Ascent). Tap **Loaded bar**, then **Ascent** again. Tap **Start Day A · Legs**.
 2. Log every set with one thumb. Change a weight, mark a set done, add a set, remove one.
 3. **Offline test:** turn on airplane mode halfway, log two more sets, lock the phone, unlock it, reload the page. Nothing is lost. Tap Finish: it waits. Turn airplane mode off: it sends, and the summary shows personal bests.
 4. **History**: the workout is there with Karan's comment on the earlier one. Edit a set and delete a test workout.
 5. **Progress**: week bars (empty weeks are grey, never red), squat chart going up, "+… kg vs your first session".
 6. **My program**, **My gym** (plan, end date, payments) and **Your profile** (change your phone number).
 7. **Exercise guide**: search "squat", filter by muscle, open a video and come back.
+8. **FitScore** (as `bina`, who hasn't turned it on): Home → **Get my FitScore**, enter a weight and days, save. It says when her first score appears. Then turn it off from the FitScore page. As `karan`, check that Asha's page shows no score and no body weight.
 
 ## 5. Leaving (`esha`)
 
 1. Log in as `esha`: home says she's not in a gym, and **Your records** still opens her history, progress and program.
-2. **My program** has no edit buttons; **Today's workout** is gone.
+2. **My program** has no edit buttons; the score and **Start** button are gone.
 3. As `karan`, Esha's old address gives "not found".
 
 ## 6. All phones

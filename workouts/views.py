@@ -44,8 +44,10 @@ from training import services as training_services
 from training.models import Program, ProgramDay
 
 from . import services
-from .forms import CommentForm, SetEditForm
-from .models import SetLog, SessionComment
+from . import standing as standings
+from .fitscore import RANKS
+from .forms import CommentForm, ScoreForm, SetEditForm
+from .models import ScoreProfile, SetLog, SessionComment
 
 # --- Today and logging (M1-M4) ---------------------------------------------------------------
 
@@ -261,6 +263,48 @@ def progress(request):
             "is_self": True,
         },
     )
+
+
+@login_required
+def score(request):
+    """
+    M13: turn the FitScore on, change what it uses, and read how it's worked
+    out. Always the logged-in person's own. Login is enough: someone who left
+    the gym can still see it, and delete it.
+    """
+    standing = standings.standing(request.user)
+    initial = {"view": ScoreProfile.View.ASCENT}
+    if standing:
+        initial = {
+            "kg": f"{standing.weight.kg.normalize():f}",  # 58, not 58.0
+            "days_per_week": standing.profile.days_per_week,
+            "view": standing.profile.view,
+        }
+    form = ScoreForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        standings.save_settings(request.user, **form.cleaned_data)
+        messages.success(request, "Saved.")
+        return redirect("core:home")
+    return render(request, "workouts/score.html", {"form": form, "standing": standing, "ranks": RANKS})
+
+
+@require_POST
+@login_required
+def score_view(request):
+    """The switch under the score: Ascent or Loaded bar. Kept on the account, so every phone shows the same."""
+    view = request.POST.get("view")
+    if view in ScoreProfile.View.values:
+        ScoreProfile.objects.filter(user=request.user).update(view=view)
+    return redirect("core:home")
+
+
+@require_POST
+@login_required
+def score_off(request):
+    """Turn the score off and delete the weights entered for it."""
+    standings.turn_off(request.user)
+    messages.success(request, "FitScore is off, and your weights are deleted. Your workouts are untouched.")
+    return redirect("core:home")
 
 
 @login_required

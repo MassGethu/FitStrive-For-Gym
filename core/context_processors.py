@@ -63,6 +63,7 @@ def nav(request):
                 _link("Today", "workouts:today"),
                 _link("History", "workouts:history", also=("/log/sessions/",)),
                 _link("Progress", "workouts:progress"),
+                _link("FitScore", "workouts:score"),
                 _link("My program", "workouts:program", also=("/log/plan/",)),
                 _link("Exercise guide", "workouts:exercise_guide"),
                 _link("My gym", "workouts:my_gym"),

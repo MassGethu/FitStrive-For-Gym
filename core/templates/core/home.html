@@ -1,6 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Home{% endblock %}
-{% block page_class %}page--wide{% endblock %}
+{# The page takes the score's colours for someone who is only a member (workouts/standing.css). #}
+{% block page_class %}page--wide{% if only_member %} page--{{ standing.profile.view|default:"ascent" }}{% endif %}{% endblock %}
+{% block theme_color %}{% if not only_member %}#0A0D1C{% elif standing.profile.view == "bar" %}#D92330{% else %}#DCE6EA{% endif %}{% endblock %}
+{% block styles %}{% if member_gyms %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}{% endblock %}
 {% block content %}
   <header class="page-head">
     {% if owner_gym %}<p class="eyebrow">{{ owner_gym.name }}</p>{% endif %}
@@ -73,21 +77,15 @@
     </section>
   {% endfor %}
 
-  {% for gym in member_gyms %}
-    <section class="section">
-      <h2>Member at {{ gym.name }}</h2>
-      <div class="split">
-        {# The member's one focal point: today's workout. #}
-        <a class="hero-card" href="{% url 'workouts:today' %}">
-          <span class="eyebrow">Today</span>
-          <span class="hero-card__title">Start today's workout</span>
-          <span class="hero-card__note">Your program's next day, or log anything.</span>
-          <span class="hero-card__go" aria-hidden="true">→</span>
-        </a>
-        {% include "core/includes/records_menu.html" %}
-      </div>
+  {% if member_gyms %}
+    <section class="{% if not only_member %}section{% endif %}">
+      {% if not only_member %}<h2>Member at {{ member_gyms|join:", " }}</h2>{% endif %}
+      {# The member's focal point: where they stand, and the next workout. #}
+      {% include "workouts/_standing.html" %}
+      {% if only_member %}<p class="eyebrow member-at">Member at {{ member_gyms|join:", " }}</p>{% endif %}
+      {% include "core/includes/records_menu.html" %}
     </section>
-  {% endfor %}
+  {% endif %}
 
   <section class="section home-profile">
     <nav class="menu">

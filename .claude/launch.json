@@ -8,6 +8,12 @@
       "port": 8000
     },
     {
+      "name": "django-local",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["DEBUG=True", "DATABASE_URL=postgres://localhost:5432/fitstrive_preview", ".venv/bin/python", "manage.py", "runserver", "8001"],
+      "port": 8001
+    },
+    {
       "name": "design-board",
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "docs/design"],
