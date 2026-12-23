@@ -592,6 +592,38 @@ class SidebarNavTests(SectionSevenTestCase):
         current = [l["label"] for s in sections for l in s["links"] if l.get("current")]
         self.assertEqual(current, ["History"])
 
-    def test_logged_out_pages_have_no_sidebar(self):
+    def tabs(self, user):
+        self.client.force_login(user)
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, 'class="tabbar"')
+        return [link["tab"] for link in response.context["nav_tabs"]]
+
+    def test_phone_tabs_are_each_roles_most_used_pages(self):
+        self.assertEqual(self.tabs(self.priya), ["Home", "Today", "Progress", "History"])
+        self.assertEqual(self.tabs(self.tara), ["Home", "Clients", "Templates", "Exercises"])
+        self.assertEqual(self.tabs(self.olga), ["Home", "Approvals", "Members", "Expiring"])
+
+    def test_someone_with_two_roles_gets_tabs_from_both(self):
+        GymRole.objects.create(user=self.olga, gym=self.gym, role=Role.MEMBER, status=Status.ACTIVE)
+        self.assertEqual(self.tabs(self.olga), ["Home", "Approvals", "Today", "Members"])
+
+    def test_menu_is_lit_on_pages_without_a_tab(self):
+        self.client.force_login(self.priya)
+        self.assertTrue(self.client.get(reverse("workouts:my_gym")).context["nav_in_menu"])
+        self.assertFalse(self.client.get(reverse("workouts:progress")).context["nav_in_menu"])
+
+    def test_the_motto_is_under_the_name(self):
+        self.assertContains(self.client.get(reverse("accounts:login")), "Surpass Your Limits")
+        self.client.force_login(self.priya)
+        self.assertContains(self.client.get(reverse("core:home")), "Surpass Your Limits")
+
+    def test_logged_out_pages_have_no_menu(self):
         response = self.client.get(reverse("accounts:login"))
         self.assertNotContains(response, 'class="sidebar"')
+        self.assertNotContains(response, 'class="tabbar"')
+
+    def test_someone_with_no_gym_can_still_log_out(self):
+        self.client.force_login(make_user("nobody@example.com"))
+        response = self.client.get(reverse("core:home"))
+        self.assertNotContains(response, 'class="tabbar"')
+        self.assertContains(response, "Log out")

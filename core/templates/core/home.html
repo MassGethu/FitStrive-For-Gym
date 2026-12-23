@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Home{% endblock %}
-{# The page takes the score's colours for someone who is only a member (workouts/standing.css). #}
-{% block page_class %}page--wide{% if only_member %} page--{{ standing.profile.view|default:"ascent" }}{% endif %}{% endblock %}
-{% block theme_color %}{% if not only_member %}#0A0D1C{% elif standing.profile.view == "bar" %}#D92330{% else %}#DCE6EA{% endif %}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
 {% block styles %}{% if member_gyms %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}{% endblock %}
 {% block content %}
   <header class="page-head">
-    {% if owner_gym %}<p class="eyebrow">{{ owner_gym.name }}</p>{% endif %}
+    {% if owner_gym %}<p class="eyebrow">{{ owner_gym.name }}</p>{% elif only_member %}<p class="eyebrow">Member at {{ member_gyms|join:", " }}</p>{% endif %}
     <h1>Hi, {{ user.get_short_name }}</h1>
     <p class="lead">{% now "l, j F" %}</p>
   </header>
@@ -82,8 +80,10 @@
       {% if not only_member %}<h2>Member at {{ member_gyms|join:", " }}</h2>{% endif %}
       {# The member's focal point: where they stand, and the next workout. #}
       {% include "workouts/_standing.html" %}
-      {% if only_member %}<p class="eyebrow member-at">Member at {{ member_gyms|join:", " }}</p>{% endif %}
-      {% include "core/includes/records_menu.html" %}
+      {# Only for browsers too old for the menu drawer; app.css hides it everywhere else. #}
+      <div class="home-records">
+        {% include "core/includes/records_menu.html" %}
+      </div>
     </section>
   {% endif %}
 

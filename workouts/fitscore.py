@@ -80,7 +80,7 @@ BODYWEIGHT_SHARE = {"Push-up": 0.64, "Chest dip": 1.0, "Pull-up": 1.0, "Chin-up"
 NOT_COMPARABLE = {"Assisted pull-up"}
 
 WEIGHTS = {"strength": 4, "rhythm": 4, "climb": 2}
-MIN_WEEKS = 3       # before this: "building your score"
+PLACEMENT = 3       # workouts before the rank is shown; the score itself comes after the first
 MIN_SETS = 6        # a smaller visit isn't a session...
 MIN_CARDIO_MIN = 20  # ...unless it's at least this long and has cardio in it
 TYPO_OVER = 1.5
@@ -122,7 +122,7 @@ class Workout:
 
 @dataclass
 class FitScore:
-    total: int | None  # None while building
+    total: int | None  # None before there's enough to go on
     strength: float
     rhythm: float
     climb: float
@@ -255,16 +255,30 @@ def rhythm(workouts, planned: int, today: datetime.date, weeks: int = 6, keep: i
     """
     Best 4 of the last 6 weeks, so a holiday costs little. Weeks are 7-day
     blocks ending today: a new week never starts at zero on a Monday.
+
+    The first 4 weeks can't have a "best 4" yet. There it's the days trained
+    out of the days due by now, so each workout of week one lifts it and day 8
+    doesn't take it away again from someone who is on plan.
     """
+    visits = {w.day for w in workouts if _counts(w)}  # two workouts in one day are one visit
+    if not visits:
+        return 0
+    days_in = (today - min(visits)).days + 1
+    if days_in < 7 * keep:
+        return 100 * min(len(visits) / max(planned, planned * days_in // 7), 1)
     done = [0] * weeks
-    for day in {w.day for w in workouts if _counts(w)}:  # two workouts in one day are one visit
+    for day in visits:
         ago = (today - day).days // 7
         if 0 <= ago < weeks:
             done[ago] += 1
-    started = min((w.day for w in workouts), default=today)
-    known = min(weeks, (today - started).days // 7 + 1)
+    known = min(weeks, days_in // 7)  # whole weeks only: the first one may be cut short by where today falls
     kept = sorted((min(n / planned, 1) for n in done[:known]), reverse=True)[:keep]
     return 100 * sum(kept) / len(kept)
+
+
+def placement(workouts, today: datetime.date) -> int:
+    """How many of the placement workouts are done. The rank is revealed after the last one."""
+    return min(len({w.day for w in workouts if w.day <= today and _counts(w)}), PLACEMENT)
 
 
 def climb(recent, earlier, level: float, bodyweight: float, bodyweight_before=None) -> float:
@@ -304,10 +318,14 @@ def fitscore(workouts, body: Body, planned: int, today: datetime.date, bodyweigh
     regular = rhythm(past, planned, today)
 
     waiting = ""
-    if not past or (today - min(w.day for w in past)).days < 7 * (MIN_WEEKS - 1):
-        waiting = "Your score appears in your third week of training."
-    elif sum(p is not None for p in areas.values()) < min(2, len(areas)):
-        waiting = "Log at least two of legs, push and pull to get a score."
+    done = [name for name, points in areas.items() if points is not None]
+    if not any(_counts(w) for w in past):
+        waiting = f"Your first score comes after your first workout of {MIN_SETS} sets or more."
+    elif len(done) < min(2, len(areas)):
+        missing = " or ".join(name for name in areas if name not in done)
+        waiting = f"One more area to go: log a {missing} exercise to get your first score."
+        if not done and len(areas) > 1:
+            waiting = f"Log at least two of {', '.join(areas)} to get your first score."
     # Nobody trains, nobody climbs: with no recent workout, Climb fades with Rhythm.
     if not any(age_in_weeks(w) < 4 for w in past):
         moving = min(moving, regular)

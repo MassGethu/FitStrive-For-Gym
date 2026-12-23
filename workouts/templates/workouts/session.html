@@ -1,10 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ session.title }}{% endblock %}
 {% block page_class %}page--wide{% endblock %}
+{% block styles %}{% if just_finished %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
   {% if just_finished %}<p class="eyebrow">Workout saved</p>{% endif %}
   {% include "workouts/_session_head.html" %}
+
+  {% if just_finished %}{% include "workouts/_finish_score.html" %}{% endif %}
 
   {% if new_bests %}
     <section class="notice notice--best">

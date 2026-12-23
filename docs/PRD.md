@@ -109,7 +109,7 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
 | M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
 | M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
-| M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step, from their third week of logging. Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
+| M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step. The first score comes after one workout; the rank is revealed after three ("placement" workouts, changed Dec 24 so a 2-week pilot gets to see it). Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 

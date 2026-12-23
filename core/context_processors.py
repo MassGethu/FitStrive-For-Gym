@@ -1,9 +1,10 @@
 """
 The app's navigation, worked out once per page for base.html.
 
-Laptops show it as a sidebar; phones keep the home page as the hub (the
-sidebar is hidden there by CSS), so this only decides *which* links a person
-gets, never what they may see: every page still checks permission itself.
+Laptops show all of it as a sidebar. Phones get a bar of tabs at the bottom
+(the most used pages) and the same sidebar as a drawer behind "Menu". This only
+decides *which* links a person gets, never what they may see: every page still
+checks permission itself.
 """
 
 from django.urls import reverse
@@ -11,6 +12,39 @@ from django.urls import reverse
 from core.permissions import active_roles
 from gyms.models import GymRole
 from gyms.services import pending_members
+
+
+# Phone tabs: each role's most used pages, in order: (page, icon in tab_icon.html, short name).
+TABS = {
+    GymRole.Role.OWNER: (
+        ("gyms:approvals", "approvals", "Approvals"),
+        ("memberships:members", "people", "Members"),
+        ("memberships:expiring", "expiring", "Expiring"),
+    ),
+    GymRole.Role.TRAINER: (
+        ("training:clients", "people", "Clients"),
+        ("training:templates", "list", "Templates"),
+        ("training:exercises", "library", "Exercises"),
+    ),
+    GymRole.Role.MEMBER: (
+        ("workouts:today", "today", "Today"),
+        ("workouts:progress", "progress", "Progress"),
+        ("workouts:history", "history", "History"),
+    ),
+}
+TAB_COUNT = 3  # plus Home and Menu: five is the most that fits a small phone
+
+
+def _tabs(held, links) -> list:
+    """Home, then the first page of each role held, then their second, until the bar is full."""
+    by_url = {link["url"]: link for link in links}
+    ranked = [tab for row in zip(*(TABS[role] for role in TABS if role in held)) for tab in row]
+    tabs = []
+    for url_name, icon, name in [("core:home", "home", "Home"), *ranked[:TAB_COUNT]]:
+        link = by_url[reverse(url_name)]
+        link.update(icon=icon, tab=name)
+        tabs.append(link)
+    return tabs
 
 
 def _link(label, url_name, badge=None, also=()):
@@ -87,4 +121,7 @@ def nav(request):
     if best:
         best["current"] = True
 
-    return {"nav_sections": sections}
+    # The same link objects, so the tab for the current page is already marked.
+    links = [link for section in sections for link in section["links"]]
+    tabs = _tabs({r.role for r in roles}, links) if links else []
+    return {"nav_sections": sections, "nav_tabs": tabs, "nav_in_menu": best is not None and best not in tabs}

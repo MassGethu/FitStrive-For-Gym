@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Your rank{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endblock %}
+{# No menu or tabs: this page is one moment. Both buttons lead back into the app. #}
+{% block topbar %}{% endblock %}
+{% block page_class %}reveal reveal--{{ tier }}{% endblock %}
+{% block content %}
+  <div class="reveal__stage">
+    <p class="reveal__done">Placement complete</p>
+    <img class="reveal__shield" src="{% static 'core/img/logo-256.png' %}" alt="" width="200" height="200">
+    <h1 class="reveal__rank"><span class="visually-hidden">Your rank is </span>{{ standing.rank }}</h1>
+    {# The number counts up in CSS; the real one is here for screen readers and older browsers. #}
+    <p class="reveal__score" style="--score: {{ standing.score.total }}"><span class="reveal__count" aria-hidden="true"></span><span class="reveal__plain">{{ standing.score.total }}</span> <small>of 1000</small></p>
+    <ol class="reveal__ladder" aria-hidden="true">
+      {% for r in ladder %}<li class="{% if r.on %}on{% endif %}{% if r.here %} here{% endif %}"></li>{% endfor %}
+    </ol>
+    <p class="reveal__next">{% if standing.next_rank %}{{ standing.to_next }} to go for {{ standing.next_rank }}{% else %}That's the top rank{% endif %}</p>
+  </div>
+  <div class="reveal__go">
+    <a class="button" href="{% url 'core:home' %}">See where you stand</a>
+    {% if finished %}<a class="score__second" href="{% url 'workouts:session' finished.pk %}?done=1">See your workout</a>{% endif %}
+  </div>
+{% endblock %}

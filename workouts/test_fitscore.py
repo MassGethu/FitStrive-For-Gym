@@ -133,10 +133,31 @@ class ClimbTests(SimpleTestCase):
 
 
 class TotalAndRankTests(SimpleTestCase):
-    def test_no_number_before_week_three_or_from_one_area(self):
+    def first_workouts(self, *days_in, today):
+        """Full-body workouts on these days of someone's first weeks, scored `today` days in."""
+        start = TODAY - datetime.timedelta(days=today)
+        sets = tuple(fs.Entry(n, ((8, 40.0),) * 3) for n in ("Back squat", "Barbell bench press", "Barbell row"))
+        return score([fs.Workout(start + datetime.timedelta(days=d), sets) for d in days_in if d <= today])
+
+    def test_each_placement_workout_raises_the_score(self):
+        one, two, three = (self.first_workouts(0, 2, 4, today=d).total for d in (0, 2, 4))
+        self.assertTrue(one < two < three)
+
+    def test_someone_on_plan_never_drops_in_their_first_five_weeks(self):
+        days = [week * 7 + d for week in range(5) for d in (0, 2, 4)]
+        totals = [self.first_workouts(*days, today=d).total for d in range(35)]
+        self.assertEqual(totals, sorted(totals))
+
+    def test_stopping_after_the_reveal_still_costs_points(self):
+        self.assertLess(self.first_workouts(0, 2, 4, today=13).total, self.first_workouts(0, 2, 4, today=4).total)
+
+    def test_placement_counts_real_workouts_and_stops_at_three(self):
+        tiny = fs.Workout(TODAY, (fs.Entry("Back squat", ((8, 40.0),)),))
+        self.assertEqual(fs.placement([tiny], TODAY), 0)
+        self.assertEqual(fs.placement(history(MAN), TODAY), fs.PLACEMENT)
+
+    def test_no_number_without_a_workout_or_from_one_area(self):
         self.assertIsNone(score([]).total)
-        self.assertIsNone(score(history(MAN, weeks=2)).total)
-        self.assertIsNotNone(score(history(MAN, weeks=3)).total)
         only_push = score(history(MAN, lifts=("Barbell bench press",), sets=6))
         self.assertIsNone(only_push.total)
         self.assertIn("legs", only_push.waiting_for)

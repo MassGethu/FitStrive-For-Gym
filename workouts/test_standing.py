@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from gyms.models import GymRole
 from gyms.services import end_member_role
+from training import services as training_services
 from training.models import Exercise
 
 from . import fitscore as fs
@@ -65,12 +66,63 @@ class ScoreTests(StandingTestCase):
         age = standing.age_on(self.priya.date_of_birth)
         self.assertEqual(got.total, fs.fitscore(workouts, fs.Body(age, 61.3, "female"), 3, day).total)
 
-    def test_first_two_weeks_say_when_the_score_comes(self):
+    def finish(self, ago=0, user=None):
+        """Finish a full workout the way the phone does; returns the page it's sent to."""
+        self.client.force_login(user or self.priya)
+        data = self.payload(started=timezone.now() - datetime.timedelta(days=ago, hours=1))
+        data["exercises"] = [
+            {"exerciseId": e.pk, "sets": [{"reps": 8, "weight": 40, "done": True}] * 3}
+            for e in (self.squat, self.bench, self.row)
+        ]
+        return self.post_sync(data).json()["url"]
+
+    def test_before_the_first_workout_it_says_when_the_score_comes(self):
         self.turn_on()
-        self.train(weeks=1)
         page = self.client.get(reverse(HOME))
         self.assertContains(page, "Base camp")
-        self.assertContains(page, "third week")
+        self.assertContains(page, "after your first workout")
+
+    def test_three_placement_workouts_then_the_reveal(self):
+        self.turn_on()
+        first = self.finish(ago=4)
+        self.assertContains(self.client.get(first + "?done=1"), "Placement 1 of 3")
+        home = self.client.get(reverse(HOME))
+        self.assertContains(home, "2 more workouts to reveal your rank")
+        self.assertNotContains(home, standing.standing(self.priya).rank)  # kept back until the reveal
+        self.assertRedirects(self.client.get(reverse("workouts:rank")), reverse(HOME))
+
+        second = self.client.get(self.finish(ago=2) + "?done=1")
+        self.assertContains(second, "Placement 2 of 3")
+        self.assertGreater(second.context["gained"], 0)
+        home = self.client.get(reverse(HOME))
+        for _, name in fs.RANKS:  # not even on the map's labels
+            self.assertNotContains(home, name)
+
+        self.assertEqual(self.finish(), reverse("workouts:rank"))
+        reveal = self.client.get(reverse("workouts:rank") + "?done=1")
+        self.assertContains(reveal, standing.standing(self.priya).rank)
+        self.assertContains(reveal, "See your workout")
+
+    def test_the_reveal_happens_once(self):
+        self.turn_on()
+        for ago in (6, 4, 2):
+            self.finish(ago=ago)
+        self.assertNotEqual(self.finish(), reverse("workouts:rank"))
+
+    def test_turning_it_on_after_three_workouts_goes_to_the_reveal(self):
+        self.train(weeks=2)
+        answer = self.client.post(reverse("workouts:score"), {"kg": "61", "days_per_week": 3, "view": "ascent"})
+        self.assertRedirects(answer, reverse("workouts:rank"))
+
+    def test_only_the_member_sees_the_score_after_a_workout(self):
+        self.turn_on()
+        self.finish()
+        session = WorkoutSession.objects.get()
+        self.client.force_login(self.tara)
+        page = self.client.get(reverse("workouts:client_session", args=[self.priya.pk, session.pk]) + "?done=1")
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "finish-score")
+        self.assertRedirects(self.client.get(reverse("workouts:rank")), reverse(HOME))
 
     def test_losing_weight_with_the_same_lifts_raises_the_score(self):
         self.turn_on()
@@ -204,12 +256,27 @@ class ViewSwitchTests(StandingTestCase):
         self.assertContains(page, f"{reverse('workouts:workout')}?day={self.day_a.pk}")
         self.assertContains(page, "Start Day A · Legs")
 
-    def test_someone_with_another_role_keeps_the_navy_page(self):
-        self.assertContains(self.client.get(reverse(HOME)), "page--ascent")
-        GymRole.objects.create(user=self.priya, gym=self.gym, role=Role.TRAINER, status=Status.ACTIVE)
+    def test_a_day_with_no_exercises_is_filled_before_it_is_started(self):
+        plan = training_services.start_own_plan(self.rahul, self.gym, days=training_services.blank_days(["Pull"]))
+        day = plan.days.get()
+        self.client.force_login(self.rahul)
         page = self.client.get(reverse(HOME))
-        self.assertNotContains(page, "page--ascent")
-        self.assertContains(page, "score--ascent")
+        self.assertContains(page, "Add exercises to Pull")
+        self.assertContains(page, reverse("training:own_item_pick", args=[plan.pk, day.pk]))
+        self.assertNotContains(page, "0 exercises")
+
+    def test_an_empty_day_from_a_trainer_can_still_be_started(self):
+        # Only the trainer can fill it, so the member isn't sent to a page they can't open.
+        for day in self.program.days.all():
+            day.items.all().delete()
+        page = self.client.get(reverse(HOME))
+        self.assertContains(page, "Pick as you go")
+        self.assertNotContains(page, "Add exercises to")
+
+    def test_new_members_see_the_route_through_the_ranks(self):
+        page = self.client.get(reverse(HOME))
+        for name in ("Bronze", "Silver", "Gold", "Unreal"):
+            self.assertContains(page, f">{name}</text>")
 
 
 class WhoSeesItTests(StandingTestCase):
@@ -254,24 +321,26 @@ class WhoSeesItTests(StandingTestCase):
 class DrawingTests(SimpleTestCase):
     def test_every_path_stays_on_the_map(self):
         rng = random.Random(3)
+        starts = {name: at for at, name in fs.RANKS}
         paths = [[0], [1000] * 10, [0] * 10, list(range(0, 1000, 100)), list(range(1000, 0, -100))]
         paths += [[rng.randrange(1001) for _ in range(rng.randrange(1, 11))] for _ in range(200)]
         for path in paths:
             rank = fs.held_rank(path)
-            higher = [name for at, name in fs.RANKS if at > dict((n, a) for a, n in fs.RANKS)[rank]]
-            d = standing._terrain(path, rank, higher[0] if higher else "")
-            self.assertTrue(20 <= d["y"] <= 270 and d["x"] == standing.TODAY_X, (path, d["y"]))
-            for camp in d["camps"]:
-                self.assertTrue(0 < camp["label_y"] < standing.MAP_H, path)
-            if higher:  # the next camp is always on the map
-                self.assertTrue(any(c["is_next"] for c in d["camps"]), path)
-            gaps = sorted(c["y"] for c in d["camps"])
-            self.assertTrue(all(b - a >= 20 for a, b in zip(gaps, gaps[1:])), path)
+            higher = [name for at, name in fs.RANKS if at > starts[rank]]
+            for d in standing._ascent(path, rank, higher[0] if higher else "")["maps"]:
+                self.assertTrue(20 <= d["y"] <= d["height"] - 20 and 0 < d["x"] < d["width"], (path, d["y"]))
+                for camp in d["camps"]:
+                    self.assertTrue(0 < camp["label_y"] < d["height"], path)
+                if higher:  # the next camp is always on the map
+                    self.assertTrue(any(c["is_next"] for c in d["camps"]), path)
+                gaps = sorted(c["y"] for c in d["camps"])
+                self.assertTrue(all(b - a >= 20 for a, b in zip(gaps, gaps[1:])), path)
 
     def test_a_better_week_is_drawn_higher(self):
-        trail = standing._terrain([400, 500, 450])["trail"]
-        first, second, third = (float(p.split(",")[1]) for p in trail[1:].split(" L"))
-        self.assertTrue(second < third < first)  # smaller y is higher up
+        for size in standing.MAPS:
+            trail = standing._terrain([400, 500, 450], size=size)["trail"]
+            first, second, third = (float(p.split(",")[1]) for p in trail[1:].split(" L"))
+            self.assertTrue(second < third < first)  # smaller y is higher up
 
     def test_plates_grow_with_the_points_and_fit_their_text(self):
         parts = [{"name": n, "got": g, "percent": p} for n, g, p in (("Rhythm", 400, 100), ("Strength", 200, 50), ("Climb", 0, 0))]

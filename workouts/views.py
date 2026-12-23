@@ -146,7 +146,15 @@ def sync(request):
         return JsonResponse({"error": "login"}, status=401)
     if not active_roles(request.user).filter(role=GymRole.Role.MEMBER).exists():
         return JsonResponse({"error": "Only members can log workouts."}, status=403)
-    return _receive(request, request.user, request.user, lambda s: reverse("workouts:session", args=[s.pk]))
+    return _receive(request, request.user, request.user, lambda s: _after_finish(request.user, s))
+
+
+def _after_finish(user, session) -> str:
+    """The last placement workout ends on the rank reveal, every other one on its summary."""
+    now, before = standings.after_workout(user, session)
+    if now and now.revealed and not before.revealed:
+        return reverse("workouts:rank")
+    return reverse("workouts:session", args=[session.pk])
 
 
 # --- History, edit, delete (M4, M5) ---------------------------------------------------------------
@@ -182,12 +190,17 @@ def _session_context(session, **extra):
 def session_detail(request, pk):
     """M4/M5: one session with its sets, personal bests and any trainer comment."""
     session = get_object_or_404(own_sessions(request.user), pk=pk)
+    just_finished = request.GET.get("done") == "1"
+    now, before = standings.after_workout(request.user, session) if just_finished else (None, None)
+    gained = now.score.total - before.score.total if now and now.rank and before.rank else 0
     return render(
         request,
         "workouts/session.html",
         _session_context(
             session,
-            just_finished=request.GET.get("done") == "1",
+            just_finished=just_finished,
+            standing=now,
+            gained=gained,
             offer=services.plan_day_offer(session),
         ),
     )
@@ -283,9 +296,31 @@ def score(request):
     form = ScoreForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         standings.save_settings(request.user, **form.cleaned_data)
+        if standing is None:
+            # Someone who has already logged enough gets their reveal now.
+            first = standings.standing(request.user)
+            return redirect("workouts:rank" if first.revealed else "core:home")
         messages.success(request, "Saved.")
         return redirect("core:home")
     return render(request, "workouts/score.html", {"form": form, "standing": standing, "ranks": RANKS})
+
+
+@login_required
+def rank_reveal(request):
+    """M13: the moment after the last placement workout. The person's own rank, full screen."""
+    standing = standings.standing(request.user)
+    if standing is None or not standing.revealed:
+        return redirect("core:home")
+    names = [name for _, name in RANKS]
+    here = names.index(standing.rank)
+    # log.js adds ?done=1 when a workout has just been finished.
+    finished = own_sessions(request.user).order_by("-started_at").first() if request.GET.get("done") == "1" else None
+    return render(request, "workouts/rank.html", {
+        "standing": standing,
+        "finished": finished,
+        "tier": standing.rank.split()[0].lower(),
+        "ladder": [{"on": i <= here, "here": i == here} for i in range(len(names))],
+    })
 
 
 @require_POST

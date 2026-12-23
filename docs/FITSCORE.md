@@ -84,6 +84,7 @@ Sources: [Bengaluru](https://pmc.ncbi.nlm.nih.gov/articles/PMC11099261/), [Vijay
 
 The Schools ladder, from fixed scores, the same for everyone: Bronze 3 (0), Bronze 2 (300), Bronze 1 (360), Silver 3 (420), Silver 2 (470), Silver 1 (520), Gold 3 (570), Gold 2 (620), Gold 1 (670), Elite (730), Champion (800), Unreal (880).
 
+- Placement (Dec 24): the score shows from the first workout and the rank after three. In the first 4 weeks Rhythm is days trained ÷ days due by now, so each early workout lifts the score and someone on plan never drops.
 - You go up at once. The rank shown is from your best score of the last 4 weeks, so one bad week takes nothing.
 - It is not a position against other members. Consent version 1 promises "other members see nothing about you", so any leaderboard needs opt-in and a new consent version. If you make one, rank Climb, not the total: then a beginner can win.
 

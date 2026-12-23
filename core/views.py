@@ -57,7 +57,7 @@ def home(request):
             "day": day,
             "day_size": day.items.count() if day else 0,
             "score_is_new": request.session.get("score_seen") != seen,
-            # Someone who is only a member gets the whole page in the score's colours.
+            # Someone with another role gets a heading above their member section.
             "only_member": len(member_gyms) == len(roles),
         }
         if member["score_is_new"]:

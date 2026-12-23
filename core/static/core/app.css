@@ -98,7 +98,7 @@ body {
 /* Links are white with a red underline: readable, and the red still says "tap me". */
 a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-/* Top bar: the brand is the biggest thing in it (logo 44px, wordmark 24px). */
+/* Top bar: the brand is the biggest thing in it. */
 .topbar {
   display: flex;
   align-items: center;
@@ -109,22 +109,24 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thi
   padding: 0.75rem 1rem 0.25rem;
 }
 .brand { display: inline-flex; align-items: center; gap: 0.625rem; color: var(--ink); text-decoration: none; min-height: var(--tap); }
-.brand img { width: 44px; height: 44px; }
-.brand span { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: 0.005em; line-height: 1; }
+.brand img { width: 60px; height: 60px; }
+.brand__text { display: grid; gap: 0.25rem; }
+.brand__name { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; letter-spacing: 0.005em; line-height: 1; }
+.brand__motto { font-weight: 600; font-size: var(--fs-label); line-height: 1; color: var(--accent-text); white-space: nowrap; }
 .topbar form { margin: 0; }
 .topbar .link-button { color: var(--muted); }
 
 /* Big brand block on log-in and sign-up pages (core/includes/brand_hero.html). */
 .brand-hero { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 2rem 1rem 0.5rem; text-align: center; }
-.brand-hero img { width: 128px; height: 128px; }
+.brand-hero img { width: 168px; height: 168px; }
 .brand-hero span { font-family: var(--font-display); font-weight: 800; font-size: 2.75rem; line-height: 1; letter-spacing: 0.005em; }
+.brand-hero__motto { margin: 0.375rem 0 0; font-weight: 600; font-size: 1.125rem; line-height: 1.2; color: var(--accent-text); }
 .brand-hero__line { display: none; }
 
 .page { padding: 1rem 1rem 3rem; max-width: 30rem; margin: 0 auto; animation: rise 240ms var(--ease-out) backwards; }
 /* Each page settles in from 6px below. "backwards" (not "both") so no transform is left
    on .page afterwards: a leftover transform would change how sticky/fixed children behave. */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-.sidebar { display: none; }  /* laptops only: see "Laptop layout" at the end */
 
 h1, h2, .card__title { font-family: var(--font-display); font-weight: 700; }
 h1 { font-size: var(--fs-h1); line-height: 1.1; letter-spacing: -0.005em; margin: 0.5rem 0 0.5rem; text-wrap: balance; }
@@ -563,6 +565,84 @@ button.choice:active { background: var(--raised); }
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- The menu: a sidebar on laptops, a drawer behind "Menu" on phones ----------- */
+.sidebar {
+  display: none; flex-direction: column;
+  width: min(20rem, 86vw); height: 100%; max-height: none; margin: 0; inset: 0 auto 0 0;
+  padding: 1.25rem 0.875rem 1rem;
+  background: #0B0F20; color: var(--ink);
+  border: 0; border-right: 1px solid var(--line);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.sidebar::backdrop { background: rgb(3 4 10 / 0.7); }
+.sidebar__close { position: absolute; top: 0.25rem; right: 0.25rem; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 1.75rem; line-height: 1; cursor: pointer; }
+.sidebar .brand { padding: 0 0.5rem; margin-bottom: 0.5rem; }
+.sidebar__nav { flex: 1; }
+.sidebar__title {
+  margin: 1.375rem 0.75rem 0.375rem;
+  font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sidebar__link {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  min-height: 40px; padding: 0 0.75rem 0 1.625rem; border-radius: 4px;
+  color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9375rem;
+  transition: background-color var(--t-press) var(--ease-out), color var(--t-press) var(--ease-out);
+}
+.sidebar__link:hover { background: var(--surface); color: var(--ink); }
+.sidebar__link--current { background: var(--raised); color: var(--ink); font-weight: 600; }
+/* The current page is marked with the same red gem as a finished set. */
+.sidebar__link--current::before {
+  content: ""; position: absolute; left: 0.625rem; top: 50%;
+  width: 7px; height: 7px; border-radius: 1px; background: var(--accent);
+  transform: translateY(-50%) rotate(45deg);
+}
+.sidebar__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.sidebar__me { display: grid; min-width: 0; padding: 0.375rem 0.75rem; border-radius: 4px; color: var(--ink); text-decoration: none; }
+.sidebar__me:hover { background: var(--surface); }
+.sidebar__me strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar__me span { font-size: var(--fs-label); color: var(--muted); }
+.sidebar form { margin: 0; }
+.sidebar .link-button { color: var(--muted); font-size: var(--fs-meta); }
+.sidebar .link-button:hover { color: var(--ink); }
+
+/* The tab bar: always in reach of a thumb. The current page gets a red bar on top. */
+.tabbar {
+  position: fixed; inset: auto 0 0 0; z-index: 5;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  padding: 0 max(0.25rem, 50vw - 18rem) env(safe-area-inset-bottom);
+  background: rgba(10, 13, 28, 0.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line-strong);
+}
+.tabbar__tab {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 0.25rem;
+  min-height: 62px; padding: 0; border: 0; background: none; color: var(--muted);
+  font: 600 var(--fs-label)/1 var(--font); text-decoration: none; cursor: pointer;
+}
+.tabbar__tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: square; }
+.tabbar__tab[aria-current], .tabbar__tab--on { color: var(--ink); }
+.tabbar__tab[aria-current]::before, .tabbar__tab--on::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; background: var(--accent); }
+.tabbar__tab:active { background: var(--raised); }
+.tabbar__tab:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.tabbar .badge { position: absolute; top: 5px; left: calc(50% + 6px); padding: 0 0.375rem; line-height: 1.4; }
+/* Logging a workout and picking exercises keep their own bar at the bottom. */
+body:has(.finish-bar, .form--sticky) .tabbar { display: none; }
+
+@supports selector(:popover-open) {
+  .sidebar:popover-open { display: flex; }
+  /* The menu has these, so nobody needs them twice. */
+  body:has(> .tabbar) .topbar form, .home-records, body:has(> .tabbar) .home-profile { display: none; }
+}
+@media (max-width: 63.99rem) {
+  .sidebar { animation: drawer 240ms var(--ease-out); }
+  .sidebar .brand { padding-right: 2.25rem; }
+  .sidebar__link { min-height: var(--tap); font-size: 1rem; }
+  body:has(> .tabbar) .page { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+}
+@keyframes drawer { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .sidebar { animation: none; } }
+
 /* Laptop layout: a fixed sidebar on the left replaces the top bar, and pages widen.
    body:has(> .sidebar) means "a page that shows the sidebar", so log-in pages
    (which don't) keep their narrow centred column. */
@@ -606,52 +686,20 @@ button.choice:active { background: var(--raised); }
     border-right: 1px solid var(--line);
     background: radial-gradient(60% 50% at 50% 45%, rgba(163, 18, 31, 0.28), transparent 70%);
   }
-  body:has(> .brand-hero) .brand-hero img { width: 200px; height: 200px; }
+  body:has(> .brand-hero) .brand-hero img { width: 260px; height: 260px; }
   body:has(> .brand-hero) .brand-hero span { font-size: 4rem; }
+  .brand-hero__motto { margin: 0; font-size: 1.5rem; }
   .brand-hero__line { display: block; max-width: 24rem; margin: 0; color: var(--muted); font-size: var(--fs-name); text-wrap: balance; }
   body:has(> .brand-hero) .page { width: 100%; max-width: 28rem; padding: 3rem 2rem; }
 
   /* The sidebar already has "Your profile". */
   body:has(> .sidebar) .home-profile { display: none; }
 
+  /* The menu is always open here, so the browser's own popover styles are undone. */
   .sidebar {
-    display: flex; flex-direction: column;
-    position: fixed; inset: 0 auto 0 0; z-index: 10;
-    width: var(--sidebar); padding: 1.25rem 0.875rem 1rem;
+    display: flex; position: fixed; inset: 0 auto 0 0; z-index: 10;
+    width: var(--sidebar); height: auto;
     background: rgba(7, 9, 21, 0.55);
-    border-right: 1px solid var(--line);
-    overflow-y: auto;
   }
-  .sidebar .brand { padding: 0 0.5rem; margin-bottom: 0.5rem; }
-  .sidebar .brand img { width: 40px; height: 40px; }
-  .sidebar .brand span { font-size: 1.375rem; }
-  .sidebar__nav { flex: 1; }
-  .sidebar__title {
-    margin: 1.375rem 0.75rem 0.375rem;
-    font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .sidebar__link {
-    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-    min-height: 40px; padding: 0 0.75rem 0 1.625rem; border-radius: 4px;
-    color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9375rem;
-    transition: background-color var(--t-press) var(--ease-out), color var(--t-press) var(--ease-out);
-  }
-  .sidebar__link:hover { background: var(--surface); color: var(--ink); }
-  .sidebar__link--current { background: var(--raised); color: var(--ink); font-weight: 600; }
-  /* The current page is marked with the same red gem as a finished set. */
-  .sidebar__link--current::before {
-    content: ""; position: absolute; left: 0.625rem; top: 50%;
-    width: 7px; height: 7px; border-radius: 1px; background: var(--accent);
-    transform: translateY(-50%) rotate(45deg);
-  }
-  .sidebar__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
-  .sidebar__me { display: grid; min-width: 0; padding: 0.375rem 0.75rem; border-radius: 4px; color: var(--ink); text-decoration: none; }
-  .sidebar__me:hover { background: var(--surface); }
-  .sidebar__me strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sidebar__me span { font-size: var(--fs-label); color: var(--muted); }
-  .sidebar form { margin: 0; }
-  .sidebar .link-button { color: var(--muted); font-size: var(--fs-meta); }
-  .sidebar .link-button:hover { color: var(--ink); }
+  .sidebar__close, .tabbar { display: none; }
 }

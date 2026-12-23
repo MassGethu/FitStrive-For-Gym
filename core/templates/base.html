@@ -5,7 +5,7 @@
   {# width=device-width makes phones render at real size instead of zoomed out. #}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {# Colours the phone's browser bar to match the page (Forge night navy). #}
-  <meta name="theme-color" content="{% block theme_color %}#0A0D1C{% endblock %}">
+  <meta name="theme-color" content="#0A0D1C">
   <title>{% block title %}FitStrive{% endblock %} · FitStrive</title>
   <link rel="icon" type="image/png" href="{% static 'core/img/logo-96.png' %}">
   <link rel="apple-touch-icon" href="{% static 'core/img/logo-192.png' %}">
@@ -23,13 +23,9 @@
   {% block topbar %}
     {# Phones: the top bar. Hidden on laptops, where the sidebar takes over. #}
     <header class="topbar">
-      <a class="brand" href="{% url 'core:home' %}">
-        {# alt is empty: the word next to it already says FitStrive. #}
-        <img src="{% static 'core/img/logo-96.png' %}" alt="" width="44" height="44">
-        <span>FitStrive</span>
-      </a>
+      {% include "core/includes/brand.html" %}
       {% if user.is_authenticated %}
-        {# Logout must be a POST form in Django 5, not a link. #}
+        {# Logout must be a POST form in Django 5, not a link. app.css hides it when the menu has it. #}
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
           <button type="submit" class="link-button">Log out</button>
@@ -38,12 +34,12 @@
     </header>
 
     {% if user.is_authenticated %}
-      {# Laptops: the sidebar. Links come from core/context_processors.py (nav). #}
-      <aside class="sidebar" aria-label="Main">
-        <a class="brand" href="{% url 'core:home' %}">
-          <img src="{% static 'core/img/logo-96.png' %}" alt="" width="40" height="40">
-          <span>FitStrive</span>
-        </a>
+      {# The same menu everywhere: always open on laptops, a drawer on phones. `popover` is #}
+      {# the browser's own open/close (tap outside, Esc), so it needs no JavaScript. #}
+      {# Links come from core/context_processors.py (nav). #}
+      <aside class="sidebar" id="menu" aria-label="Main"{% if nav_tabs %} popover{% endif %}>
+        {% include "core/includes/brand.html" %}
+        <button type="button" class="sidebar__close" popovertarget="menu" popovertargetaction="hide" aria-label="Close menu">×</button>
         <nav class="sidebar__nav">
           {% for section in nav_sections %}
             <p class="sidebar__title">{{ section.title }}</p>
@@ -67,6 +63,15 @@
           </form>
         </div>
       </aside>
+      {% if nav_tabs %}
+        {# Phones and tablets: the pages used most, always one thumb away. The rest is in Menu. #}
+        <nav class="tabbar" aria-label="Quick links">
+          {% for link in nav_tabs %}
+            <a href="{{ link.url }}" class="tabbar__tab"{% if link.current %} aria-current="page"{% endif %}>{% include "core/includes/tab_icon.html" with icon=link.icon %}<span>{{ link.tab }}</span>{% if link.badge %}<span class="badge">{{ link.badge }}</span>{% endif %}</a>
+          {% endfor %}
+          <button type="button" class="tabbar__tab{% if nav_in_menu %} tabbar__tab--on{% endif %}" popovertarget="menu">{% include "core/includes/tab_icon.html" with icon="menu" %}<span>Menu</span></button>
+        </nav>
+      {% endif %}
     {% endif %}
   {% endblock %}
 

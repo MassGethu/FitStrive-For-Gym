@@ -16,6 +16,7 @@ urlpatterns = [
     path("log/sessions/<int:pk>/save-day/", views.session_save_day, name="session_save_day"),
     path("log/progress/", views.progress, name="progress"),
     path("log/score/", views.score, name="score"),
+    path("log/score/rank/", views.rank_reveal, name="rank"),
     path("log/score/view/", views.score_view, name="score_view"),
     path("log/score/off/", views.score_off, name="score_off"),
     path("log/my-gym/", views.my_gym, name="my_gym"),

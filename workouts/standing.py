@@ -30,6 +30,7 @@ WEEKS_SHOWN = 10
 WEEKS_READ = WEEKS_SHOWN - 1 + 12
 WEIGHT_OLD_AFTER = datetime.timedelta(days=30)
 STEP_KG = 2.5  # the smallest jump most gyms' plates and dumbbells allow
+EARLY_DAYS = 28  # until then the climb is drawn workout by workout, not week by week
 AGE_UNKNOWN = 30  # no birth date: compare with an adult whose age changes nothing
 
 
@@ -53,11 +54,26 @@ class Standing:
     rank: str = ""
     next_rank: str = ""
     to_next: int = 0
+    placement: int = 0  # placement workouts done, up to fs.PLACEMENT
     change: int = 0
-    change_weeks: int = 0
+    change_weeks: int = 0  # 0 in the first weeks: then the change is since their first score
+    has_change: bool = False
     step: NextStep | None = None
     parts: list = field(default_factory=list)
     drawing: dict = field(default_factory=dict)
+
+    @property
+    def revealed(self) -> bool:
+        """The rank is kept back until the last placement workout, so it can be a moment."""
+        return bool(self.rank) and self.placement >= fs.PLACEMENT
+
+    @property
+    def pips(self) -> list:
+        return [n < self.placement for n in range(fs.PLACEMENT)]
+
+    @property
+    def placements_left(self) -> int:
+        return fs.PLACEMENT - self.placement
 
     @property
     def change_down(self) -> int:
@@ -91,11 +107,12 @@ def turn_off(user):
 # --- Reading the logs -----------------------------------------------------------------------------
 
 
-def _workouts(user, today) -> list[fs.Workout]:
-    """The person's logged workouts, in the shape the formula takes."""
+def _workouts(user, today, without=None) -> list[fs.Workout]:
+    """The person's logged workouts, in the shape the formula takes. `without`: a session to leave out."""
     since = today - datetime.timedelta(weeks=WEEKS_READ)
     rows = (
         SetLog.objects.filter(session__in=own_sessions(user), session__started_at__date__gte=since)
+        .exclude(session=without)
         .order_by("session__started_at", "session_id", "position", "set_no")
         .values(
             "session_id", "session__started_at", "session__ended_at", "exercise_id", "exercise__name",
@@ -134,14 +151,20 @@ def _weight_on(weights, day) -> BodyWeight:
 # --- The standing -----------------------------------------------------------------------------------
 
 
-def standing(user) -> Standing | None:
+def after_workout(user, session) -> tuple[Standing | None, Standing | None]:
+    """Where they stand with this session and without it: what finishing it changed."""
+    now = standing(user)
+    return now, standing(user, without=session) if now else None
+
+
+def standing(user, without=None) -> Standing | None:
     """Where this person stands today, or None if they haven't turned the score on."""
     profile = ScoreProfile.objects.filter(user=user).first()
     weights = list(BodyWeight.objects.filter(user=user))
     if profile is None or not weights:
         return None
     today = timezone.localdate()
-    workouts = _workouts(user, today)
+    workouts = _workouts(user, today, without)
     age = age_on(user.date_of_birth, today) if user.date_of_birth else AGE_UNKNOWN
 
     def body_on(day):
@@ -151,10 +174,17 @@ def standing(user) -> Standing | None:
         before = float(_weight_on(weights, day - datetime.timedelta(weeks=8)).kg)
         return fs.fitscore(workouts, body_on(day), profile.days_per_week, day, before)
 
-    # Oldest first, today last.
-    scores = [score_on(today - datetime.timedelta(weeks=ago)) for ago in range(WEEKS_SHOWN - 1, -1, -1)]
+    # Oldest first, today last. A new member gets a point for every workout, so
+    # the climb grows each time; after four weeks it's one point a week.
+    trained = sorted({w.day for w in workouts if w.day <= today})
+    early = bool(trained) and (today - trained[0]).days < EARLY_DAYS
+    if early:
+        days = [d for d in trained if d != today][-(WEEKS_SHOWN - 1):] + [today]
+    else:
+        days = [today - datetime.timedelta(weeks=ago) for ago in range(WEEKS_SHOWN - 1, -1, -1)]
+    scores = [score_on(day) for day in days]
     now = scores[-1]
-    result = Standing(profile, weights[-1], now)
+    result = Standing(profile, weights[-1], now, placement=fs.placement(workouts, today))
     result.parts = [
         {"name": name, "got": round(share * worth), "max": 100 * worth, "percent": round(share)}
         for name, share, worth in (
@@ -164,7 +194,7 @@ def standing(user) -> Standing | None:
         )
     ]
     if now.total is None:
-        result.drawing = _terrain([]) if profile.view == ScoreProfile.View.ASCENT else _bar(None)
+        result.drawing = _ascent([]) if profile.view == ScoreProfile.View.ASCENT else _bar(None)
         return result
 
     # The unbroken run of scores up to today.
@@ -173,15 +203,21 @@ def standing(user) -> Standing | None:
         if s.total is None:
             break
         path.insert(0, s.total)
-    result.rank = fs.held_rank(path)
-    result.change, result.change_weeks = path[-1] - path[0], len(path) - 1
+    # held_rank looks at the last 4 weekly scores; early on, every point is that recent.
+    result.rank = fs.rank_for(max(path)) if early else fs.held_rank(path)
+    result.change, result.has_change = path[-1] - path[0], len(path) > 1 and result.placement != 1
+    result.change_weeks = 0 if early else len(path) - 1
     higher = next(((at, name) for at, name in fs.RANKS if at > _rank_start(result.rank)), None)
     if higher:
         # Just after a drop the held rank can be above the score; count from the score either way.
         result.to_next, result.next_rank = higher[0] - now.total, higher[1]
     result.step = _next_step(now, workouts, body_on(today), today)
     if profile.view == ScoreProfile.View.ASCENT:
-        result.drawing = _terrain(path, result.rank, result.next_rank)
+        result.drawing = _ascent(path, result.rank, result.next_rank)
+        if not result.revealed:
+            # Heights without names, or the map would give the rank away early.
+            for camp in (c for m in result.drawing["maps"] for c in m["camps"]):
+                camp["name"] = ""
     else:
         result.drawing = _bar(result.parts)
     return result
@@ -228,15 +264,22 @@ def _next_step(score, workouts, body, today) -> NextStep:
 
 # --- Drawings: SVG numbers for the templates, like services._chart ------------------------------------
 
-MAP_W, MAP_H = 372, 292
-STEP_X, TODAY_X = 32, 302
-LABEL_LEFT, LABEL_RIGHT = 14, 358
+# The Ascent is drawn twice, and CSS shows the one that fits: a phone needs a
+# steep, narrow hill and a laptop a long ridge. Stretching one would distort it.
+MAPS = {"phone": (358, 250, 20), "wide": (960, 300, 32)}  # width, height, left edge of the labels
+TODAY_AT, TOP_AT = 0.82, 0.86  # how far across today's dot, or the top of the route, sits
 GROUND = 5  # layers of hill
+# The way up, for someone with no score yet: (score, rank). Unnamed points only shape the hill.
+ROUTE = ((120, "Bronze"), (190, ""), (270, "Silver"), (400, ""), (520, "Gold"), (640, ""), (760, "Champion"), (880, "Unreal"))
 
 
 def empty_map() -> dict:
-    """The mountain for someone who hasn't turned the score on yet."""
-    return _terrain([])
+    """The mountain for someone who hasn't turned the score on yet: the route from Bronze to Unreal."""
+    return _ascent([])
+
+
+def _ascent(path, rank="", next_rank="") -> dict:
+    return {"maps": [_terrain(path, rank, next_rank, size) for size in MAPS]}
 
 
 def _ground_at(ground, x) -> float:
@@ -247,56 +290,79 @@ def _ground_at(ground, x) -> float:
     return ground[-1][1]
 
 
-def _terrain(path, rank="", next_rank="") -> dict:
+def _line(points) -> str:
+    return "M" + " L".join(f"{round(x, 1)},{round(y, 1)}" for x, y in points)
+
+
+def _terrain(path, rank="", next_rank="", size="phone") -> dict:
     """
-    The Ascent: weekly scores as the ground walked, ranks as camps. The scale
-    runs from just under the lowest point to just over the next camp, so both
-    a beginner's and a champion's climb fill the map.
+    One Ascent map: weekly scores as the ground walked, ranks as camps. The
+    scale runs from just under the lowest point to just over the next camp, so
+    both a beginner's and a champion's climb fill the map. Without a score it
+    shows the route through the ranks instead.
     """
-    walked = path or [210, 215, 230, 240]  # no score yet: a gentle slope to stand on
+    width, height, margin = MAPS[size]
+    walked = path or [score for score, _ in ROUTE]
     starts = {name: at for at, name in fs.RANKS}
-    top = max([*walked, starts.get(next_rank, 0)]) + 28
+    top = max([*walked, starts.get(next_rank, 0)]) + (28 if path else 80)
     low = min(min(walked) - 25, top - 170)
 
     def y(score):
-        return round(262 - (score - low) / (top - low) * 226, 1)
+        return round(height - 44 - (score - low) / (top - low) * (height - 70), 1)
 
-    xs = [TODAY_X - STEP_X * i for i in range(len(walked) - 1, -1, -1)]
-    trail = [(x, y(s)) for x, s in zip(xs, walked)]
+    last = width * (TODAY_AT if path else TOP_AT)
+    step = (last - 14) / ((WEEKS_SHOWN if path else len(ROUTE)) - 1)
+    xs = [last - step * i for i in range(len(walked) - 1, -1, -1)]
+    trail = [(round(x, 1), y(s)) for x, s in zip(xs, walked)]
+    end_x, end_y = trail[-1]
     # Beyond the trail: level ground behind the first point, and the ridge falling away after today.
-    ground = [(-10, min(trail[0][1] + 14, 276)), *trail, (340, trail[-1][1] + 30), (382, trail[-1][1] + 62)]
+    ground = [(-10, min(trail[0][1] + 12, height - 16)), *trail, (width * 0.92, end_y + 38), (width + 10, end_y + 74)]
     layers = []
     for k in range(GROUND):
-        points = " L".join(
-            f"{x},{round(yy + 22 * k + (5 * math.sin(i * 1.7 + k) if k else 0), 1)}" for i, (x, yy) in enumerate(ground)
-        )
-        layers.append(f"M{points} V{MAP_H + 8} H-10Z")
+        ridge = [(x, yy + 24 * k + (7 * math.sin(i * 1.7 + k) if k else 0)) for i, (x, yy) in enumerate(ground)]
+        # Every other slope catches the light, like the facets of the shield logo.
+        faces = [
+            _line([left, right, (right[0] - 6, height + 8)]) + "Z"
+            for left, right in list(zip(ridge, ridge[1:]))[::2]
+        ] if k < 3 else []
+        layers.append({"ridge": f"{_line(ridge)} V{height + 8} H-10Z", "faces": faces})
 
-    # Camps, the next one first so it always gets its label; skip any that would touch another.
+    # Labels sit where the ground is lower, or the hill would cover them.
     falling = len(path) > 1 and path[0] > path[-1]
+    label_x = width - margin if falling else margin
     camps = []
 
     def fits(label, at):
         # The hill is drawn over the labels: keep only those standing clear of it.
-        width = 7 * len(label)
-        left = LABEL_RIGHT - width if falling else LABEL_LEFT
-        return all(_ground_at(ground, left + width * i / 6) > y(at) for i in range(7))
+        wide = (9 if size == "wide" else 7) * len(label)
+        left = label_x - wide if falling else label_x
+        return all(_ground_at(ground, left + wide * i / 6) > y(at) for i in range(7))
 
     if path:
+        # The next camp first so it always gets its label; skip any that would touch another.
         order = sorted(fs.RANKS, key=lambda r: (r[1] != next_rank, r[1] != rank))
         for at, name in order:
             if low < at < top and all(abs(y(at) - c["y"]) >= 20 for c in camps):
                 camps.append({"y": y(at), "label_y": y(at) - 6, "at": at, "name": name, "is_next": name == next_rank,
                               "label_fits": fits(f"{at} {name}", at)})
+    stops = [] if path else [
+        {
+            "x": x, "y": yy, "name": name, "is_top": name == "Unreal",
+            # Beside the dot, on the open side of the slope; the first has no room on its left.
+            "label_x": round(x - 12, 1) if i else x, "label_y": round(yy - (10 if i else 18), 1),
+            "anchor": "end" if i else "start",
+        }
+        for i, ((x, yy), (_, name)) in enumerate(zip(trail, ROUTE))
+        if name and not (size == "phone" and name == "Champion")  # too tight there
+    ]
     return {
+        "size": size, "width": width, "height": height,
         "layers": layers,
-        "trail": "M" + " L".join(f"{x},{yy}" for x, yy in trail) if len(path) > 1 else "",
-        "x": trail[-1][0],
-        "y": trail[-1][1],
-        "camps": camps,
-        # Labels sit where the ground is lower, or the hill would cover them.
-        "label_x": LABEL_RIGHT if falling else LABEL_LEFT,
-        "anchor": "end" if falling else "start",
+        "trail": _line(trail) if len(trail) > 1 else "",
+        "x": end_x, "y": end_y,
+        "glow": round(height * 0.95),
+        "camps": camps, "stops": stops,
+        "label_x": label_x, "anchor": "end" if falling else "start",
     }
 
 
@@ -311,10 +377,13 @@ def _bar(parts) -> dict:
         part = next((p for p in parts or [] if p["name"] == name), None)
         # A plate must stay tall enough for its two lines of text.
         height = max(PLATE_FULL * part["percent"] / 100, 64) if part else 0
+        top, right, bottom = round(BAR_Y - height / 2, 1), x + width, round(BAR_Y + height / 2, 1)
         plates.append({
             "key": key, "name": name, "got": part["got"] if part else None,
             "x": x, "width": width, "middle": x + width / 2,
-            "y": round(BAR_Y - height / 2, 1), "height": round(height, 1),
+            "height": round(height, 1),
+            # Two cut corners, like every card and button in the app.
+            "shape": f"M{x + 9},{top} H{right} V{bottom - 9} L{right - 9},{bottom} H{x} V{top + 9}Z",
         })
         x += width + 10
     return {"plates": plates, "collar_x": x}
