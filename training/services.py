@@ -303,6 +303,8 @@ DAY_TYPES = {
     "Full body": (_M.FULL_BODY, _M.QUADS, _M.CHEST, _M.BACK, _M.HAMSTRINGS, _M.SHOULDERS, _M.CORE),
     "Core": (_M.CORE,),
     "Arms": (_M.BICEPS, _M.TRICEPS),
+    "Cardio": (_M.CARDIO,),
+    "CrossFit": (_M.FULL_BODY, _M.CARDIO, _M.QUADS, _M.BACK, _M.SHOULDERS, _M.CHEST, _M.CORE),
 }
 
 

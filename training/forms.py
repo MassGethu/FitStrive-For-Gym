@@ -23,16 +23,36 @@ class PlanNameForm(forms.ModelForm):
 
 
 class NewPlanForm(forms.Form):
-    """M10: tap the days you want; each becomes a day of the new plan."""
+    """
+    M10: tap the days you want; each becomes a day of the new plan. "Other"
+    is a day the member names. After clean(), `days` holds every day's name.
+    """
 
     days = forms.MultipleChoiceField(
-        choices=[(name, name) for name in services.DAY_TYPES],
-        error_messages={"required": "Tap at least one day."},
+        choices=[(name, name) for name in services.DAY_TYPES], required=False
+    )
+    other = forms.BooleanField(required=False)
+    other_name = forms.CharField(
+        max_length=60,
+        required=False,
+        label="Name your day",
+        widget=forms.TextInput(attrs={"placeholder": "For example Yoga or Boxing", "autocomplete": "off"}),
     )
 
-    def clean_days(self):
+    def clean(self):
+        data = super().clean()
         # In the order they're shown, whatever order the browser sends.
-        return [name for name in services.DAY_TYPES if name in self.cleaned_data["days"]]
+        days = [name for name in services.DAY_TYPES if name in data.get("days", [])]
+        if data.get("other") and "other_name" not in self.errors:
+            name = " ".join(data["other_name"].split())
+            if not name:
+                self.add_error("other_name", "Type a name for this day.")
+            elif name.lower() not in (d.lower() for d in days):  # "push" typed with Push ticked is one day
+                days.append(name)
+        if not days and not self.errors:
+            self.add_error("days", "Tap at least one day.")
+        data["days"] = days
+        return data
 
 
 class MissingExerciseForm(forms.Form):

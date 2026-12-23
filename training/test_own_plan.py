@@ -374,6 +374,32 @@ class BuildTests(OwnPlanTestCase):
         self.assertContains(self.client.post(reverse("training:own_new")), "Tap at least one day.")
         self.assertFalse(Program.objects.exists())
 
+    def test_other_day_gets_the_members_own_name(self):
+        url = reverse("training:own_new")
+        response = self.client.post(url, {"days": ["Cardio"], "other": "on", "other_name": "  Yoga  flow "})
+        plan = Program.objects.get(user=self.priya)
+        self.assertEqual([d.name for d in plan.days.all()], ["Cardio", "Yoga flow"])
+        self.assertEqual([label for label, _ in self.client.get(response.url).context["first"]], ["Cardio"])
+        # A name that says nothing about muscles: the whole library, nothing hidden.
+        page = self.client.get(reverse("training:own_item_pick", args=[plan.pk, plan.days.last().pk]))
+        self.assertEqual(page.context["first"], [])
+        self.assertContains(page, "Barbell bench press")
+        self.assertNotContains(page, "All other exercises")
+
+    def test_other_needs_a_name_only_when_ticked(self):
+        url = reverse("training:own_new")
+        page = self.client.post(url, {"days": ["Push"], "other": "on", "other_name": " "})
+        self.assertContains(page, "Type a name for this day.")
+        self.assertEqual(page.context["chosen"], ["Push"])  # what they tapped is kept
+        self.assertFalse(Program.objects.exists())
+        self.client.post(url, {"days": ["Push"], "other": "on", "other_name": "push"})
+        self.assertEqual([d.name for d in Program.objects.get().days.all()], ["Push"])
+
+    def test_crossfit_starts_with_full_body_and_cardio(self):
+        plan = self.own_plan(days=("CrossFit",))
+        first, _ = services.pick_groups(self.gym, self.priya, plan.days.first())
+        self.assertEqual([label for label, _ in first][:2], ["Full body", "Cardio"])
+
     def test_nothing_ticked_says_so(self):
         plan = self.own_plan()
         url = reverse("training:own_item_pick", args=[plan.pk, plan.days.first().pk])

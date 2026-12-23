@@ -486,6 +486,11 @@ a.button.section { display: flex; }
 .day-types { margin-bottom: 1.25rem; }
 button.choice { font: inherit; font-weight: 600; color: var(--ink); }
 button.choice:active { background: var(--raised); }
+/* "Other" on Make my own plan: its name field appears when it's ticked. A browser
+   too old for :has() skips this rule and always shows the field. */
+@supports selector(:has(a)) {
+  form:not(:has(#other-day:checked)) .other-day { display: none; }
+}
 .save-day { margin-bottom: 1rem; }
 
 /* --- History, progress, trainer client pages ------------------------------------------- */

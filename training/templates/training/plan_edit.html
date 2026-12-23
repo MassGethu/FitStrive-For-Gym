@@ -66,7 +66,7 @@
         {% csrf_token %}
         {% for name in day_types %}<button name="{{ day_form.name.html_name }}" value="{{ name }}" class="choice">{{ name }}</button>{% endfor %}
       </form>
-      <h3>Something else</h3>
+      <h3>Other</h3>
     {% endif %}
     <form method="post" action="{% url 'training:'|add:kind|add:'_day_add' plan.pk %}" class="form" novalidate>
       {% csrf_token %}
