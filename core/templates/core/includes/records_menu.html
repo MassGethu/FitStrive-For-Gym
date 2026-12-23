@@ -4,6 +4,8 @@
   <a class="menu__item" href="{% url 'workouts:history' %}"><span>History</span><span class="go" aria-hidden="true">›</span></a>
   <a class="menu__item" href="{% url 'workouts:progress' %}"><span>Progress</span><span class="go" aria-hidden="true">›</span></a>
   <a class="menu__item" href="{% url 'workouts:score' %}"><span>FitScore</span><span class="go" aria-hidden="true">›</span></a>
+  {# Only for members now: this menu is also shown to people who left the gym. #}
+  {% if member_gyms %}<a class="menu__item" href="{% url 'workouts:leaderboard' %}"><span>Leaderboard</span><span class="go" aria-hidden="true">›</span></a>{% endif %}
   <a class="menu__item" href="{% url 'workouts:program' %}"><span>My program</span><span class="go" aria-hidden="true">›</span></a>
   <a class="menu__item" href="{% url 'workouts:exercise_guide' %}"><span>Exercise guide</span><span class="go" aria-hidden="true">›</span></a>
   <a class="menu__item" href="{% url 'workouts:my_gym' %}"><span>My gym</span><span class="go" aria-hidden="true">›</span></a>

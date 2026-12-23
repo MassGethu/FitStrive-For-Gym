@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Leaderboard</h1>
+  <p class="lead">FitScores at {{ gym.name }}, from members who chose to join.</p>
+
+  {% if board.is_open %}
+    <ol class="list board">
+      {% for row in board.rows %}
+        <li class="list__row board__row{% if row.is_me %} board__row--me{% endif %}">
+          <span class="board__place"><span class="visually-hidden">Place </span>{{ row.place }}</span>
+          <span class="board__who"><strong>{{ row.name }}{% if row.is_me %} <span class="badge badge--quiet">You</span>{% endif %}</strong><span class="muted">{{ row.rank }}, {{ row.days }} days a week</span></span>
+          <span class="board__score"><span class="visually-hidden">FitScore </span>{{ row.score }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+    {% if board.below_the_list %}
+      <p class="board__mine">You're in place <strong>{{ board.mine.place }}</strong> with <strong>{{ board.mine.score }}</strong>. Only you see this: the list shows the top ten.</p>
+    {% endif %}
+  {% else %}
+    <p class="empty">{{ board.ready }} of {{ board.opens_at }} people so far. The list opens when {{ board.opens_at }} members with a FitScore are on it.</p>
+  {% endif %}
+  {% if not board.mine %}
+    <p class="help">You have no score to show right now, so you're not in the list. It comes back when you log workouts again.</p>
+  {% endif %}
+
+  <section class="section">
+    <h2>How places work</h2>
+    <p class="help">FitScore already allows for age, size and sex. "Days a week" is the target each person set for themself: reaching 2 of 2 scores the same as 4 of 4. A rank holds for 4 weeks, so it can be higher than today's score suggests.</p>
+  </section>
+
+  <form method="post" class="form section" novalidate>
+    {% csrf_token %}
+    {% include "core/includes/field.html" with field=form.name %}
+    <button type="submit" class="button button--secondary">Change name</button>
+  </form>
+
+  <form method="post" action="{% url 'workouts:leaderboard_leave' %}" class="danger-zone">
+    {% csrf_token %}
+    <button type="submit" class="link-button link-button--danger">Leave the leaderboard</button>
+    <p class="muted">You disappear from it at once. Your FitScore stays on, for you only.</p>
+  </form>
+{% endblock %}

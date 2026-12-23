@@ -14,6 +14,7 @@ import uuid
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -161,3 +162,34 @@ class BodyWeight(models.Model):
 
     def __str__(self):
         return f"{self.user} on {self.date:%d %b %Y}"
+
+
+class LeaderboardEntry(models.Model):
+    """
+    M14: one person's choice to show their FitScore on one gym's leaderboard.
+    No row means they aren't on it, so nobody is on it by default, and leaving
+    deletes the row. The score isn't here: workouts/leaderboard.py works it out.
+
+    Read entries through core.permissions (live_leaderboard_entries,
+    leaderboard_visible_to). A row alone isn't enough to be shown.
+    """
+
+    # The wording on the join screen (leaderboard_join.html). Raise it if what
+    # others can see ever changes: agreeing to one wording isn't agreeing to the next.
+    CURRENT_TERMS = 1
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="leaderboard_entries")
+    gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="leaderboard_entries")
+    name = models.CharField("Name on the leaderboard", max_length=30)
+    terms = models.PositiveSmallIntegerField(default=CURRENT_TERMS)
+    joined_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "gym"], name="one_leaderboard_entry_per_gym"),
+            # Lower(): "Asha" and "asha" would look like the same person.
+            models.UniqueConstraint(Lower("name"), "gym", name="leaderboard_name_once_per_gym"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} at {self.gym}"

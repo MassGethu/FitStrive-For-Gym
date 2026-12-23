@@ -165,6 +165,35 @@ def sessions_visible_to(viewer, member):
     return own_sessions(member).none()
 
 
+# --- Leaderboard (M14) ----------------------------------------------------------------------
+
+
+def live_leaderboard_entries(gym):
+    """
+    The people who chose to be on this gym's leaderboard and are still members.
+    Joining must be newer than the member role: someone who leaves the gym and
+    comes back gets a new role, and has to choose the leaderboard again.
+    """
+    from workouts.models import LeaderboardEntry
+
+    member_since = GymRole.objects.filter(
+        user=OuterRef("user"), gym=OuterRef("gym"), role=GymRole.Role.MEMBER,
+        status=GymRole.Status.ACTIVE, started_at__lte=OuterRef("joined_at"),
+    )
+    return LeaderboardEntry.objects.filter(
+        Exists(member_since), gym=gym, terms=LeaderboardEntry.CURRENT_TERMS, user__is_active=True
+    )
+
+
+def leaderboard_visible_to(viewer, gym):
+    """
+    The entries `viewer` may see: all of them if they're on the leaderboard
+    themself, otherwise none. Being a trainer or the owner gives no access.
+    """
+    entries = live_leaderboard_entries(gym)
+    return entries.select_related("user") if entries.filter(user=viewer).exists() else entries.none()
+
+
 def owner_activity(gym) -> dict:
     """
     O9: what the owner may know about workouts, and nothing more (PRD section

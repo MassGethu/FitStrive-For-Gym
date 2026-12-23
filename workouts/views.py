@@ -43,10 +43,11 @@ from memberships import services as membership_services
 from training import services as training_services
 from training.models import Program, ProgramDay
 
+from . import leaderboard as leaderboards
 from . import services
 from . import standing as standings
 from .fitscore import RANKS
-from .forms import CommentForm, ScoreForm, SetEditForm
+from .forms import CommentForm, LeaderboardForm, ScoreForm, SetEditForm
 from .models import ScoreProfile, SetLog, SessionComment
 
 # --- Today and logging (M1-M4) ---------------------------------------------------------------
@@ -340,6 +341,46 @@ def score_off(request):
     standings.turn_off(request.user)
     messages.success(request, "FitScore is off, and your weights are deleted. Your workouts are untouched.")
     return redirect("core:home")
+
+
+@member_required
+def leaderboard(request):
+    """
+    M14: the gym's leaderboard for people on it, and the join screen for
+    everyone else. The same form joins, and changes the name afterwards.
+    """
+    gym = services.member_gym(request.user)
+    entry = leaderboards.entry_of(request.user, gym)
+    standing = standings.standing(request.user)
+    allowed = entry is not None or leaderboards.can_join(standing)
+    form = LeaderboardForm(
+        request.POST or None, initial={"name": entry.name if entry else request.user.get_short_name()[:30]}
+    )
+    if request.method == "POST" and allowed and form.is_valid():
+        try:
+            leaderboards.join(request.user, gym, form.cleaned_data["name"])
+        except leaderboards.NameTaken:
+            form.add_error("name", "Someone on the leaderboard already uses this name. Try another.")
+        else:
+            messages.success(request, "Name changed." if entry else "You're on the leaderboard.")
+            return redirect("workouts:leaderboard")
+    if entry:
+        board = leaderboards.board(request.user, gym)
+        return render(request, "workouts/leaderboard.html", {"gym": gym, "board": board, "form": form})
+    return render(
+        request,
+        "workouts/leaderboard_join.html",
+        {"gym": gym, "form": form, "standing": standing, "allowed": allowed, "opens_at": leaderboards.OPENS_AT},
+    )
+
+
+@require_POST
+@member_required
+def leaderboard_leave(request):
+    """M14: off the leaderboard at once. The FitScore itself stays on."""
+    leaderboards.leave(request.user, services.member_gym(request.user))
+    messages.success(request, "You're off the leaderboard. Your FitScore is private again.")
+    return redirect("workouts:leaderboard")
 
 
 @login_required

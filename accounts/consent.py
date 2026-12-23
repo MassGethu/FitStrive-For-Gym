@@ -6,10 +6,13 @@ it, add a new template, add it below, and raise CURRENT_VERSION: every Consent
 row says which version that person saw.
 """
 
-CURRENT_VERSION = 1
+# 2 (Dec 24) adds the opt-in leaderboard. People who agreed to version 1 aren't
+# asked again: they agree on the leaderboard's own join screen, if they join.
+CURRENT_VERSION = 2
 
 TEMPLATES = {
     1: "accounts/consent/v1.html",
+    2: "accounts/consent/v2.html",
 }
 
 

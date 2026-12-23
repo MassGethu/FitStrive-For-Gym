@@ -10,7 +10,7 @@
     {% include "core/includes/field.html" with field=form.kg %}
     {% include "core/includes/field.html" with field=form.days_per_week %}
     {% include "core/includes/field.html" with field=form.view %}
-    <p class="help">Your score and your weight are for you only. Your trainer, the gym owner and other members don't see them. Your age and gender come from your profile.</p>
+    <p class="help">Your score and your weight are for you only. Your trainer, the gym owner and other members don't see them. If you choose to join the leaderboard, the people on it see your score, rank and planned days, never your weight. Your age and gender come from your profile.</p>
     <button type="submit" class="button">{% if standing %}Save{% else %}Show my score{% endif %}</button>
   </form>
 
@@ -34,10 +34,10 @@
       </ul>
       <p class="help">You move up at once. You only move down after 4 weeks below, so one bad week takes nothing.</p>
     </section>
-    <form method="post" action="{% url 'workouts:score_off' %}" class="danger-zone" onsubmit="return confirm('Turn FitScore off and delete the weights you entered?')">
+    <form method="post" action="{% url 'workouts:score_off' %}" class="danger-zone" onsubmit="return confirm('Turn FitScore off, leave the leaderboard and delete the weights you entered?')">
       {% csrf_token %}
       <button type="submit" class="link-button link-button--danger">Turn off FitScore and delete my weights</button>
-      <p class="muted">Your workouts stay.</p>
+      <p class="muted">Your workouts stay. If you're on the leaderboard, you leave it.</p>
     </form>
   {% endif %}
 {% endblock %}

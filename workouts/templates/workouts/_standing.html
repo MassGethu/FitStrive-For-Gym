@@ -113,6 +113,7 @@
       {% endif %}
     </p>
   {% endif %}
+  {% if s.revealed %}<p class="score__tip"><a href="{% url 'workouts:leaderboard' %}">Leaderboard</a></p>{% endif %}
   {% if s %}
     <div class="score__foot">
       <form class="score__views" method="post" action="{% url 'workouts:score_view' %}" aria-label="How your score is shown">

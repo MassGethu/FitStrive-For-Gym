@@ -453,6 +453,7 @@ class ProgressTests(HistoryTestCase):
         self.log()
         self.client.force_login(self.priya)
         page = self.client.get(reverse("workouts:progress")).content.decode().lower()
+        page = page.split("<main", 1)[1]  # the menu around it links to the opt-in leaderboard (M14)
         for word in ("streak", "missed", "rank", "leaderboard"):
             self.assertNotIn(word, page)
 

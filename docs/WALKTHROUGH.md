@@ -54,6 +54,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 6. **My program**, **My gym** (plan, end date, payments) and **Your profile** (change your phone number).
 7. **Exercise guide**: search "squat", filter by muscle, open a video and come back.
 8. **FitScore** (as `bina`, who hasn't turned it on): Home → **Get my FitScore**, enter a weight and days, save. It says when her first score appears. Then turn it off from the FitScore page. As `karan`, check that Asha's page shows no score and no body weight.
+9. **Leaderboard** (as `asha`): Menu → **Leaderboard** shows the join screen and no names. Log in as `farah`: five people are listed and Asha isn't. As Asha, join with a nickname and check it appears for Farah, then leave and check it's gone. As `karan`, the address /log/leaderboard/ is refused.
 
 ## 5. Leaving (`esha`)
 

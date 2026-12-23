@@ -8,7 +8,8 @@ weeks, and works out the drawing: "ascent" (the score as altitude) or "bar"
 (the score as plates). Nothing is stored (AGENTS.md rule 3).
 
 Only the member sees any of this, so everything here starts from their own
-sessions and is called with request.user only.
+sessions and is called with request.user only. The one exception is
+workouts/leaderboard.py, for people who chose to show their score.
 """
 
 import datetime
@@ -23,7 +24,7 @@ from core.permissions import own_sessions
 from training.models import Exercise
 
 from . import fitscore as fs
-from .models import BodyWeight, ScoreProfile, SetLog
+from .models import BodyWeight, LeaderboardEntry, ScoreProfile, SetLog
 
 WEEKS_SHOWN = 10
 # The oldest point shown is 9 weeks ago and looks back 12 weeks from there.
@@ -99,7 +100,11 @@ def save_settings(user, *, kg, days_per_week, view) -> ScoreProfile:
 
 @transaction.atomic
 def turn_off(user):
-    """Remove everything collected for the score. The workouts stay."""
+    """
+    Remove everything collected for the score, and leave the leaderboard, so
+    turning it on again later doesn't put them back on it. The workouts stay.
+    """
+    LeaderboardEntry.objects.filter(user=user).delete()
     BodyWeight.objects.filter(user=user).delete()
     ScoreProfile.objects.filter(user=user).delete()
 

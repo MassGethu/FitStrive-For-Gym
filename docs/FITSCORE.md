@@ -86,7 +86,7 @@ The Schools ladder, from fixed scores, the same for everyone: Bronze 3 (0), Bron
 
 - Placement (Dec 24): the score shows from the first workout and the rank after three. In the first 4 weeks Rhythm is days trained ÷ days due by now, so each early workout lifts the score and someone on plan never drops.
 - You go up at once. The rank shown is from your best score of the last 4 weeks, so one bad week takes nothing.
-- It is not a position against other members. Consent version 1 promises "other members see nothing about you", so any leaderboard needs opt-in and a new consent version. If you make one, rank Climb, not the total: then a beginner can win.
+- The rank is not a position against other members. The opt-in leaderboard (PRD M14, Dec 24) is separate, and orders people by the total score. This study suggested ranking Climb instead, so a beginner can win: try that ("most improved") if people lower down lose interest.
 
 ## What's weak about it
 
@@ -97,8 +97,8 @@ The Schools ladder, from fixed scores, the same for everyone: Bronze 3 (0), Bron
 
 ## Decided when it was built
 
-- **It's opt-in and private.** Only the member sees the score, rank and weight, so consent version 1 still holds. Showing it to a trainer would need a new consent version.
-- **The member sets the planned days** (2 to 6). Choosing 2 to make it easy is possible, but it only affects their own private score. If trainers ever see it, let the trainer set it.
+- **It's opt-in and private.** Only the member sees the score, rank and weight, unless they join the leaderboard, which has its own consent wording and never shows the weight. Showing it to a trainer would need a new consent version.
+- **The member sets the planned days** (2 to 6). Choosing 2 to make it easy is possible, so the leaderboard shows the planned days beside each score. If trainers ever see it, let the trainer set it.
 - **A gym's own exercises count for Rhythm and Climb, never Strength.** We can't know what they compare with.
 
 **Still to do:** a trainer checks the exercise table, then scores 5 to 10 real members by gut feel. If the formula disagrees badly, fix the formula.

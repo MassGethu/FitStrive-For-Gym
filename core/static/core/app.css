@@ -267,6 +267,15 @@ h2 { font-size: var(--fs-card); line-height: 1.25; margin: 0 0 0.5rem; }
 .list > li + li { border-top: 1px solid var(--line); }
 .list__link { color: var(--ink); text-decoration: none; min-height: 56px; font-weight: 500; }
 .list__link:active { background: var(--raised); }
+/* The leaderboard (M14): place, name, score. A long name wraps instead of pushing the score out. */
+.board__row { justify-content: flex-start; }
+.board__place { flex: none; min-width: 1.75rem; color: var(--muted); font: 700 var(--fs-card) var(--font-display); font-variant-numeric: tabular-nums; }
+.board__who { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.board__who .muted { font-size: var(--fs-meta); }
+.board__score { flex: none; font: 700 var(--fs-num) var(--font-display); font-variant-numeric: tabular-nums; }
+.board__row--me { background: var(--raised); }
+.board__mine { margin-top: 1rem; }
+.terms { display: grid; gap: 0.625rem; margin: 0 0 1rem; padding-left: 1.125rem; }
 .list__row--archived strong { color: var(--muted); }
 .row-actions { display: flex; align-items: center; gap: 0.25rem; }
 .row-actions form { margin: 0; }

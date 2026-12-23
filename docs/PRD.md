@@ -109,7 +109,8 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
 | M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
 | M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
-| M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step. The first score comes after one workout; the rank is revealed after three ("placement" workouts, changed Dec 24 so a 2-week pilot gets to see it). Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
+| M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step. The first score comes after one workout; the rank is revealed after three ("placement" workouts, changed Dec 24 so a 2-week pilot gets to see it). Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight, unless they join the leaderboard (M14), which never shows the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
+| M14 | Leaderboard (added Dec 24) | Opt-in, one per gym. A member whose rank is revealed can join with a name they choose, on a screen that says what others will see: that name, their FitScore, rank and planned days a week. Never weight, lifts or workouts. Only members who joined can see it; being a trainer or the owner gives no access. Someone who hasn't joined leaves no trace, not even a count. The list opens at 5 people and shows the top ten; anyone lower sees their own place privately. Leaving takes effect at once. Turning the FitScore off or leaving the gym also leaves it, and coming back doesn't rejoin. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -142,6 +143,7 @@ Workout data belongs to the member. Membership and payment records belong to the
 | Workout sessions and sets | Full | View + comment + log on behalf, while assigned | Last workout date and sessions per week only |
 | Personal bests and progress | View | View, while assigned | No |
 | Trainer templates | No | Own templates only | No |
+| Leaderboard entry (chosen name, FitScore, rank, planned days) | Full; also seen by members who joined | No | No |
 
 **When relationships end**
 
@@ -170,6 +172,7 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | Template → TemplateDay → TemplateExercise | trainer, name / order / targets | Trainer |
 | Program → ProgramDay → ProgramExercise | user, assigned\_by, source\_template, gym, status (active / archived), targets | User |
 | WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by | User |
+| LeaderboardEntry | user, gym, name, terms (wording version), joined\_at | User + Gym |
 | SetLog | session, exercise, set\_no, reps, weight\_kg | User (via session) |
 | SessionComment | session, author, text | User (via session) |
 
@@ -223,7 +226,7 @@ Never cut M2 (fast logging), M3 (survives bad network), approvals, or the permis
 
 | Item | Status | Revisit when |
 | --- | --- | --- |
-| Leaderboards, sharing a FitScore | Deferred (the private score is M13) | Members ask to compare; needs opt-in and a new consent version, because version 1 says other members see nothing about you |
+| Other leaderboards (most improved, between gyms), prizes | Deferred (the opt-in FitScore one is M14) | People lower down lose interest, or members ask |
 | Weeks and progression rules in programs | Deferred | After the pilot shows programs get followed |
 | Payment gateway, invoices, receipts | Deferred | After the pilot, for the real product |
 | Automated WhatsApp/SMS reminders | Deferred | After the pilot; needs cost and DLT registration checks |

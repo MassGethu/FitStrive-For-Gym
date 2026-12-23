@@ -1,8 +1,8 @@
-"""Forms for editing a logged session (M5), the trainer's comment (T7) and the FitScore settings (M13)."""
+"""Forms for editing a logged session (M5), the trainer's comment (T7), the FitScore settings (M13) and the leaderboard name (M14)."""
 
 from django import forms
 
-from .models import BodyWeight, ScoreProfile, SessionComment, SetLog
+from .models import BodyWeight, LeaderboardEntry, ScoreProfile, SessionComment, SetLog
 
 
 class SetEditForm(forms.ModelForm):
@@ -58,3 +58,17 @@ class ScoreForm(forms.Form):
         help_text="Pick what you can keep up. Doing 2 of 2 scores the same as 4 of 4.",
     )
     view = forms.ChoiceField(label="Show it as", choices=ScoreProfile.View.choices, widget=forms.RadioSelect)
+
+
+class LeaderboardForm(forms.Form):
+    """The name to show. It doesn't have to be the person's real one."""
+
+    name = forms.CharField(
+        label="Name on the leaderboard",
+        max_length=LeaderboardEntry._meta.get_field("name").max_length,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+        help_text="Your first name or a nickname.",
+    )
+
+    def clean_name(self):
+        return " ".join(self.cleaned_data["name"].split())

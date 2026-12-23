@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
+  <h1>Leaderboard</h1>
+  <p class="lead">See how your FitScore compares with others at {{ gym.name }}. You're not on it unless you join.</p>
+
+  {# This is the wording people agree to. If what others see changes, raise #}
+  {# LeaderboardEntry.CURRENT_TERMS: everyone is then asked again. #}
+  <section class="section">
+    <h2>If you join</h2>
+    <ul class="terms">
+      <li><strong>People on the leaderboard see</strong> the name you choose, your FitScore, your rank and how many days a week you plan to train. These change as you train.</li>
+      <li><strong>They never see</strong> your weight, your lifts or your workouts.</li>
+      <li><strong>Only members who joined can look.</strong> That can include a trainer or the owner, if they are also a member and joined.</li>
+      <li><strong>You can leave at any time</strong>, and you disappear from it at once.</li>
+    </ul>
+    <p class="help">Until you join, other members see nothing about you. Joining changes that, only for what's listed here. If you don't join, nothing shows that you didn't.</p>
+  </section>
+
+  {% if allowed %}
+    <form method="post" class="form section" novalidate>
+      {% csrf_token %}
+      {% include "core/includes/field.html" with field=form.name %}
+      <p>Shown with it today: <strong>{{ standing.score.total }}</strong>, {{ standing.rank }}, {{ standing.profile.days_per_week }} days a week.</p>
+      <button type="submit" class="button">Join the leaderboard</button>
+      <p class="help">The list opens when {{ opens_at }} people are on it.</p>
+    </form>
+  {% elif not standing %}
+    <section class="section">
+      <p>You need a FitScore first. Turning it on doesn't put you on the leaderboard.</p>
+      <a class="button" href="{% url 'workouts:score' %}">Get my FitScore</a>
+    </section>
+  {% else %}
+    <section class="section">
+      <p>You can join once your rank is revealed, after three workouts.{% if standing.score.waiting_for %} {{ standing.score.waiting_for }}{% endif %}</p>
+      <a class="button" href="{% url 'workouts:today' %}">Start a workout</a>
+    </section>
+  {% endif %}
+{% endblock %}

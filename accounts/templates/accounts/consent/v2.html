@@ -1,0 +1,15 @@
+{# Consent wording, version 2 (adds the leaderboard). Never edit after people have agreed to it: add v3 instead (see accounts/consent.py). Plain words for PRD section 7. #}
+<div class="consent">
+  <h2>Your workouts belong to you</h2>
+  <p>Everything you log (workouts, sets, weights, progress) is yours. If you change trainer or leave the gym, you keep all of it.</p>
+
+  <h2>Who sees what</h2>
+  <ul>
+    <li><strong>Your trainer</strong>, while they are your trainer, sees your program, workouts, sets and progress. They can comment on a workout and log one for you. When they stop being your trainer, they can't see any of it.</li>
+    <li><strong>The gym owner</strong> sees your profile (name, email, phone, date of birth, gender) and your membership and payments. Of your workouts, they see only the date of your last one and how many you do each week, never your sets or weights.</li>
+    <li><strong>Other members</strong> see nothing about you, unless you choose to join your gym's leaderboard. Then others on it see the name you pick, your FitScore, your rank and the days a week you plan to train. You can leave it at any time.</li>
+  </ul>
+
+  <h2>Deleting your data</h2>
+  <p>To delete your account and everything in it, email {% if support_email %}<a href="mailto:{{ support_email }}">{{ support_email }}</a>{% else %}FitStrive support{% endif %}.</p>
+</div>

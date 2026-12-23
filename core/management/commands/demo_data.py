@@ -12,6 +12,7 @@ phone in minutes instead of being set up by hand:
     bina@demo.test     a program but no workouts yet; membership ends in 3 days, half paid
     chirag@demo.test   membership expired 5 days ago
     dev@demo.test      waiting for approval
+    farah, gopal, hina, ishaan, jaya @demo.test   on the leaderboard (Asha hasn't joined it)
     esha@demo.test     left the gym; keeps her workouts and program
 
 Everyone gets the same password: --password, else $DEMO_PASSWORD, else a
@@ -43,7 +44,7 @@ from memberships.services import create_membership, record_payment
 from training import services as training_services
 from training.models import Template
 from workouts import services as workout_services
-from workouts import standing
+from workouts import leaderboard, standing
 
 User = get_user_model()
 DOMAIN = "demo.test"
@@ -75,7 +76,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"Demo gym ready: {self.gym.name}"))
         self.stdout.write(f"Invite link: /join/{self.gym.invite_code}/")
-        self.stdout.write(f"Accounts: owner, karan, tanvi, asha, bina, chirag, dev, esha @{DOMAIN}")
+        self.stdout.write(f"Accounts: owner, karan, tanvi, asha, bina, chirag, dev, esha, farah, gopal, hina, ishaan, jaya @{DOMAIN}")
         if not (password or os.environ.get("DEMO_PASSWORD")):
             self.stdout.write(f"Password for all of them: {self.password}")
 
@@ -152,6 +153,8 @@ class Command(BaseCommand):
         # Her FitScore (M13). Bina hasn't turned hers on, so both screens can be seen.
         standing.save_settings(asha, kg=Decimal("58"), days_per_week=2, view="ascent")
 
+        self.leaderboard_people(quarterly, today)
+
         # Chirag: a free workout (no program) logged by Tanvi on his behalf.
         squat = training_services.seeded_exercises().get(name="Back squat")
         self.free_workout(chirag, [(squat, 5, Decimal("50"))] * 3, days_ago=3, logged_by=tanvi)
@@ -161,6 +164,24 @@ class Command(BaseCommand):
         self.workout(esha, esha_days[0], 20)
         self.workout(esha, esha_days[1], 17)
         gym_services.end_member_role(GymRole.objects.get(user=esha, gym=self.gym, role=Role.MEMBER))
+
+    def leaderboard_people(self, plan, today):
+        """M14: five members who joined the leaderboard, just enough to open it."""
+        lifts = [training_services.seeded_exercises().get(name=n) for n in ("Back squat", "Barbell bench press", "Barbell row")]
+        for short, name, nick, kg, days, visits in (
+            ("farah", "Farah Khan", "Farah", 55, 3, 9),
+            ("gopal", "Gopal Das", "GD", 80, 4, 6),
+            ("hina", "Hina Patel", "Hina", 30, 2, 8),
+            ("ishaan", "Ishaan Roy", "Ishaan the Consistent", 45, 5, 14),
+            ("jaya", "Jaya Menon", "JM", 25, 3, 4),
+        ):
+            user = self.member(short, name)
+            m = create_membership(user, self.gym, plan, today - datetime.timedelta(days=30))
+            record_payment(m, plan.price, m.start_date, "upi")
+            for n in range(visits):
+                self.free_workout(user, [(e, 8, Decimal(kg)) for e in lifts for _ in range(3)], days_ago=2 * n + 1)
+            standing.save_settings(user, kg=Decimal("65"), days_per_week=days, view="ascent")
+            leaderboard.join(user, self.gym, nick)
 
     def strength_template(self, trainer):
         template = Template.objects.create(trainer=trainer, gym=self.gym, name="Strength base")
