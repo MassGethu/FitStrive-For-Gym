@@ -1,0 +1,36 @@
+/*
+  The bar comes with you: from Today into the workout (PRD M18).
+
+  Loaded by exactly those two pages, because the browser only animates between
+  two pages when both ask for it, with the @view-transition rule below. It
+  takes a picture of the old page, opens the new one, and moves anything with
+  the same view-transition-name from its old place to its new one.
+  Browsers that don't know the rule skip it and change page as before.
+
+  The bar gets its name in barbell.js (when a feeling is tapped) and in log.js
+  (if the first barbell lift is on screen). No name, no journey.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+/* These sit in the same place on both pages, so they hold still while the rest changes. */
+.topbar { view-transition-name: topbar; }
+.sidebar { view-transition-name: sidebar; }
+.tabbar { view-transition-name: tabbar; }
+/* Only on the workout. On its own, or its frosted glass blurs the Finish button too. */
+.finish-bar { view-transition-name: finish-bar; }
+
+::view-transition { background: var(--bg); }
+::view-transition-old(root) { animation: travel-out 160ms ease-in both; }
+::view-transition-new(root) { animation: travel-in 340ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both; }
+/* Normally the old and new pictures blend, and both go see-through half-way. These look
+   the same on both pages, so only the new one is shown, solid, from the start. */
+::view-transition-old(topbar), ::view-transition-old(sidebar), ::view-transition-old(bar) { display: none; }
+::view-transition-new(topbar), ::view-transition-new(sidebar), ::view-transition-new(bar) { animation: none; }
+::view-transition-group(bar) { z-index: 1; animation-duration: 560ms; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+/* A small dip first, like taking the weight. */
+::view-transition-image-pair(bar) { animation: travel-dip 560ms ease-in-out; }
+@keyframes travel-out { to { opacity: 0; } }
+@keyframes travel-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes travel-dip { 20% { transform: translateY(7px); } 45% { transform: none; } }

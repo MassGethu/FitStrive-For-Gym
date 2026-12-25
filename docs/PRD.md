@@ -111,6 +111,10 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
 | M13 | FitScore (added Dec 22) | Optional: a member turns it on with their weight and the days a week they plan to train. Home then shows a score out of 1000, a rank, and the next useful step. The first score comes after one workout; the rank is revealed after three ("placement" workouts, changed Dec 24 so a 2-week pilot gets to see it). Two views, switched on the page: Ascent (the default) and Loaded bar. Only the member sees the score, the rank and the weight, unless they join the leaderboard (M14), which never shows the weight. Turning it off deletes the weights. The formula and its tests are in `docs/FITSCORE.md`. |
 | M14 | Leaderboard (added Dec 24) | Opt-in, one per gym. A member whose rank is revealed can join with a name they choose, on a screen that says what others will see: that name, their FitScore, rank and planned days a week. Never weight, lifts or workouts. Only members who joined can see it; being a trainer or the owner gives no access. Someone who hasn't joined leaves no trace, not even a count. The list opens at 5 people and shows the top ten; anyone lower sees their own place privately. Leaving takes effect at once. Turning the FitScore off or leaving the gym also leaves it, and coming back doesn't rejoin. |
+| M15 | Greeting (added Dec 25) | A member's home opens with one line about something true: the next workout, a new best from the last 7 days, a welcome back after 14 days or more, or that today's workout is done. Never a popup, never a missed day, never a streak. |
+| M16 | How are you feeling? (added Dec 25) | The question *is* the start button, so it adds no tap: Strong, Normal, or Tired or slept badly. Home's Start button means Normal, with the other two under it. **Tired** fills in weights about 10% lighter and one set fewer, and one tap puts the usual workout back. It never cuts a workout below the 6 sets the FitScore needs to count a visit. A light day is never used to fill in the next workout. Only "this was a light day" is stored, never the feeling, and no trainer or owner page shows it. |
+| M17 | "Try 42.5 kg today" (added Dec 25) | A suggestion on the exercise. On a Strong day it's already filled in, because the member has just seen it on the bar and chosen it, and one tap undoes it. On a Normal day it's only offered: one tap to use, one to undo, and ignoring it changes nothing. It adds 2.5 kg after every target rep was done last time (Strong) or two workouts in a row (Normal). None on a tired day, after 14 days or more without the exercise, below 12.5 kg, or when a trainer logs for the member. **The trainer's weight wins:** if they set a target weight, that is the only weight suggested, and never more than it. |
+| M18 | Warm-up, barbell and finish (added Dec 25) | A workout from the plan opens with a warm-up line that goes away at the first ticked set; warm-ups aren't logged. Barbell exercises show the plates to load, counting a 20 kg bar. The summary after Finish opens with a message that fits the day: went heavier, tired but came, or done. A new personal best comes right after it, large and in gold; if there are several, one is large and the rest are listed. Everything works without motion for people who turn it off. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -127,7 +131,7 @@ Experienced members often don't want a trainer's plan, and logging an empty work
 
 **Trainer assigns while the member has their own plan:** the trainer sees "\<Name\> has their own plan" before assigning. Assigning archives the member's plan; the member can restore it from My program (which archives the trainer's). They can switch back to the trainer's program too, while that trainer is still theirs.
 
-**Not in scope:** sharing plans between members, weeks or progression rules (section 11), members editing a trainer-assigned program, AI suggestions.
+**Not in scope:** sharing plans between members, weeks or progression rules (section 11), members editing a trainer-assigned program, AI suggestions (M17 is a fixed rule, not AI).
 
 ## 7. Permissions and data ownership
 
@@ -141,6 +145,7 @@ Workout data belongs to the member. Membership and payment records belong to the
 | Program (member-made) | Full | View, while assigned | No |
 | Member's private exercises | Full | See them, with their sets, where they appear in the member's sessions or plan; can't edit or reuse them | No |
 | Workout sessions and sets | Full | View + comment + log on behalf, while assigned | Last workout date and sessions per week only |
+| "This was a light day" (M16) | On their own summary | No | No |
 | Personal bests and progress | View | View, while assigned | No |
 | Trainer templates | No | Own templates only | No |
 | Leaderboard entry (chosen name, FitScore, rank, planned days) | Full; also seen by members who joined | No | No |
@@ -171,7 +176,7 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | Exercise | name, muscle\_group, equipment, gym, owner (both null = seeded; gym = that gym's; owner = private to that member) | Global, Gym or User |
 | Template → TemplateDay → TemplateExercise | trainer, name / order / targets | Trainer |
 | Program → ProgramDay → ProgramExercise | user, assigned\_by, source\_template, gym, status (active / archived), targets | User |
-| WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by | User |
+| WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by, light | User |
 | LeaderboardEntry | user, gym, name, terms (wording version), joined\_at | User + Gym |
 | SetLog | session, exercise, set\_no, reps, weight\_kg | User (via session) |
 | SessionComment | session, author, text | User (via session) |

@@ -26,6 +26,7 @@ from training.models import Program, ProgramDay
 from training import services as training_services
 from training.services import exercises_for, plan_outline
 
+from . import coaching
 from .models import SetLog, WorkoutSession
 
 MAX_EXERCISES = 40
@@ -86,9 +87,13 @@ def suggested_day(user, program) -> ProgramDay | None:
 
 
 def last_sets(user, exercise_id) -> list[dict]:
-    """The sets of this exercise from the person's most recent session with it."""
+    """
+    The sets of this exercise from the person's most recent session with it.
+    A light day (M16) is used only if there's nothing else, or one tired
+    evening would make the next workout too easy as well.
+    """
     session = (
-        own_sessions(user).filter(sets__exercise_id=exercise_id).order_by("-started_at").first()
+        own_sessions(user).filter(sets__exercise_id=exercise_id).order_by("light", "-started_at").first()
     )
     if session is None:
         return []
@@ -118,15 +123,25 @@ def prefill(user, exercise_id, sets=None, reps=None, weight=None) -> list[dict]:
     return rows
 
 
-def day_plan(user, day) -> list[dict]:
-    """The exercises for one program day, ready for the logging screen's JavaScript."""
+def day_plan(user, day, feel=coaching.NORMAL, coached=True) -> list[dict]:
+    """
+    The exercises for one program day, ready for the logging screen's JavaScript.
+
+    `feel` is the member's answer on the start button (M16). On a tired day
+    `sets` is the lighter version and `usual` the normal one, sent along so
+    switching back works with no network. On a strong day the suggested weight
+    is already filled in, and `before` lets Undo put last time's back. `coached` is False when a trainer
+    logs for the member: they decide the weights, so nothing is suggested.
+    """
     if day is None:
         return []
-    outline = {d.pk: d for d in plan_outline(day.program)}
-    return [
+    items = _day_outline(day)
+    plan = [
         {
             "exerciseId": item.exercise_id,
             "name": item.exercise.name,
+            "bar": coaching.uses_bar(item.exercise),
+            "suggest": coaching.suggestion(user, item, feel) if coached else None,
             "target": {"sets": item.target_sets, "reps": item.target_reps,
                        "weight": _num(item.target_weight_kg)},
             "sets": [
@@ -135,8 +150,51 @@ def day_plan(user, day) -> list[dict]:
                                    item.target_reps, item.target_weight_kg)
             ],
         }
-        for item in outline[day.pk].ordered_items
+        for item in items
     ]
+    if feel == coaching.TIRED:
+        for block, light in zip(plan, coaching.lighten(plan)):
+            block["usual"], block["sets"] = block["sets"], light
+    elif feel == coaching.STRONG:
+        for block in plan:
+            if block["suggest"]:
+                # The same state log.js saves when someone taps "Use it".
+                block["suggest"].update(used=True, before=[s["weight"] for s in block["sets"]])
+                for row in block["sets"]:
+                    row["weight"] = block["suggest"]["weight"]
+    return plan
+
+
+def _day_outline(day) -> list:
+    return next(d for d in plan_outline(day.program) if d.pk == day.pk).ordered_items
+
+
+def warm_up(day, plan) -> str:
+    """M18: the warm-up for a day built by day_plan, from its first exercise's first weight."""
+    if day is None or not plan:
+        return ""
+    return coaching.warm_up(_day_outline(day)[0].exercise, plan[0]["sets"][0]["weight"])
+
+
+def first_bar(user, day) -> dict | None:
+    """
+    For the start buttons: the day's first barbell lift, and what each feeling
+    would load. None if there isn't one, or it has never had a weight.
+    """
+    for item in _day_outline(day) if day else []:
+        if not coaching.uses_bar(item.exercise):
+            continue
+        kg = prefill(user, item.exercise_id, item.target_sets, item.target_reps, item.target_weight_kg)[0]["weight"]
+        if not kg or kg < coaching.BAR_KG:
+            return None
+        offer = coaching.suggestion(user, item, coaching.STRONG)
+        return {
+            "name": item.exercise.name,
+            "normal": kg,
+            "strong": offer["weight"] if offer else kg,
+            "tired": coaching.lighter_weight(kg, bar=True),
+        }
+    return None
 
 
 def exercise_catalog(user, viewer=None) -> list[dict]:
@@ -151,17 +209,17 @@ def exercise_catalog(user, viewer=None) -> list[dict]:
     is_self = viewer is None or viewer.pk == user.pk
     gym = member_gym(user)
     return [
-        {"id": e.pk, "name": e.name, "muscle": e.get_muscle_group_display()}
+        {"id": e.pk, "name": e.name, "muscle": e.get_muscle_group_display(), "bar": coaching.uses_bar(e)}
         for e in exercises_for(gym, user if is_self else None).order_by("name")
     ]
 
 
 def history_prefill(user) -> dict:
-    """exercise id -> last time's sets, for every exercise the person has logged."""
+    """exercise id -> last time's sets, for every exercise the person has logged. Light days last, as in last_sets."""
     latest = {}
     for s in (
         SetLog.objects.filter(session__in=own_sessions(user))
-        .order_by("-session__started_at", "set_no")
+        .order_by("session__light", "-session__started_at", "set_no")
         .values("exercise_id", "session_id", "reps", "weight_kg")
     ):
         first_session = latest.setdefault(s["exercise_id"], {"session": s["session_id"], "sets": []})
@@ -261,6 +319,8 @@ def record_session(user, data: dict, logged_by=None) -> SavedSession:
         ended_at=ended,
         logged_by=logged_by or user,
         auto_closed=bool(data.get("autoClosed")),
+        # Only the member can say they're tired, never someone logging for them.
+        light=data.get("light") is True and logged_by in (None, user),
         client_id=client_id,
     )
     for row in rows:

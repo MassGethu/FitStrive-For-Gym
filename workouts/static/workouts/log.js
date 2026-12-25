@@ -111,6 +111,9 @@
   var finishBtn = document.getElementById("finish");
   var retryTimer = null;
   var retryCount = 0;
+  // One drawing per exercise, kept while the cards are redrawn, so a plate
+  // only slides when the weight really changes.
+  var bars = new WeakMap();
 
   var state = autoCloseIfStale(load());
   if (!state) {
@@ -124,6 +127,8 @@
       finishedAt: null,
       autoClosed: false,
       exercises: config.exercises,
+      light: config.light, // M16: the lighter version of the day
+      warmUp: config.warmUp,
     };
     save(state);
   } else if (!state.finishedAt && config.day && state.programDayId !== config.day.id) {
@@ -154,6 +159,7 @@
   }
 
   function setRow(exercise, set, index) {
+    // Sets above this one can be removed without redrawing it, so its place is looked up, not remembered.
     var reps = el("input", {
       type: "text", inputmode: "numeric", className: "num", value: String(set.reps),
       "aria-label": exercise.name + " set " + (index + 1) + " reps",
@@ -175,22 +181,37 @@
       input.addEventListener("focus", function () { input.select(); });
     });
     reps.addEventListener("input", function () { set.reps = parseReps(reps.value); changed(); });
-    weight.addEventListener("input", function () { set.weight = parseWeight(weight.value); changed(); });
+    weight.addEventListener("input", function () { set.weight = parseWeight(weight.value); changed(); drawBar(exercise); });
     done.addEventListener("click", function () {
       // M2: one tap marks the set done (and a second tap undoes it).
+      if (weight.settle) weight.settle(); // the number may still be climbing (M17)
       set.done = !set.done;
       if (set.done) {
         // Make sure what's saved is what's shown, even if a field was half-typed.
         set.reps = parseReps(reps.value);
         set.weight = parseWeight(weight.value);
+        reps.value = String(set.reps);
+        weight.value = set.weight == null ? "" : String(set.weight);
       }
       changed();
-      render();
+      // Only this row changes. Redrawing every card here would make the most
+      // common tap the slowest, and cut its animation short.
+      done.classList.toggle("done--on", set.done);
+      done.classList.toggle("done--pop", set.done);
+      done.setAttribute("aria-pressed", set.done ? "true" : "false");
+      done.setAttribute("aria-label", "Set " + (exercise.sets.indexOf(set) + 1) + (set.done ? " done" : " not done"));
+      done.closest(".set").classList.toggle("set--done", set.done);
+      if (set.done && allDone(exercise)) FitBar.sparks(done, 9, 60);
+      setsChanged(exercise, done.closest(".log-card"));
     });
     remove.addEventListener("click", function () {
-      exercise.sets.splice(index, 1);
+      var at = exercise.sets.indexOf(set), row = remove.closest(".set"), card = row.closest(".log-card");
+      if (at === -1) return; // tapped twice
+      exercise.sets.splice(at, 1);
+      if (exercise.suggest && exercise.suggest.before) exercise.suggest.before.splice(at, 1); // so Undo still lines up
       changed();
-      render();
+      foldAway(row);
+      setsChanged(exercise, card);
     });
 
     return el("li", { className: "set" + (set.done ? " set--done" : "") }, [
@@ -202,6 +223,118 @@
     ]);
   }
 
+  // After a set is ticked, added or removed: everything on the card that depends on it.
+  function setsChanged(exercise, card) {
+    var place = 0;
+    card.querySelectorAll(".set:not([inert])").forEach(function (row) {
+      var set = exercise.sets[place], name = exercise.name + " set " + (place += 1), nums = row.querySelectorAll(".num");
+      row.querySelector(".set__no").textContent = place;
+      nums[0].setAttribute("aria-label", name + " reps");
+      nums[1].setAttribute("aria-label", name + " kg");
+      row.querySelector(".done").setAttribute("aria-label", "Set " + place + (set.done ? " done" : " not done"));
+      row.querySelector(".remove").setAttribute("aria-label", "Remove set " + place);
+    });
+    card.querySelector(".log-card__done").hidden = !allDone(exercise);
+    drawBar(exercise);
+    showProgress();
+  }
+
+  // Sets open and close instead of jumping. The workout is already saved by now;
+  // this is only the drawing catching up, so it never holds up the next tap.
+  // Height is slower to animate than transform, but it's a few rows, once in a while.
+  var CLOSED = { height: 0, marginTop: "-0.5rem", opacity: 0 }; // -0.5rem: the gap between rows (.sets)
+
+  function unfold(row) {
+    var opening = FitBar.move(row, [
+      Object.assign({ transform: "translateY(-10px)" }, CLOSED),
+      { height: row.offsetHeight + "px", marginTop: 0, opacity: 1, transform: "none" },
+    ], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
+    if (!opening) return;
+    row.style.overflow = "hidden";
+    opening.onfinish = function () { row.style.overflow = ""; };
+  }
+
+  function foldAway(row) {
+    row.inert = true; // no more taps, and setsChanged no longer counts it
+    var now = getComputedStyle(row), from = { height: now.height, marginTop: now.marginTop, opacity: now.opacity, transform: "none" };
+    if (row.getAnimations) row.getAnimations().forEach(function (a) { a.cancel(); }); // it may still be opening
+    row.style.overflow = "hidden";
+    var closing = FitBar.move(row, [
+      from,
+      { opacity: 0, transform: "translateX(-28px)", offset: 0.5 },
+      Object.assign({ transform: "translateX(-28px)" }, CLOSED),
+    ], { duration: 240, easing: "ease-out", fill: "forwards" });
+    if (!closing) { row.remove(); return; }
+    closing.onfinish = function () { row.remove(); };
+  }
+
+  function allDone(exercise) {
+    return exercise.sets.length > 0 && exercise.sets.every(function (s) { return s.done; });
+  }
+
+  // M18: the plates for the next set, or for the last one when all are done.
+  function drawBar(exercise) {
+    if (!exercise.bar) return null;
+    var next = exercise.sets.find(function (s) { return !s.done; }) || exercise.sets[exercise.sets.length - 1];
+    var kg = next ? next.weight : null; // every set can be removed
+    var svg = bars.get(exercise);
+    if (!svg) {
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "barbell");
+      svg.setAttribute("viewBox", "0 0 340 92");
+      svg.setAttribute("aria-hidden", "true");
+      bars.set(exercise, svg);
+    }
+    svg.toggleAttribute("hidden", !FitBar.drawable(kg));
+    if (FitBar.drawable(kg)) FitBar.load(svg, kg);
+    return svg;
+  }
+
+  // M17: "Try 42.5 kg today". One tap changes the sets not done yet, another puts them back.
+  function suggestion(exercise) {
+    var offer = exercise.suggest;
+    if (!offer || state.finishedAt) return null;
+    var use = el("button", { type: "button", className: "link-button", text: offer.used ? "Undo" : "Use it",
+      "aria-label": (offer.used ? "Undo " : "Use ") + offer.weight + " kg for " + exercise.name });
+    use.addEventListener("click", function () {
+      var from = exercise.sets.map(function (s) { return s.weight; });
+      if (!offer.used) offer.before = from; // kept with the workout, so Undo works after a reload
+      exercise.sets.forEach(function (s, i) {
+        if (s.done) return;
+        // Undo: a set added since then goes back to what the last one had.
+        if (offer.used) s.weight = offer.before.length ? offer.before[Math.min(i, offer.before.length - 1)] : s.weight;
+        else s.weight = offer.weight;
+      });
+      offer.used = !offer.used;
+      changed();
+      render();
+      var card = root.children[state.exercises.indexOf(exercise)];
+      card.querySelector(".nudge").classList.add("pulse");
+      card.querySelector(".nudge button").focus({ preventScroll: true });
+      card.querySelectorAll(".set").forEach(function (row, i) {
+        var input = row.querySelectorAll(".num")[1], set = exercise.sets[i];
+        if (set.done || from[i] == null || set.weight == null) return;
+        // The number shown climbs; what's saved is already right. Typing in the box stops it.
+        var stop = FitBar.count(from[i], set.weight, function (kg) { input.value = String(kg); });
+        input.settle = function () {
+          stop();
+          input.value = set.weight == null ? "" : String(set.weight);
+          input.settle = null;
+        };
+        input.addEventListener("focus", function () { if (input.settle) { input.settle(); input.select(); } }, { once: true });
+        input.addEventListener("input", function () { stop(); input.settle = null; }, { once: true });
+      });
+    });
+    return el("div", { className: "nudge" }, [
+      // The reason stays when it's in use: on a strong day it's filled in from the start.
+      el("p", {}, [
+        el("strong", { text: offer.used ? "Using " + offer.weight + " kg" : "Try " + offer.weight + " kg today" }),
+        el("br"), el("span", { className: "small", text: offer.why }),
+      ]),
+      use,
+    ]);
+  }
+
   function exerciseCard(exercise, position) {
     var target = exercise.target
       ? "Target " + exercise.target.sets + " × " + exercise.target.reps +
@@ -210,9 +343,13 @@
     var addSet = el("button", { type: "button", className: "button button--secondary button--small", text: "+ Add set" });
     addSet.addEventListener("click", function () {
       var last = exercise.sets[exercise.sets.length - 1] || { reps: 10, weight: null };
-      exercise.sets.push({ reps: last.reps, weight: last.weight, done: false });
+      var set = { reps: last.reps, weight: last.weight, done: false }, card = addSet.closest(".log-card");
+      exercise.sets.push(set);
       changed();
-      render();
+      var row = setRow(exercise, set, exercise.sets.length - 1);
+      card.querySelector(".sets").appendChild(row);
+      unfold(row);
+      setsChanged(exercise, card);
     });
     var removeEx = el("button", { type: "button", className: "link-button link-button--quiet", text: "Remove exercise" });
     removeEx.addEventListener("click", function () {
@@ -223,11 +360,16 @@
         render();
       }
     });
+    var finished = el("span", { className: "log-card__done", text: "Done" });
+    finished.hidden = !allDone(exercise);
     return el("article", { className: "card log-card" }, [
       el("div", { className: "section__head" }, [
         el("h2", { className: "card__title", text: exercise.name }),
         el("span", { className: "muted small", text: target }),
+        finished,
       ]),
+      drawBar(exercise),
+      suggestion(exercise),
       el("ol", { className: "sets" }, exercise.sets.map(function (set, i) { return setRow(exercise, set, i); })),
       el("div", { className: "log-card__foot" }, [addSet, removeEx]),
     ]);
@@ -240,13 +382,36 @@
         ? state.exercises.map(exerciseCard)
         : [el("p", { className: "empty", text: "No exercises yet. Add one below." })]
     );
-    var done = 0;
-    state.exercises.forEach(function (ex) {
-      ex.sets.forEach(function (s) { if (s.done) done += 1; });
-    });
-    document.getElementById("done-count").textContent = done + " set" + (done === 1 ? "" : "s") + " done";
+    showProgress();
     document.body.classList.toggle("log--finished", !!state.finishedAt);
   }
+
+  // The count, the line that fills towards Finish, and the two notes at the top.
+  function showProgress() {
+    var done = 0, all = 0;
+    state.exercises.forEach(function (ex) {
+      ex.sets.forEach(function (s) { all += 1; if (s.done) done += 1; });
+    });
+    document.getElementById("done-count").textContent = done + " set" + (done === 1 ? "" : "s") + " done";
+    document.querySelector(".finish-bar").style.setProperty("--done", all ? done / all : 0);
+    var warmUp = document.getElementById("warm-up");
+    warmUp.querySelector("[data-text]").textContent = state.warmUp || "";
+    warmUp.hidden = !state.warmUp || done > 0 || !!state.finishedAt;
+    document.getElementById("easy-day").hidden = !state.light || !!state.finishedAt;
+  }
+
+  // M16: back to the usual workout. Sets already done stay as they were logged.
+  document.querySelector("#easy-day button").addEventListener("click", function () {
+    state.light = false;
+    state.exercises.forEach(function (ex) {
+      if (!ex.usual) return; // added during the workout
+      var kept = ex.sets.filter(function (s) { return s.done; });
+      ex.sets = kept.concat(ex.usual.slice(kept.length));
+      delete ex.usual;
+    });
+    changed();
+    render();
+  });
 
   // --- Adding an exercise mid-session (M2) ------------------------------------------------
 
@@ -275,7 +440,7 @@
     var sets = history.length
       ? history.map(function (s) { return { reps: s.reps, weight: s.weight, done: false }; })
       : [0, 1, 2].map(function () { return { reps: 10, weight: null, done: false }; });
-    state.exercises.push({ exerciseId: entry.id, name: entry.name, target: null, sets: sets });
+    state.exercises.push({ exerciseId: entry.id, name: entry.name, bar: entry.bar, target: null, sets: sets });
     changed();
     dialog.close();
     render();
@@ -300,6 +465,7 @@
       startedAt: state.startedAt,
       endedAt: state.finishedAt,
       autoClosed: !!state.autoClosed,
+      light: !!state.light,
       exercises: state.exercises.map(function (ex) {
         return { exerciseId: ex.exerciseId, sets: ex.sets };
       }),
@@ -389,6 +555,34 @@
   // Back online: try at once rather than waiting for the next retry.
   window.addEventListener("online", function () {
     if (state.finishedAt) { retryCount = 0; sync(); }
+  });
+
+  // The bar arriving from Today (travel.css). "pagereveal" comes just before the
+  // page is first shown; older browsers never send it.
+  window.addEventListener("pagereveal", function (event) {
+    var left = null;
+    try {
+      left = sessionStorage.getItem("fitstrive.bar"); // the kg on Today's bar, set by barbell.js
+      sessionStorage.removeItem("fitstrive.bar");
+    } catch (e) { /* storage is off */ }
+    if (!event.viewTransition) return;
+    var bar = root.querySelector(".barbell:not([hidden])");
+    // Off screen there's nowhere to land, so the old bar just fades.
+    if (bar && left && bar.getBoundingClientRect().bottom < window.innerHeight) {
+      bar.style.viewTransitionName = "bar";
+      // It sets off with Today's plates on, and changes to this workout's on the way.
+      var exercise = state.exercises.find(function (ex) { return bars.get(ex) === bar; });
+      FitBar.load(bar, Number(left), true);
+      drawBar(exercise);
+    }
+    // The browser ignores taps on the page during the journey, so a tap ends it.
+    function skip() { event.viewTransition.skipTransition(); }
+    window.addEventListener("pointerdown", skip, { once: true });
+    function landed() {
+      if (bar) bar.style.viewTransitionName = "";
+      window.removeEventListener("pointerdown", skip);
+    }
+    event.viewTransition.finished.then(landed, landed); // the browser may also call it off
   });
 
   render();

@@ -1,0 +1,129 @@
+/*
+  The feeling start, suggestions, the barbell, the greeting and the ending
+  (PRD M15-M18). Loaded only on home, Today, the logging screen and the
+  summary. Uses the tokens in core/app.css.
+
+  Motion: only transform and opacity move. What people do often (ticking a
+  set) is quick; the big moments are kept for the end. One rule at the bottom
+  switches all of it off for people who asked their phone for less motion.
+*/
+
+/* ---------- Greeting (home) ------------------------------------------------------------- */
+.greeting { position: relative; }
+/* A light behind the words: amber by day, crimson in the evening, blue for someone new. */
+.greeting::before {
+  content: ""; position: absolute; z-index: -1; left: -1rem; top: -7rem; width: min(34rem, 100vw); height: 19rem;
+  background: radial-gradient(closest-side, var(--sun), transparent); opacity: 0.55; pointer-events: none;
+}
+.greeting--morning { --sun: rgba(246, 196, 106, 0.42); }
+.greeting--evening { --sun: rgba(217, 35, 48, 0.55); }
+.greeting--new { --sun: rgba(90, 104, 220, 0.55); }
+.greeting .lead { max-width: 34rem; }
+
+/* ---------- How are you feeling? ----------------------------------------------------------- */
+.feel { display: grid; gap: 0.625rem; }
+.feel .button {
+  min-height: 4.5rem; padding: 0.625rem 1.25rem; flex-direction: column; align-items: flex-start; gap: 0.125rem;
+  text-align: left; font-size: 1.25rem; line-height: 1.2;
+}
+.feel .button span { font: 500 0.9375rem/1.3 var(--font); letter-spacing: 0; }
+.feel .button--secondary span { color: var(--muted); }
+.bar-stage { margin: 0 0 1.25rem; }
+.bar-stage p { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0.5rem 0 0; }
+.bar-stage strong { flex: none; font: 700 var(--fs-num)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* The same choice on home: Start is the normal day, these two sit under it. */
+.feel-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.feel-links p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-meta); }
+.feel-links a {
+  display: grid; place-items: center; min-height: 3.25rem; padding: 0.375rem 0.75rem; text-align: center;
+  background: rgba(236, 238, 243, 0.07); box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink); text-decoration: none; font: 700 1.0625rem/1.15 var(--font-display);
+}
+.feel-links a:active { background: var(--raised); }
+.feel-links a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink); }
+
+/* ---------- The barbell ---------------------------------------------------------------------- */
+.barbell { display: block; width: 100%; max-width: 22rem; height: auto; margin: 0 auto; overflow: visible; }
+.barbell .steel { fill: var(--muted); }
+.barbell .sleeve { fill: var(--faint); }
+.barbell .plate-20, .barbell .plate-15 { fill: var(--accent-deep); }
+.barbell .plate-10 { fill: var(--accent); }
+.barbell .plate-5 { fill: var(--ink); }
+.barbell .plate-2 { fill: var(--muted); }
+.barbell .plate-1 { fill: var(--warn); }
+.barbell text { font: 700 11px var(--font-display); text-anchor: middle; fill: var(--accent-ink); }
+.barbell .on-5 { fill: var(--bg); }
+/* Smaller on the logging screen, so the sets stay close to the top. */
+.log-card .barbell { max-width: 14rem; margin-top: 0.75rem; }
+.log-card { overflow: hidden; } /* plates slide in from outside the card */
+
+/* ---------- Logging: warm-up, suggestion, ticks, progress ---------------------------------------- */
+.warmup { margin: 0 0 1rem; padding: 0.75rem 0 0.75rem 0.875rem; border-left: 3px solid var(--warn); }
+.warmup p { margin: 0; }
+.nudge { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; padding: 0.25rem 0.25rem 0.25rem 0.75rem; background: var(--raised); border-radius: 4px; }
+.nudge p { margin: 0; padding: 0.5rem 0; line-height: 1.3; }
+.nudge .small { color: var(--muted); }
+.nudge .link-button { flex: none; min-height: var(--tap); padding: 0 0.75rem; }
+.log-card__done { color: var(--ok); font-weight: 600; font-size: var(--fs-meta); }
+.finish-bar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 3px; background: var(--accent);
+  transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform 320ms var(--ease-out);
+}
+.spark { position: fixed; z-index: 6; width: 8px; height: 8px; margin: -4px; background: var(--accent); pointer-events: none; }
+.spark--1 { background: var(--warn); } .spark--2 { background: var(--ink); }
+
+/* ---------- The ending ----------------------------------------------------------------------------- */
+.ending { max-width: 34rem; margin: 1.5rem 0 1.5rem; }
+.ending .barbell { margin: 0 0 1.5rem; }
+.ending h1 { font-size: 2.5rem; }
+.ending .lead { margin: 0; }
+
+/* ---------- A personal best ---------------------------------------------------------------------- */
+/* Gold is used for a new best and nothing else that's good news, so it stays rare. */
+.pb {
+  position: relative; max-width: 34rem; margin: 1rem 0; padding: 1rem;
+  background: linear-gradient(135deg, rgba(246, 196, 106, 0.2), rgba(246, 196, 106, 0.03) 70%), var(--surface);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.pb svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pb path { fill: none; stroke: var(--warn); stroke-width: 4; stroke-dasharray: 1; } /* half is clipped off: 2px */
+/* The heading comes first for screen readers and sits on the right for everyone else. */
+.pb__head { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.pb__head h2 { flex: none; margin: 0; color: var(--warn); font: 600 1rem/1.5 var(--font); }
+.pb__num { display: flex; align-items: baseline; gap: 0.625rem; margin: 0.375rem 0 0; font: 800 3.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pb__num b { display: inline-block; transform-origin: 0 80%; }
+.pb__num small { font: 600 1.25rem/1 var(--font-display); color: var(--muted); }
+.pb__up { margin: 0.5rem 0 0; color: var(--muted); }
+.pb__up strong { color: var(--ink); }
+.pb__more { list-style: none; display: grid; gap: 0.375rem; margin: 0.875rem 0 0; padding: 0.75rem 0 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.pb__more li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
+
+/* ---------- Motion ------------------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .greeting--fresh::before { animation: sunrise 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .greeting--fresh h1, .ending h1 { animation: rise-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .greeting--fresh .lead { animation: settle-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards; }
+  .ending h1 { animation-delay: 240ms; }
+  .ending .lead { animation: settle-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 420ms backwards; }
+  /* The card waits for the bar to be lifted. The number starts climbing at 1s (barbell.js),
+     and the gold edge runs round once it's there. */
+  .pb--fresh { animation: settle-in 320ms cubic-bezier(0.16, 1, 0.3, 1) 620ms backwards; }
+  .pb--fresh .pb__num b { animation: number-in 280ms ease-out 1460ms; }
+  .pb--fresh path { animation: edge 760ms cubic-bezier(0.65, 0, 0.35, 1) 1440ms backwards; }
+  .pb--fresh .pb__up { animation: settle-in 260ms var(--ease-out) 1560ms backwards; }
+  .pb--fresh .pb__more { animation: settle-in 260ms var(--ease-out) 1760ms backwards; }
+  .done--pop::before { animation: gem 240ms var(--ease-out); }
+  .pulse { animation: pulse-once 280ms var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .finish-bar::before { transition: none; } }
+@keyframes sunrise { from { opacity: 0; transform: translateY(150px) scale(0.8); } }
+/* The words come up from behind an edge, as if from under the floor. */
+@keyframes rise-in { from { transform: translateY(60%); clip-path: inset(0 0 100% 0); } to { transform: none; clip-path: inset(0 0 -20% 0); } }
+@keyframes settle-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes edge { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes number-in { 50% { transform: scale(1.09); } }
+@keyframes gem { 0% { transform: rotate(45deg) scale(0.7); } 60% { transform: rotate(45deg) scale(1.16); } 100% { transform: rotate(45deg); } }
+@keyframes pulse-once { 50% { transform: scale(1.03); } }
+
+@media (hover: hover) { .feel-links a:hover { background: var(--raised); } }

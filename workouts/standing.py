@@ -121,16 +121,17 @@ def _workouts(user, today, without=None) -> list[fs.Workout]:
         .order_by("session__started_at", "session_id", "position", "set_no")
         .values(
             "session_id", "session__started_at", "session__ended_at", "exercise_id", "exercise__name",
-            "exercise__muscle_group", "exercise__gym", "exercise__owner", "reps", "weight_kg",
+            "exercise__muscle_group", "exercise__gym", "exercise__owner", "reps", "weight_kg", "session__light",
         )
     )
     sessions = {}
     for r in rows:
-        day, minutes, entries = sessions.setdefault(
+        day, minutes, light, entries = sessions.setdefault(
             r["session_id"],
             (
                 timezone.localtime(r["session__started_at"]).date(),
                 (r["session__ended_at"] - r["session__started_at"]).total_seconds() / 60,
+                r["session__light"],
                 {},
             ),
         )
@@ -143,8 +144,8 @@ def _workouts(user, today, without=None) -> list[fs.Workout]:
         kg = None if r["weight_kg"] is None else float(r["weight_kg"])
         entries.setdefault((name, cardio), []).append((r["reps"], kg))
     return [
-        fs.Workout(day, tuple(fs.Entry(name, tuple(sets), cardio) for (name, cardio), sets in entries.items()), minutes)
-        for day, minutes, entries in sessions.values()
+        fs.Workout(day, tuple(fs.Entry(name, tuple(sets), cardio) for (name, cardio), sets in entries.items()), minutes, light)
+        for day, minutes, light, entries in sessions.values()
     ]
 
 
@@ -246,8 +247,8 @@ def _next_step(score, workouts, body, today) -> NextStep:
             return NextStep("area", area=area)
     area, (_, exercise) = min(best.items(), key=lambda item: item[1][0])
 
-    # Their heaviest set the last time they did it.
-    last = max((w for w in recent if any(e.exercise == exercise for e in w.entries)), key=lambda w: w.day)
+    # Their heaviest set the last time they did it, not counting light days if there's another.
+    last = max((w for w in recent if any(e.exercise == exercise for e in w.entries)), key=lambda w: (not w.light, w.day))
     reps, kg = max((s for e in last.entries if e.exercise == exercise for s in e.sets), key=lambda s: (s[1] or 0, s[0]))
     own = fs.BODYWEIGHT_SHARE.get(exercise, 0) * body.bodyweight
     cap = 30 if own else 12

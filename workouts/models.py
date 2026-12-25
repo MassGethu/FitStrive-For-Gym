@@ -42,6 +42,10 @@ class WorkoutSession(models.Model):
     )
     # True when the phone closed it after 12 hours without a Finish (M4).
     auto_closed = models.BooleanField(default=False)
+    # M16: the member chose the lighter version. Never used to fill in the next
+    # workout. For the member only: no trainer or owner page may show it, and
+    # the feeling itself isn't stored.
+    light = models.BooleanField(default=False)
     # Made on the phone when the workout starts. Sending the same workout
     # twice (a retry after a dropped connection) finds this and doesn't
     # create a duplicate.

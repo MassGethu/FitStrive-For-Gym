@@ -2,12 +2,13 @@
 {% load static %}
 {% block title %}Home{% endblock %}
 {% block page_class %}page--wide{% endblock %}
-{% block styles %}{% if member_gyms %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}{% endblock %}
+{% block styles %}{% if member_gyms %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}"><link rel="stylesheet" href="{% static 'workouts/workout.css' %}">{% endif %}{% endblock %}
 {% block content %}
-  <header class="page-head">
+  <header class="page-head{% if greeting %} greeting greeting--{{ greeting.light }}{% if greeting_is_new %} greeting--fresh{% endif %}{% endif %}">
     {% if owner_gym %}<p class="eyebrow">{{ owner_gym.name }}</p>{% elif only_member %}<p class="eyebrow">Member at {{ member_gyms|join:", " }}</p>{% endif %}
-    <h1>Hi, {{ user.get_short_name }}</h1>
-    <p class="lead">{% now "l, j F" %}</p>
+    {# M15: members are greeted with something true about their training (workouts/moments.py). #}
+    <h1>{% if greeting %}{{ greeting.title }}{% else %}Hi, {{ user.get_short_name }}{% endif %}</h1>
+    <p class="lead">{% if greeting %}{{ greeting.line }}{% else %}{% now "l, j F" %}{% endif %}</p>
   </header>
 
   {% if owner_gym %}

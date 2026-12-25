@@ -187,7 +187,7 @@ class LoginTests(TestCase):
         gym = Gym.objects.create(name="Iron Temple")
         GymRole.objects.create(user=self.user, gym=gym, role="member", status="active")
         self.client.force_login(self.user)
-        self.assertContains(self.client.get(reverse("core:home")), "Hi, Arjun")
+        self.assertContains(self.client.get(reverse("core:home")), "Welcome, Arjun")
 
 
 class LogoutTests(TestCase):

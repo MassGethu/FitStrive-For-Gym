@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load l10n static %}
 {% block title %}Today{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'workouts/workout.css' %}"><link rel="stylesheet" href="{% static 'workouts/travel.css' %}">{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
   <h1>Today</h1>
@@ -15,7 +16,22 @@
   <div id="start-options">
     {% if program %}
       <p class="lead">{{ program.name }}</p>
-      {% if suggested %}
+      {% if suggested and size %}
+        {# M16: the question is the start button, so it costs no extra tap. #}
+        <h2 id="feel-head">{{ suggested.name }}: how are you feeling?</h2>
+        {% if bar %}
+          <div class="bar-stage">
+            <svg class="barbell" id="today-bar" data-barbell="{{ bar.normal|unlocalize }}" viewBox="0 0 340 92" aria-hidden="true"></svg>
+            <p><span class="muted">{{ bar.name }}</span><strong id="today-kg">{{ bar.normal }} kg</strong></p>
+          </div>
+        {% endif %}
+        {% url 'workouts:workout' as start %}
+        <div class="feel" role="group" aria-labelledby="feel-head">
+          <a class="button button--secondary" href="{{ start }}?day={{ suggested.pk }}&amp;feel=strong"{% if bar %} data-feel-kg="{{ bar.strong|unlocalize }}"{% endif %}>Strong<span>More weight where you've earned it</span></a>
+          <a class="button" href="{{ start }}?day={{ suggested.pk }}"{% if bar %} data-feel-kg="{{ bar.normal|unlocalize }}"{% endif %}>Normal<span>Start with last time's weights</span></a>
+          <a class="button button--secondary" href="{{ start }}?day={{ suggested.pk }}&amp;feel=tired"{% if bar %} data-feel-kg="{{ bar.tired|unlocalize }}"{% endif %}>Tired or slept badly<span>An easier version of today</span></a>
+        </div>
+      {% elif suggested %}
         <a class="button button--big" href="{% url 'workouts:workout' %}?day={{ suggested.pk }}">
           Start {{ suggested.name }}
         </a>
@@ -53,5 +69,6 @@
 {% endblock %}
 {% block scripts %}
   {{ config|json_script:"log-config" }}
+  <script src="{% static 'workouts/barbell.js' %}" defer></script>
   <script src="{% static 'workouts/log.js' %}" defer></script>
 {% endblock %}

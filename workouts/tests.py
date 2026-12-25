@@ -207,7 +207,7 @@ class TodayTests(WorkoutTestCase):
     def test_today_page_shows_suggested_day_and_empty_workout(self):
         self.client.force_login(self.priya)
         response = self.client.get(reverse("workouts:today"))
-        self.assertContains(response, "Start Day A · Legs")
+        self.assertContains(response, "Day A · Legs: how are you feeling?")
         self.assertContains(response, "Start empty workout")
 
     def test_member_without_program_can_still_log(self):
@@ -285,7 +285,8 @@ class SummaryTests(WorkoutTestCase):
         session = self.log([{"reps": 5, "weight": 42.5}], days_ago=1)
         self.client.force_login(self.priya)
         response = self.client.get(reverse("workouts:session", args=[session.pk]) + "?done=1")
-        self.assertContains(response, "New personal best")
+        self.assertContains(response, "New best")
+        self.assertContains(response, "2.5 kg more")
         self.assertContains(response, "5 × 42.5 kg")
 
 

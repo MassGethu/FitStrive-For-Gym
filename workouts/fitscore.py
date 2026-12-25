@@ -118,6 +118,7 @@ class Workout:
     day: datetime.date
     entries: tuple
     minutes: int = 45
+    light: bool = False  # a tired day (M16); the score doesn't use it, the "next step" does
 
 
 @dataclass

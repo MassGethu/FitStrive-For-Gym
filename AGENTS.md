@@ -39,7 +39,7 @@ accounts/            custom User (email login), Consent, signup/login/reset
 gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home
 training/            Exercise (+ seed data, YouTube links), starters.py (ready-made programs), Template*, Program*, TrainerAssignment
-workouts/            WorkoutSession, SetLog, SessionComment, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws); leaderboard.py (LeaderboardEntry, opt-in)
+workouts/            WorkoutSession, SetLog, SessionComment, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws); leaderboard.py (LeaderboardEntry, opt-in); coaching.py (weight suggestions, light days, warm-up), moments.py (the greeting, the message after Finish)
 docs/PRD.md          the requirements
 ```
 
@@ -93,6 +93,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
 5. ✅ Logging screen (done Dec 13): Today screen, logging saved on the phone and sent once on Finish (`workouts/static/workouts/log.js`), summary with personal bests.
 6. ✅ History, progress, trainer views (done Dec 13): M5–M7, T5–T8 and the O9 last-workout column. Who sees workouts is decided in `core/permissions.py` (`own_sessions`, `sessions_visible_to`, `owner_activity`).
    Added Dec 18: starter programs (T9), exercise videos (T1) and the member's exercise guide (M8).
+   Added Dec 25: the greeting, the feeling start, weight suggestions, warm-up and ending (M15–M18). Only `WorkoutSession.light` is stored, never the feeling, and no trainer or owner page may show it.
 7. Permission tests and a real-phone walkthrough in every role. Tests done Dec 13: `core/tests.py` checks PRD section 7 row by row over HTTP, plus reassignment, leaving (the owner's "Remove from gym") and every private URL refusing logged-out visitors. Still to do: the real-phone walkthrough in `docs/WALKTHROUGH.md`.
 8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Testing host chosen Dec 15: Vercel (app) + Neon (Postgres), free tiers; steps and limits in `docs/DEPLOY.md`. Still to do: email service, and daily backups before the real gym's data goes in. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
 

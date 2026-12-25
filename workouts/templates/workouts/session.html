@@ -1,26 +1,41 @@
 {% extends "base.html" %}
-{% load static %}
+{% load l10n static %}
 {% block title %}{{ session.title }}{% endblock %}
 {% block page_class %}page--wide{% endblock %}
-{% block styles %}{% if just_finished %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}{% endblock %}
+{% block styles %}{% if just_finished %}<link rel="stylesheet" href="{% static 'workouts/standing.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'workouts/workout.css' %}">{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
   {% if just_finished %}<p class="eyebrow">Workout saved</p>{% endif %}
-  {% include "workouts/_session_head.html" %}
+  {% if ending %}
+    {# M18: the last thing they see (workouts/moments.py). #}
+    <div class="ending">
+      {% if ending.bar_kg %}<svg class="barbell" data-barbell="{{ ending.bar_kg|unlocalize }}" data-lift="{{ ending.kind }}" viewBox="0 0 340 92" aria-hidden="true"></svg>{% endif %}
+      <h1>{{ ending.title }}</h1>
+      <p class="lead">{{ ending.line }}</p>
+    </div>
+    <p class="muted">{{ session.title }} · {{ session.duration_minutes }} min</p>
+  {% else %}
+    {% include "workouts/_session_head.html" %}
+  {% endif %}
 
-  {% if just_finished %}{% include "workouts/_finish_score.html" %}{% endif %}
-
-  {% if new_bests %}
-    <section class="notice notice--best">
-      <h2 class="card__title">New personal best{{ new_bests|pluralize }}</h2>
-      <ul class="plain">
-        {% for b in new_bests %}
-          <li><strong>{{ b.name }}</strong> {% include "workouts/_set.html" with s=b.best %}
-            <span class="muted">(was {% include "workouts/_set.html" with s=b.previous_best %})</span></li>
-        {% endfor %}
-      </ul>
+  {% if best %}
+    {# M18: one best gets the big moment, the rest are listed. It moves only right after Finish. #}
+    <section class="pb{% if just_finished %} pb--fresh{% endif %}">
+      <svg aria-hidden="true"><path pathLength="1"/></svg>
+      <div class="pb__head"><h2>New best</h2><strong>{{ best.name }}</strong></div>
+      <p class="pb__num"><b data-from="{{ best.was|unlocalize }}" data-step="{{ best.step|unlocalize }}">{{ best.value|unlocalize }}</b> <small>{{ best.unit }}</small></p>
+      <p class="pb__up">{% if best.up %}<strong>{{ best.up }}</strong> than your last best{% else %}Your first time with weight{% endif %}</p>
+      {% if best.others %}
+        <ul class="pb__more">
+          {% for b in best.others %}
+            <li><span>{{ b.name }}</span> <span class="muted">{% include "workouts/_set.html" with s=b.best %}, was {% include "workouts/_set.html" with s=b.previous_best %}</span></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
     </section>
   {% endif %}
+
+  {% if just_finished %}{% include "workouts/_finish_score.html" %}{% endif %}
 
   {% if comments %}
     <section class="section section--tight">
@@ -44,3 +59,4 @@
     </p>
   {% endif %}
 {% endblock %}
+{% block scripts %}{% if ending.bar_kg or best %}<script src="{% static 'workouts/barbell.js' %}" defer></script>{% endif %}{% endblock %}

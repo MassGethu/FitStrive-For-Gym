@@ -85,6 +85,12 @@
   <div class="score__cta">
     {% if day and day_size %}
       <a class="score__go" href="{% url 'workouts:workout' %}?day={{ day.pk }}"><span>Start {{ day.name }}</span><span>{{ day_size }} exercise{{ day_size|pluralize }}</span></a>
+      {# M16: Start is a normal day. The other two answers are one tap too, so nobody is asked anything first. #}
+      <div class="feel-links" role="group" aria-label="Not a normal day?">
+        <p aria-hidden="true">Not a normal day? Start it to match.</p>
+        <a href="{% url 'workouts:workout' %}?day={{ day.pk }}&amp;feel=strong">Feeling strong</a>
+        <a href="{% url 'workouts:workout' %}?day={{ day.pk }}&amp;feel=tired">Tired or slept badly</a>
+      </div>
     {% elif day and day.program.is_member_made %}
       {# Starting a day with nothing in it opens an empty workout, so fill it first. #}
       <a class="score__go" href="{% url 'training:own_item_pick' day.program_id day.pk %}"><span>Add exercises to {{ day.name }}</span><span aria-hidden="true">→</span></a>

@@ -43,7 +43,9 @@ from memberships import services as membership_services
 from training import services as training_services
 from training.models import Program, ProgramDay
 
+from . import coaching
 from . import leaderboard as leaderboards
+from . import moments
 from . import services
 from . import standing as standings
 from .fitscore import RANKS
@@ -66,7 +68,8 @@ def today(request):
     return render(
         request,
         "workouts/today.html",
-        {"program": program, "days": days, "suggested": suggested, "recent": recent, "config": config},
+        {"program": program, "days": days, "suggested": suggested, "recent": recent, "config": config,
+         "size": suggested.items.count() if suggested else 0, "bar": services.first_bar(request.user, suggested)},
     )
 
 
@@ -90,6 +93,11 @@ def _active_day(person, day_id):
 
 def _logging_page(request, person, day, *, sync_url, back_url, page_url, logged_by=None):
     """The logging screen for `person`, logged by themselves or by their trainer."""
+    # M16: how they feel comes from the start button. A trainer isn't asked,
+    # and gets no suggestions or warm-up: they're standing next to the member.
+    coached = logged_by is None
+    feel = coaching.feeling(request.GET.get("feel")) if coached else coaching.NORMAL
+    plan = services.day_plan(person, day, feel, coached)
     config = {
         "mode": "workout",
         "storageKey": _storage_key(person, logged_by),
@@ -97,7 +105,9 @@ def _logging_page(request, person, day, *, sync_url, back_url, page_url, logged_
         "todayUrl": back_url,
         "loginUrl": f"{reverse('accounts:login')}?next={page_url}",
         "day": {"id": day.pk, "name": day.name} if day else None,
-        "exercises": services.day_plan(person, day),
+        "exercises": plan,
+        "light": feel == coaching.TIRED and bool(plan),
+        "warmUp": services.warm_up(day, plan) if coached else "",
         "catalog": services.exercise_catalog(person, viewer=logged_by),
         "history": services.history_prefill(person),
     }
@@ -175,12 +185,11 @@ def history(request):
     return render(request, "workouts/history.html", {"page": page})
 
 
-def _session_context(session, **extra):
-    blocks = services.summary(session)
+def _session_context(session, blocks=None, **extra):
+    blocks = blocks or services.summary(session)
     return {
         "session": session,
         "blocks": blocks,
-        "new_bests": [b for b in blocks if b.is_new_best],
         "set_count": sum(len(b.sets) for b in blocks),
         "comments": session.comments.all(),
         **extra,
@@ -192,6 +201,7 @@ def session_detail(request, pk):
     """M4/M5: one session with its sets, personal bests and any trainer comment."""
     session = get_object_or_404(own_sessions(request.user), pk=pk)
     just_finished = request.GET.get("done") == "1"
+    blocks = services.summary(session)
     now, before = standings.after_workout(request.user, session) if just_finished else (None, None)
     gained = now.score.total - before.score.total if now and now.rank and before.rank else 0
     return render(
@@ -199,7 +209,10 @@ def session_detail(request, pk):
         "workouts/session.html",
         _session_context(
             session,
+            blocks,
             just_finished=just_finished,
+            ending=moments.ending(session) if just_finished else None,
+            best=moments.best(blocks),
             standing=now,
             gained=gained,
             offer=services.plan_day_offer(session),

@@ -490,7 +490,7 @@ class OneActivePlanTests(OwnPlanTestCase):
     def test_today_works_the_same(self):
         plan = self.own_plan()
         self.client.force_login(self.priya)
-        self.assertContains(self.client.get(reverse("workouts:today")), "Start Push")
+        self.assertContains(self.client.get(reverse("workouts:today")), "Push: how are you feeling?")
         config = self.client.get(reverse("workouts:workout"), {"day": plan.days.first().pk}).context["config"]
         self.assertEqual(json.loads(json.dumps(config["exercises"]))[0]["name"], "Barbell bench press")
 

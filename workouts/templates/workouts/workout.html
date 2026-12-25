@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if day %}{{ day.name }}{% else %}Workout{% endif %}{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'workouts/workout.css' %}">
+  <link rel="stylesheet" href="{% static 'workouts/travel.css' %}">
+  {# blocking="render": don't show the page until log.js has drawn it, so the bar has somewhere to land. #}
+  {# Browsers without it ignore the word, and "defer" still runs both after the page is read. #}
+  <script src="{% static 'workouts/barbell.js' %}" defer blocking="render"></script>
+  <script src="{% static 'workouts/log.js' %}" defer blocking="render"></script>
+{% endblock %}
 {% block page_class %}page--narrow{% endblock %}
 {% block content %}
   {# Everything below #log is drawn by log.js from what's saved on this phone. #}
@@ -9,6 +17,10 @@
   {% if on_behalf %}<p class="eyebrow">Logging for {{ person.name }}</p>{% endif %}
   <h1 id="log-title">{% if day %}{{ day.name }}{% else %}Workout{% endif %}</h1>
   <p id="log-status" class="log-status" role="status" aria-live="polite"></p>
+
+  {# M18: both filled in by log.js, and gone once they've done their job. #}
+  <div id="warm-up" class="warmup" hidden><p><strong>Warm up first</strong></p><p class="muted" data-text></p></div>
+  <div id="easy-day" class="nudge" hidden><p>Showing up counts. Keep it easy today.</p><button type="button" class="link-button">Usual workout</button></div>
 
   <div id="log"><p class="muted">Loading…</p></div>
 
@@ -37,5 +49,4 @@
 {% endblock %}
 {% block scripts %}
   {{ config|json_script:"log-config" }}
-  <script src="{% static 'workouts/log.js' %}" defer></script>
 {% endblock %}

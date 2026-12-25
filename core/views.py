@@ -13,6 +13,7 @@ from core.services import pilot_report
 from gyms.models import Gym, GymRole
 from memberships.services import counts
 from training.services import clients_per_trainer
+from workouts.moments import greeting
 from workouts.services import active_program, suggested_day
 from workouts.standing import empty_map, standing
 
@@ -57,11 +58,16 @@ def home(request):
             "day": day,
             "day_size": day.items.count() if day else 0,
             "score_is_new": request.session.get("score_seen") != seen,
+            "greeting": greeting(user, day),
+            # The greeting moves once a day, on the first visit: people open home often.
+            "greeting_is_new": request.session.get("greeted_on") != str(timezone.localdate()),
             # Someone with another role gets a heading above their member section.
             "only_member": len(member_gyms) == len(roles),
         }
         if member["score_is_new"]:
             request.session["score_seen"] = seen
+        if member["greeting_is_new"]:
+            request.session["greeted_on"] = str(timezone.localdate())
     return render(
         request,
         "core/home.html",
