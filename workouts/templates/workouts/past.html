@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Add a past workout{% endblock %}
+{% block page_class %}page--narrow{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'workouts:today' %}">← Today</a></p>
+  <h1>Add a past workout</h1>
+  <p class="lead">Did it but forgot to log it? Pick the day, then fill in your sets as usual.</p>
+
+  {# GET: this only opens the logging screen. The workout is saved on Finish, like any other. #}
+  <form method="get" action="{% url 'workouts:workout' %}" class="form">
+    <div class="field"><fieldset>
+      <legend>Which day?</legend>
+      <div class="choices">
+        {% for d in dates %}
+          <label class="choice"><input type="radio" name="date" value="{{ d|date:'Y-m-d' }}" required{% if forloop.counter0 == 1 %} checked{% endif %}>
+            <span>{% if forloop.first %}Earlier today{% elif forloop.counter0 == 1 %}Yesterday{% else %}{{ d|date:"D j M" }}{% endif %}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset></div>
+    {% if days %}
+      <div class="field"><fieldset>
+        <legend>Which workout?</legend>
+        <div class="choices">
+          {% for day in days %}
+            <label class="choice"><input type="radio" name="day" value="{{ day.pk }}"{% if day == suggested %} checked{% endif %}> <span>{{ day.name }}</span></label>
+          {% endfor %}
+          <label class="choice"><input type="radio" name="day" value=""> <span>Something else</span></label>
+        </div>
+      </fieldset></div>
+    {% endif %}
+    <div class="field"><fieldset>
+      <legend>About how long?</legend>
+      <div class="choices">
+        {% for m in minutes %}
+          <label class="choice"><input type="radio" name="minutes" value="{{ m }}" required{% if m == 60 %} checked{% endif %}> <span>{{ m }} min</span></label>
+        {% endfor %}
+      </div>
+    </fieldset></div>
+    <button type="submit" class="button">Fill in my sets</button>
+  </form>
+{% endblock %}

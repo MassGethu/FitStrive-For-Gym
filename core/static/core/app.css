@@ -415,7 +415,11 @@ a.button.section { display: flex; }
 /* A long exercise name pushes the target to its own line instead of breaking it mid-way. */
 .log-card .section__head { flex-wrap: wrap; row-gap: 0.125rem; }
 .log-card .section__head .muted { white-space: nowrap; }
-.log-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; }
+/* Two add buttons side by side; "Remove exercise" goes under them when there's no room. */
+.log-card__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.75rem; }
+.log-card__foot .button { flex: 1 1 0; width: auto; padding: 0 0.75rem; white-space: nowrap; }
+.log-card__foot .link-button { margin-left: auto; }
+.log-status + .help { margin: -0.5rem 0 0.75rem; }
 .link-button--quiet { color: var(--muted); font-size: var(--fs-meta); white-space: nowrap; }
 .small { font-size: var(--fs-meta); }
 
@@ -424,6 +428,8 @@ a.button.section { display: flex; }
 /* The kg box is wider: 102.5 is longer than any rep count. */
 .set { display: grid; grid-template-columns: 1.25rem 1fr 1.25fr var(--tap) 2rem; align-items: center; gap: 0.375rem; }
 .set__no { color: var(--faint); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; text-align: center; }
+/* The word is wider than a number, so it borrows room from the card's padding. */
+.set--drop .set__no { margin-left: -0.625rem; font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
 .set__field { position: relative; display: block; }
 .set__field span { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); font-size: var(--fs-label); color: var(--faint); pointer-events: none; }
 .set .num {

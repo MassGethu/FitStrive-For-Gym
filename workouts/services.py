@@ -90,7 +90,8 @@ def last_sets(user, exercise_id) -> list[dict]:
     """
     The sets of this exercise from the person's most recent session with it.
     A light day (M16) is used only if there's nothing else, or one tired
-    evening would make the next workout too easy as well.
+    evening would make the next workout too easy as well. Drop sets (M20) are
+    left out: they belong to that day, not to the plan.
     """
     session = (
         own_sessions(user).filter(sets__exercise_id=exercise_id).order_by("light", "-started_at").first()
@@ -99,7 +100,7 @@ def last_sets(user, exercise_id) -> list[dict]:
         return []
     return [
         {"reps": s.reps, "weight": _num(s.weight_kg)}
-        for s in session.sets.filter(exercise_id=exercise_id).order_by("set_no")
+        for s in session.sets.filter(exercise_id=exercise_id, drop=False).order_by("set_no")
     ]
 
 
@@ -215,10 +216,10 @@ def exercise_catalog(user, viewer=None) -> list[dict]:
 
 
 def history_prefill(user) -> dict:
-    """exercise id -> last time's sets, for every exercise the person has logged. Light days last, as in last_sets."""
+    """exercise id -> last time's sets, for every exercise the person has logged. Light days last and no drop sets, as in last_sets."""
     latest = {}
     for s in (
-        SetLog.objects.filter(session__in=own_sessions(user))
+        SetLog.objects.filter(session__in=own_sessions(user), drop=False)
         .order_by("session__light", "-session__started_at", "set_no")
         .values("exercise_id", "session_id", "reps", "weight_kg")
     ):
@@ -234,6 +235,41 @@ def _num(value):
         return None
     value = Decimal(value)
     return int(value) if value == value.to_integral() else float(value)
+
+
+# --- Logging a missed day (M19) ---------------------------------------------------------------
+
+PAST_DAYS = 7  # further back, people are guessing their weights
+PAST_MINUTES = (20, 30, 45, 60, 90)
+
+
+def past_days() -> list[datetime.date]:
+    """The days a workout can still be added to: today, then back a week."""
+    today = timezone.localdate()
+    return [today - datetime.timedelta(days=ago) for ago in range(PAST_DAYS + 1)]
+
+
+def past_workout(date, minutes) -> dict | None:
+    """
+    The day and length picked on "Log a past workout", as the start and end the
+    logging screen will send. None if they aren't choices we offered.
+
+    Nobody is asked for a clock time, so an earlier day is saved at noon. Noon
+    also stays on the same date in every time zone near ours.
+    """
+    day = next((d for d in past_days() if d.isoformat() == date), None)
+    minutes = _int(minutes)
+    if day is None or minutes not in PAST_MINUTES:
+        return None
+    length = datetime.timedelta(minutes=minutes)
+    midnight = timezone.make_aware(datetime.datetime.combine(day, datetime.time()))
+    if day == timezone.localdate():
+        ended = timezone.now()
+        started = max(ended - length, midnight)
+    else:
+        started = midnight + datetime.timedelta(hours=12)
+        ended = started + length
+    return {"label": f"{day:%A} {day.day} {day:%B}", "startedAt": started.isoformat(), "endedAt": ended.isoformat()}
 
 
 # --- Saving a finished workout (M3, M4) ------------------------------------------------------
@@ -307,6 +343,8 @@ def record_session(user, data: dict, logged_by=None) -> SavedSession:
                     set_no=set_no,
                     reps=_reps(s.get("reps")),
                     weight_kg=_weight(s.get("weight")),
+                    # If the set it followed wasn't ticked, it's an ordinary first set.
+                    drop=s.get("drop") is True and set_no > 1,
                 )
             )
 
@@ -321,6 +359,9 @@ def record_session(user, data: dict, logged_by=None) -> SavedSession:
         auto_closed=bool(data.get("autoClosed")),
         # Only the member can say they're tired, never someone logging for them.
         light=data.get("light") is True and logged_by in (None, user),
+        # Only a label. The dates aren't limited to a week here: a phone may have
+        # been offline for longer, and refusing would strand a real workout on it.
+        added_later=data.get("addedLater") is True and logged_by in (None, user),
         client_id=client_id,
     )
     for row in rows:
@@ -387,7 +428,8 @@ def _day_items(session) -> list:
     by_exercise = {}
     for s in session.sets.select_related("exercise").order_by("position", "set_no"):
         # 0 reps is a failed attempt, not a target.
-        if s.reps and s.exercise_id in usable:
+        # A drop set is an extra on the day (M20), so it doesn't raise the target either.
+        if s.reps and not s.drop and s.exercise_id in usable:
             by_exercise.setdefault(s.exercise, []).append(s)
     return [(exercise, *_targets(sets)) for exercise, sets in by_exercise.items()]
 
@@ -635,13 +677,37 @@ def progress(sessions) -> list[ExerciseProgress]:
 
 
 def renumber_sets(session: WorkoutSession):
-    """After sets are deleted while editing, keep set numbers 1, 2, 3… per exercise."""
+    """
+    After sets are deleted while editing, keep set numbers 1, 2, 3… per
+    exercise. A drop set left in first place has nothing to drop from, so it
+    becomes an ordinary set.
+    """
     counters: dict[int, int] = {}
     for s in session.sets.order_by("position", "set_no", "pk"):
-        counters[s.position] = counters.get(s.position, 0) + 1
-        if s.set_no != counters[s.position]:
-            s.set_no = counters[s.position]
-            s.save(update_fields=["set_no"])
+        number = counters[s.position] = counters.get(s.position, 0) + 1
+        drop = s.drop and number > 1
+        if (s.set_no, s.drop) != (number, drop):
+            s.set_no, s.drop = number, drop
+            s.save(update_fields=["set_no", "drop"])
+
+
+def add_set(session: WorkoutSession, position, drop=False) -> SetLog | None:
+    """
+    M5: a set forgotten before Finish. Starts as a copy of that exercise's last
+    ordinary set (or, for a drop set, a lighter copy of its last set), to be
+    corrected on the same page. None if the exercise has no sets left or is full.
+    """
+    sets = list(session.sets.filter(position=position).select_related("exercise").order_by("set_no")) if position else []
+    if not sets or len(sets) >= MAX_SETS:
+        return None
+    last = sets[-1] if drop else next((s for s in reversed(sets) if not s.drop), sets[-1])
+    weight = last.weight_kg
+    if drop:
+        weight = coaching.drop_weight(_num(weight), coaching.uses_bar(last.exercise))
+    return SetLog.objects.create(
+        session=session, exercise=last.exercise, position=last.position, set_no=sets[-1].set_no + 1,
+        reps=last.reps, weight_kg=weight, drop=drop,
+    )
 
 
 # --- Trainer: client list and comments (T5, T7) ------------------------------------------------

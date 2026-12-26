@@ -15,8 +15,11 @@
   {% csrf_token %}
   <p class="crumb"><a href="{{ back_url }}">← {% if on_behalf %}{{ person.name }}{% else %}Today{% endif %}</a></p>
   {% if on_behalf %}<p class="eyebrow">Logging for {{ person.name }}</p>{% endif %}
+  {# M19: which day this is for. Filled in by log.js, so a resumed workout says it too. #}
+  <p id="log-past" class="eyebrow" hidden></p>
   <h1 id="log-title">{% if day %}{{ day.name }}{% else %}Workout{% endif %}</h1>
   <p id="log-status" class="log-status" role="status" aria-live="polite"></p>
+  <p id="tap-hint" class="help" hidden>Did more or fewer? Tap a number to change it.</p>
 
   {# M18: both filled in by log.js, and gone once they've done their job. #}
   <div id="warm-up" class="warmup" hidden><p><strong>Warm up first</strong></p><p class="muted" data-text></p></div>

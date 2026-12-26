@@ -24,6 +24,7 @@ STEP_KG = 2.5  # the smallest jump most gyms' plates and dumbbells allow
 MIN_KG = 12.5  # below this one step is more than a fifth heavier: too big a jump
 BREAK = datetime.timedelta(days=14)  # after this long away, start easy instead
 LIGHTER = 0.9
+DROP = 0.8
 BAR_KG = 20
 # Seeded as "barbell", but not lifted on a 20 kg straight bar.
 OTHER_BARS = {"EZ-bar curl", "Skull crusher", "T-bar row"}
@@ -75,7 +76,8 @@ def suggestion(user, item, feel) -> dict | None:
     )
     if not recent or timezone.now() - recent[0].started_at >= BREAK:
         return None
-    logged = [list(s.sets.filter(exercise=item.exercise_id)) for s in recent]
+    # Nor do drop sets, which are lighter on purpose.
+    logged = [list(s.sets.filter(exercise=item.exercise_id, drop=False)) for s in recent]
     tops = [max((float(s.weight_kg) for s in sets if s.weight_kg is not None), default=0) for sets in logged]
     kg = tops[0]
     if not kg:
@@ -123,6 +125,22 @@ def lighten(plan) -> list:
         [{**s, "weight": lighter_weight(s["weight"], block["bar"])} for s in block["sets"][:count]]
         for block, count in zip(plan, fewer)
     ]
+
+
+# --- Drop sets (M20) ----------------------------------------------------------------------------------
+
+
+def drop_weight(kg, bar=False):
+    """
+    About 20% less, rounded down to real plates. Only a starting point: the
+    member can type another. log.js has the same rule, because it works offline.
+    """
+    if not kg:
+        return kg
+    less = _round_down(kg * DROP) or kg  # 2.5 kg has nowhere lighter to go
+    if bar and kg >= BAR_KG:
+        less = max(less, BAR_KG)
+    return _tidy(less)
 
 
 # --- Warm-up (M18) -----------------------------------------------------------------------------------

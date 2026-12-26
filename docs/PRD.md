@@ -102,10 +102,10 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
 | M1 | Today screen | Shows the active program's days with the suggested next day (the one after the last one logged). A "Start empty workout" option is always there. |
-| M2 | Fast set logging | Each set is pre-filled with last time's reps and weight for that exercise, or the target if there's no history. One tap marks it done. Tapping the numbers lets you edit them. You can add or remove sets and add exercises mid-session. |
+| M2 | Fast set logging | Each set is pre-filled with last time's reps and weight for that exercise, or the target if there's no history. One tap marks it done. Tapping the numbers lets you edit them. You can add or remove sets and add exercises mid-session. A line above the sets says the numbers can be tapped, until the first one is ticked. |
 | M3 | Survives bad network | An in-progress session is saved on the phone after every change and sent to the server on Finish. Closing the browser and reopening it resumes the session. If the network is down on Finish, it retries and shows "saved on this phone, not yet synced". |
 | M4 | Finish and summary | Finishing records start/end time and shows the session summary plus any new personal bests. An unfinished session older than 12 hours is closed automatically, keeping what was logged. |
-| M5 | History | A list of past sessions. Each opens with its sets and any trainer comment. A member can edit or delete their own sessions. |
+| M5 | History | A list of past sessions. Each opens with its sets and any trainer comment. A member can edit or delete their own sessions, and add a set they forgot to an exercise in it. |
 | M6 | Progress | Per exercise: best weight × reps, a simple chart of the best set per session, and "vs your first session". Weekly: sessions this week and the last 4 weeks. No streaks, and a rest day is never shown as a miss. |
 | M7 | My trainer / my gym | Shows the trainer's name, the membership plan and end date. |
 | M8 | Exercise guide (added Dec 18) | The exercise library, read-only, with the how-to videos: the seeded list plus the member's own gym's exercises. |
@@ -115,6 +115,8 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M16 | How are you feeling? (added Dec 25) | The question *is* the start button, so it adds no tap: Strong, Normal, or Tired or slept badly. Home's Start button means Normal, with the other two under it. **Tired** fills in weights about 10% lighter and one set fewer, and one tap puts the usual workout back. It never cuts a workout below the 6 sets the FitScore needs to count a visit. A light day is never used to fill in the next workout. Only "this was a light day" is stored, never the feeling, and no trainer or owner page shows it. |
 | M17 | "Try 42.5 kg today" (added Dec 25) | A suggestion on the exercise. On a Strong day it's already filled in, because the member has just seen it on the bar and chosen it, and one tap undoes it. On a Normal day it's only offered: one tap to use, one to undo, and ignoring it changes nothing. It adds 2.5 kg after every target rep was done last time (Strong) or two workouts in a row (Normal). None on a tired day, after 14 days or more without the exercise, below 12.5 kg, or when a trainer logs for the member. **The trainer's weight wins:** if they set a target weight, that is the only weight suggested, and never more than it. |
 | M18 | Warm-up, barbell and finish (added Dec 25) | A workout from the plan opens with a warm-up line that goes away at the first ticked set; warm-ups aren't logged. Barbell exercises show the plates to load, counting a 20 kg bar. The summary after Finish opens with a message that fits the day: went heavier, tired but came, or done. A new personal best comes right after it, large and in gold; if there are several, one is large and the rest are listed. Everything works without motion for people who turn it off. |
+| M19 | Add a past workout (added Dec 27) | For a workout done but not logged. A quiet link on Today asks which day (today or the last 7), which workout, and about how long, then opens the usual logging screen, with no feeling question, suggestions or warm-up. It counts like any other workout, on the day it was done. Its page says "Added later" and shows no clock time, to the member and their trainer. Members only: a trainer can't add one for a client. |
+| M20 | Drop sets (added Dec 27) | "+ Drop set" next to "+ Add set": a set done straight after another with less weight. It goes under the last ticked set, starts about 20% lighter with the same reps, and can be changed. It's marked "Drop" and counts as a set, but isn't used to fill in the next workout, in "Try 42.5 kg today", or in the targets of a saved plan day. Trainers can't plan them. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -176,9 +178,9 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | Exercise | name, muscle\_group, equipment, gym, owner (both null = seeded; gym = that gym's; owner = private to that member) | Global, Gym or User |
 | Template → TemplateDay → TemplateExercise | trainer, name / order / targets | Trainer |
 | Program → ProgramDay → ProgramExercise | user, assigned\_by, source\_template, gym, status (active / archived), targets | User |
-| WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by, light | User |
+| WorkoutSession | user, program\_day (nullable), gym (nullable, context only), started\_at, ended\_at, logged\_by, light, added\_later | User |
 | LeaderboardEntry | user, gym, name, terms (wording version), joined\_at | User + Gym |
-| SetLog | session, exercise, set\_no, reps, weight\_kg | User (via session) |
+| SetLog | session, exercise, set\_no, reps, weight\_kg, drop | User (via session) |
 | SessionComment | session, author, text | User (via session) |
 
 Notes:

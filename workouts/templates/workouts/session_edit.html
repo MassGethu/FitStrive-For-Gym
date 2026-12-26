@@ -3,26 +3,33 @@
 {% block content %}
   <p class="crumb"><a href="{% url 'workouts:session' session.pk %}">← {{ session.title }}</a></p>
   <h1>Edit sets</h1>
-  <p class="lead">{{ session.started_at|date:"l j M" }}. Fix a number, or tick Remove to drop a set.</p>
+  <p class="lead">{{ session.started_at|date:"l j M" }}. Fix a number, add a set you forgot, or tick Remove.</p>
 
   <form method="post" class="form">
     {% csrf_token %}
     {{ formset.management_form }}
+    {# Enter in a field presses the form's first button. Without this one that would be "+ Add set". #}
+    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Save changes</button>
     {% if formset.non_form_errors %}<p class="error">{{ formset.non_form_errors|join:" " }}</p>{% endif %}
     {% for form in formset %}
       {% ifchanged form.instance.position %}
-        {% if not forloop.first %}</ol></article>{% endif %}
         <article class="card"><h2 class="card__title">{{ form.instance.exercise.name }}</h2><ol class="sets">
       {% endifchanged %}
-      <li class="set set--edit">
+      <li class="set set--edit{% if form.instance.drop %} set--drop{% endif %}" id="set-{{ form.instance.pk }}">
         {{ form.id }}
-        <span class="set__no">{{ form.instance.set_no }}</span>
+        <span class="set__no">{% if form.instance.drop %}Drop{% else %}{{ form.number }}{% endif %}</span>
         <label class="set__field">{{ form.reps }}<span>reps</span></label>
         <label class="set__field">{{ form.weight_kg }}<span>kg</span></label>
         <label class="remove-check">{{ form.DELETE }} Remove</label>
         {% if form.errors %}<p class="error set__error">{% for field, errors in form.errors.items %}{{ errors|join:" " }} {% endfor %}</p>{% endif %}
       </li>
-      {% if forloop.last %}</ol></article>{% endif %}
+      {% if form.is_last %}
+        </ol>
+        <div class="log-card__foot">
+          <button type="submit" name="add_set" value="{{ form.instance.position }}" class="button button--secondary button--small">+ Add set</button>
+          <button type="submit" name="add_drop" value="{{ form.instance.position }}" class="button button--secondary button--small">+ Drop set</button>
+        </div></article>
+      {% endif %}
     {% empty %}
       <p class="empty">This workout has no sets.</p>
     {% endfor %}

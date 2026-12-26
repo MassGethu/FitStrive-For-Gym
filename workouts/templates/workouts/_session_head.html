@@ -1,7 +1,9 @@
 {# Title line for one session. Needs `session` and `set_count`. #}
 <h1>{{ session.title }}</h1>
 <p class="lead">
-  {{ session.started_at|date:"l j M, g:i A" }} · {{ session.duration_minutes }} min · {{ set_count }} set{{ set_count|pluralize }}
+  {# M19: an added-later workout has a day, but its clock time was never asked for. #}
+  {% if session.added_later %}{{ session.started_at|date:"l j M" }} · about {{ session.duration_minutes }} min{% else %}{{ session.started_at|date:"l j M, g:i A" }} · {{ session.duration_minutes }} min{% endif %} · {{ set_count }} set{{ set_count|pluralize }}
   {% if session.logged_by_id and session.logged_by_id != session.user_id %}<br>Logged by {{ session.logged_by.name }}{% endif %}
+  {% if session.added_later %}<br>Added later{% endif %}
   {% if session.auto_closed %}<br>Closed automatically after 12 hours; the sets logged are kept.{% endif %}
 </p>

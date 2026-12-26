@@ -13,7 +13,7 @@
       <h1>{{ ending.title }}</h1>
       <p class="lead">{{ ending.line }}</p>
     </div>
-    <p class="muted">{{ session.title }} · {{ session.duration_minutes }} min</p>
+    <p class="muted">{{ session.title }} · {% if session.added_later %}{{ session.started_at|date:"l j M" }} · about {% endif %}{{ session.duration_minutes }} min</p>
   {% else %}
     {% include "workouts/_session_head.html" %}
   {% endif %}

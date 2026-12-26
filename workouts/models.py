@@ -46,6 +46,11 @@ class WorkoutSession(models.Model):
     # workout. For the member only: no trainer or owner page may show it, and
     # the feeling itself isn't stored.
     light = models.BooleanField(default=False)
+    # M19: logged after the day it happened. The day is right but the time isn't
+    # known, so pages show the date and "Added later" instead of a clock time.
+    # db_default (here and on SetLog.drop) lets the version of the site that is
+    # still live keep saving workouts between running the migration and deploying.
+    added_later = models.BooleanField(default=False, db_default=False)
     # Made on the phone when the workout starts. Sending the same workout
     # twice (a retry after a dropped connection) finds this and doesn't
     # create a duplicate.
@@ -82,6 +87,9 @@ class SetLog(models.Model):
         max_digits=6, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(0), MaxValueValidator(1000)],
     )
+    # M20: done straight after the set before it, with less weight and no rest.
+    # Never the first set of an exercise (services.renumber_sets).
+    drop = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ["position", "set_no"]

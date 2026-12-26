@@ -8,6 +8,7 @@ urlpatterns = [
     # Member (M1-M7)
     path("log/", views.today, name="today"),
     path("log/workout/", views.workout, name="workout"),
+    path("log/past/", views.past, name="past"),
     path("log/sync/", views.sync, name="sync"),
     path("log/history/", views.history, name="history"),
     path("log/sessions/<int:pk>/", views.session_detail, name="session"),
