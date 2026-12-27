@@ -37,9 +37,10 @@
 
   {% if just_finished %}{% include "workouts/_finish_score.html" %}{% endif %}
 
-  {% if comments %}
+  {% if comments or reactions %}
     <section class="section section--tight">
       <h2 class="subhead">From your trainer</h2>
+      {% for r in reactions %}<p class="reacted"><span role="img" aria-label="{{ r.get_kind_display }}">{{ r.emoji }}</span> {{ r.author_name }}</p>{% endfor %}
       {% include "workouts/_comments.html" %}
     </section>
   {% endif %}

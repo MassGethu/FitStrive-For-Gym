@@ -15,6 +15,8 @@
   "use strict";
 
   var AUTO_CLOSE_MS = 12 * 60 * 60 * 1000; // M4: 12 hours
+  // M21, in seconds: heavy barbell sets need longer. The buttons go up and down in steps.
+  var REST_BAR = 150, REST_OTHER = 90, REST_STEP = 30, REST_MIN = 30, REST_MAX = 300;
   var RETRY_DELAYS = [5000, 15000, 30000, 60000]; // then every minute
 
   var configEl = document.getElementById("log-config");
@@ -116,6 +118,7 @@
   // One drawing per exercise, kept while the cards are redrawn, so a plate
   // only slides when the weight really changes.
   var bars = new WeakMap();
+  var stripped = null; // M22: the exercise whose plates came off after the last set
 
   var state = autoCloseIfStale(load());
   if (!state) {
@@ -222,6 +225,8 @@
         reps.value = String(set.reps);
         weight.value = set.weight == null ? "" : String(set.weight);
       }
+      restAfter(set.done ? exercise : null);
+      openRest(false);
       changed();
       // Only this row changes. Redrawing every card here would make the most
       // common tap the slowest, and cut its animation short.
@@ -231,6 +236,7 @@
       done.closest(".set").classList.toggle("set--done", set.done);
       if (set.done && allDone(exercise)) FitBar.sparks(done, 9, 60);
       setsChanged(exercise, done.closest(".log-card"));
+      if (set.done && planned() && !setsLeft().length) lastSetDone(exercise);
     });
     remove.addEventListener("click", function () {
       var at = exercise.sets.indexOf(set), row = remove.closest(".set"), card = row.closest(".log-card");
@@ -318,9 +324,157 @@
     return exercise.sets.length > 0 && exercise.sets.every(function (s) { return s.done; });
   }
 
+  // --- Rest and the last set (M21, M22) ---------------------------------------------------------
+
+  // Every set not ticked yet, in order, as {exercise, set}.
+  function setsLeft() {
+    var left = [];
+    state.exercises.forEach(function (ex) {
+      ex.sets.forEach(function (s) { if (!s.done) left.push({ exercise: ex, set: s }); });
+    });
+    return left;
+  }
+
+  function rowOf(exercise, set) {
+    var card = root.children[state.exercises.indexOf(exercise)];
+    return card ? card.querySelectorAll(".set:not([inert])")[exercise.sets.indexOf(set)] : null;
+  }
+
+  // The rest started now, after a set of this exercise; null means no rest. It's
+  // kept with the workout as a time, not a countdown, so a locked phone or a
+  // reload still shows the right number. A missed day (M19) has no rests.
+  function restAfter(exercise) {
+    state.exercises.forEach(function (ex) { delete ex.restSince; });
+    if (exercise && !state.past) exercise.restSince = Date.now();
+  }
+
+  // How long to rest after a set of this exercise: what this person chose last
+  // time on this phone, or else the usual. It has its own localStorage entry, because
+  // the workout's one is deleted once it's sent.
+  var restKey = config.storageKey + ".rest";
+  function restChoices() {
+    try { return JSON.parse(localStorage.getItem(restKey)) || {}; } catch (e) { return {}; }
+  }
+  function restLength(exercise) {
+    return restChoices()[exercise.exerciseId] || (exercise.bar ? REST_BAR : REST_OTHER);
+  }
+  function changeRest(exercise, by) {
+    var choices = restChoices();
+    choices[exercise.exerciseId] = Math.min(REST_MAX, Math.max(REST_MIN, restLength(exercise) + by));
+    localStorage.setItem(restKey, JSON.stringify(choices));
+    showRest(); // the ring now fills towards the new time, counting what's already been rested
+  }
+
+  // The set being rested for: the next one in the same exercise, or else in the
+  // ones after it, or else one skipped earlier.
+  function restingFor() {
+    var at = state.finishedAt ? -1 : state.exercises.findIndex(function (ex) { return ex.restSince; });
+    if (at === -1) return null;
+    var left = setsLeft();
+    var next = left.find(function (l) { return state.exercises.indexOf(l.exercise) >= at; }) || left[0];
+    // A drop set (M20) is done straight away, so there's no rest before it.
+    // `after` is the exercise just done: it decides how long the rest is.
+    return next && !next.set.drop ? { exercise: next.exercise, set: next.set, after: state.exercises[at] } : null;
+  }
+
+  // One ring, moved to whichever set is next. It's the tick's own diamond, one size up.
+  var ring = document.createElementNS("http://www.w3.org/2000/svg", "svg"), restTimer = null, wasResting = false;
+  ring.setAttribute("class", "ring");
+  ring.setAttribute("viewBox", "0 0 48 48");
+  ring.setAttribute("aria-hidden", "true");
+  ring.innerHTML = '<rect x="7" y="7" width="34" height="34" rx="5"/><rect class="ring__fill" x="7" y="7" width="34" height="34" rx="5" pathLength="1"/>';
+
+  function clock(seconds) { return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"); }
+
+  // Tapping the time opens −30 / +30 above it. They close again at the next tick.
+  var restBtn = document.getElementById("rest-time"), restPanel = document.getElementById("rest-panel");
+  function openRest(open) {
+    if (open && restPanel.hidden) {
+      FitBar.move(restPanel, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+    }
+    restPanel.hidden = !open;
+    restBtn.setAttribute("aria-expanded", String(open));
+  }
+  restBtn.addEventListener("click", function () { openRest(restPanel.hidden); });
+  restPanel.querySelectorAll("button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var next = restingFor();
+      if (next) changeRest(next.after, Number(button.dataset.step) * REST_STEP);
+    });
+  });
+
+  function showRest() {
+    var next = restingFor(), total = next ? restLength(next.after) : 0;
+    // max and min: the phone's clock can be changed in the middle of a rest.
+    var part = next ? Math.min(1, Math.max(0, (Date.now() - next.after.restSince) / (total * 1000))) : 0;
+    var resting = !!next && part < 1;
+    if (next) {
+      var done = rowOf(next.exercise, next.set).querySelector(".done");
+      if (ring.parentNode !== done) {
+        done.appendChild(ring);
+        FitBar.move(ring, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+      }
+      ring.lastElementChild.style.strokeDashoffset = 1 - part;
+      ring.parentNode.classList.toggle("done--ready", part === 1);
+      if (part === 1 && wasResting) {
+        FitBar.move(ring, [{ transform: "none" }, { transform: "scale(1.22)", offset: 0.4 }, { transform: "none" }], { duration: 420, easing: "ease-in-out" });
+      }
+    } else ring.remove();
+    root.querySelectorAll(".done--ready").forEach(function (b) { if (!next || b !== ring.parentNode) b.classList.remove("done--ready"); });
+
+    restBtn.textContent = resting ? "Rest " + clock(Math.ceil(total * (1 - part)))
+      : next ? "Ready" : planned() && !state.finishedAt && !setsLeft().length ? "All done" : "";
+    restBtn.hidden = !restBtn.textContent;
+    restBtn.disabled = !next; // "All done" is only a message
+    if (!next) openRest(false);
+    else {
+      var words = "Rest after " + next.after.name + ": " + clock(total), text = document.getElementById("rest-length");
+      if (text.textContent !== words) text.textContent = words; // read out when it changes, not four times a second
+      restPanel.querySelectorAll("button").forEach(function (button) {
+        button.setAttribute("aria-disabled", String(total === (button.dataset.step < 0 ? REST_MIN : REST_MAX)));
+      });
+    }
+    document.getElementById("rest-over").textContent = next && !resting ? "Rest is over" : "";
+
+    wasResting = resting;
+    if (resting && !restTimer) restTimer = setInterval(showRest, 250);
+    if (!resting) { clearInterval(restTimer); restTimer = null; }
+  }
+
+  // M22 is for a planned day only. In an empty workout every finished exercise
+  // would look like the end, and a missed day (M19) ended long ago.
+  function planned() { return !!state.programDayId && !state.past; }
+
+  var lastLabel = el("p", { className: "set__last" }), lastSet = null;
+
+  function showLast() {
+    var left = setsLeft(), sets = 0;
+    state.exercises.forEach(function (ex) { sets += ex.sets.length; });
+    if (left.length === 1 && sets > 1) lastSet = left[0];
+    else if (left.length || (lastSet && lastSet.exercise.sets.indexOf(lastSet.set) === -1)) lastSet = null;
+    var row = lastSet && planned() && !state.finishedAt ? rowOf(lastSet.exercise, lastSet.set) : null;
+    if (!row) { lastLabel.remove(); return; }
+    lastLabel.textContent = left.length ? "Last one" : "Done for today";
+    if (lastLabel.parentNode !== row) row.prepend(lastLabel);
+  }
+
+  var glowTimer = null;
+  function lastSetDone(exercise) {
+    var svg = bars.get(exercise), glow = document.getElementById("finish-glow");
+    if (svg) { stripped = exercise; FitBar.strip(svg); }
+    clearTimeout(glowTimer);
+    glowTimer = setTimeout(function () {
+      if (setsLeft().length || state.finishedAt) return; // unticked, or finished already
+      FitBar.move(glow, [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none", offset: 0.35 }, { opacity: 0, transform: "scale(1.15)" }], { duration: 900, easing: "ease-out" });
+      FitBar.move(finishBtn, [{ transform: "none" }, { transform: "scale(1.05)", offset: 0.35 }, { transform: "none" }], { duration: 500, easing: "ease-in-out" });
+    }, 760);
+  }
+
   // M18: the plates for the next set, or for the last one when all are done.
   function drawBar(exercise) {
     if (!exercise.bar) return null;
+    if (stripped && setsLeft().length) stripped = null; // there's more to do after all
+    if (stripped === exercise) return bars.get(exercise);
     var next = exercise.sets.find(function (s) { return !s.done; }) || exercise.sets[exercise.sets.length - 1];
     var kg = next ? next.weight : null; // every set can be removed
     var svg = bars.get(exercise);
@@ -452,6 +606,8 @@
     document.getElementById("tap-hint").hidden = done > 0 || !all || !!state.finishedAt;
     warmUp.hidden = !state.warmUp || done > 0 || !!state.finishedAt;
     document.getElementById("easy-day").hidden = !state.light || !!state.finishedAt;
+    showRest();
+    showLast();
   }
 
   // M16: back to the usual workout. Sets already done stay as they were logged.

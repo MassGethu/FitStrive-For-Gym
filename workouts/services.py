@@ -779,3 +779,43 @@ def save_comment(session: WorkoutSession, trainer, text: str):
         session=session, author=trainer, defaults={"text": text, "author_name": trainer.name}
     )
     return comment
+
+
+def save_reaction(session: WorkoutSession, trainer, kind: str):
+    """
+    T10: set, change or (with an empty kind) remove this trainer's reaction.
+    Only the member's trainer, while assigned, may react.
+    """
+    from core.permissions import is_assigned_trainer
+
+    from .models import SessionReaction
+
+    if not is_assigned_trainer(trainer, session.user):
+        raise PermissionError("Only the member's current trainer can react.")
+    if not kind:
+        SessionReaction.objects.filter(session=session, author=trainer).delete()
+        return None
+    reaction, _ = SessionReaction.objects.update_or_create(
+        session=session, author=trainer,
+        defaults={"kind": kind, "author_name": trainer.name, "created_at": timezone.now()},
+    )
+    return reaction
+
+
+def fresh_reaction(user):
+    """
+    T10: the newest trainer reaction since the person last saved a workout, for
+    their home, or None. Logging the next workout clears it from home; it stays
+    on its own workout. "Last saved", not "latest day": it may be a missed day (M19).
+    """
+    from .models import SessionReaction
+
+    last = own_sessions(user).order_by("-created_at").first()
+    if last is None:
+        return None
+    return (
+        SessionReaction.objects.filter(session__in=own_sessions(user), created_at__gt=last.created_at)
+        .select_related("session", "author")
+        .order_by("-created_at")
+        .first()
+    )

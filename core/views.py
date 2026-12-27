@@ -14,7 +14,7 @@ from gyms.models import Gym, GymRole
 from memberships.services import counts
 from training.services import clients_per_trainer
 from workouts.moments import greeting
-from workouts.services import active_program, suggested_day
+from workouts.services import active_program, fresh_reaction, suggested_day
 from workouts.standing import empty_map, standing
 
 
@@ -49,6 +49,8 @@ def home(request):
         program = active_program(user)
         day = suggested_day(user, program) if program else None
         where = standing(user)
+        reaction = fresh_reaction(user)
+        reaction_key = f"{reaction.pk}:{reaction.kind}" if reaction else ""
         # The trail (or the plates) moves only when there's something new to
         # show: the first look at a new score or a new view, not every visit.
         seen = f"{where.profile.view}:{where.score.total}" if where else "none"
@@ -61,11 +63,16 @@ def home(request):
             "greeting": greeting(user, day),
             # The greeting moves once a day, on the first visit: people open home often.
             "greeting_is_new": request.session.get("greeted_on") != str(timezone.localdate()),
+            "reaction": reaction,
+            # T10: it lands once; after that it's just there.
+            "reaction_is_new": request.session.get("reaction_seen", "") != reaction_key,
             # Someone with another role gets a heading above their member section.
             "only_member": len(member_gyms) == len(roles),
         }
         if member["score_is_new"]:
             request.session["score_seen"] = seen
+        if member["reaction_is_new"]:
+            request.session["reaction_seen"] = reaction_key
         if member["greeting_is_new"]:
             request.session["greeted_on"] = str(timezone.localdate())
     return render(

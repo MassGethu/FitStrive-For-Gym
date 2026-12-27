@@ -11,7 +11,7 @@
         <li>
           <a class="list__row list__link" href="{% url 'workouts:session' s.pk %}">
             <span><strong>{{ s.title }}</strong><br>
-              <span class="muted">{{ s.set_count }} set{{ s.set_count|pluralize }}{% if s.comments.all %} · trainer comment{% endif %}</span></span>
+              <span class="muted">{{ s.set_count }} set{{ s.set_count|pluralize }}{% if s.comments.all %} · trainer comment{% endif %}{% for r in s.reactions.all %} · <span role="img" aria-label="{{ r.author_name }}: {{ r.get_kind_display }}">{{ r.emoji }}</span>{% endfor %}</span></span>
             <span class="muted">{{ s.started_at|date:"D j M" }}</span>
           </a>
         </li>

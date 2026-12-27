@@ -128,6 +128,43 @@ class SessionComment(models.Model):
         return f"{self.author_name}: {self.text[:40]}"
 
 
+class SessionReaction(models.Model):
+    """
+    T10: a trainer's one-tap reaction to a logged session. One per trainer per
+    session; choosing another replaces it. Like a comment, it belongs with the
+    session, so the member keeps it when the trainer changes.
+    """
+
+    class Kind(models.TextChoices):
+        STRONG = "strong", "Strong"
+        CLAP = "clap", "Well done"
+        FIRE = "fire", "On fire"
+
+    # The word is stored, not the emoji, so the picture can change later.
+    EMOJI = {Kind.STRONG: "💪", Kind.CLAP: "👏", Kind.FIRE: "🔥"}
+
+    session = models.ForeignKey(WorkoutSession, on_delete=models.CASCADE, related_name="reactions")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    # Kept so the member still sees who it was from if the author's account goes.
+    author_name = models.CharField(max_length=150)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # When this reaction was chosen: changing it counts as a new one.
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "author"], name="one_reaction_per_trainer_per_session"),
+        ]
+
+    def __str__(self):
+        return f"{self.author_name}: {self.get_kind_display()}"
+
+    @property
+    def emoji(self) -> str:
+        return self.EMOJI[self.kind]
+
+
 # --- FitScore settings (M13) -------------------------------------------------------------------
 
 

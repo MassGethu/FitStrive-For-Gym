@@ -27,6 +27,7 @@ urlpatterns = [
     path("log/exercises/", views.exercise_guide, name="exercise_guide"),
     # Trainer, for one client (T6-T8)
     path("train/clients/<int:user_id>/sessions/<int:pk>/", views.client_session, name="client_session"),
+    path("train/clients/<int:user_id>/sessions/<int:pk>/react/", views.client_react, name="client_react"),
     path("train/clients/<int:user_id>/progress/", views.client_progress, name="client_progress"),
     path("train/clients/<int:user_id>/log/", views.client_workout, name="client_workout"),
     path("train/clients/<int:user_id>/log/sync/", views.client_sync, name="client_sync"),

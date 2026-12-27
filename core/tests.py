@@ -71,6 +71,7 @@ class SectionSevenTestCase(TestCase):
         # One logged session, 5 × 63.5 kg (a weight to look for on pages), with Tara's comment.
         self.session = self.log(self.priya, Decimal("63.5"))
         workout_services.save_comment(self.session, self.tara, "Lovely depth")
+        workout_services.save_reaction(self.session, self.tara, "strong")
         self.rahuls_session = self.log(self.rahul, Decimal("20"))
 
     def person(self, email, name, role, gym=None, **extra):
@@ -253,6 +254,21 @@ class SessionRowTests(SectionSevenTestCase):
             self.assertContains(page, "Last workout")
             self.assertNotContains(page, "63.5")
             self.assertNotContains(page, "Lovely depth")
+            self.assertNotContains(page, "💪")
+
+    def test_only_the_assigned_trainer_reacts(self):
+        url = reverse("workouts:client_react", args=[self.priya.pk, self.session.pk])
+        for user, code in ((self.tom, 404), (self.tina, 404), (self.olga, 403), (self.otto, 403), (self.priya, 403),
+                           (self.rahul, 403), (None, 302), (self.tara, 302)):
+            with self.subTest(user=user and user.name):
+                self.client.logout()
+                if user:
+                    self.client.force_login(user)
+                self.assertEqual(self.client.post(url, {"kind": "fire"}).status_code, code)
+        self.assertEqual([(r.author, r.kind) for r in self.session.reactions.all()], [(self.tara, "fire")])
+        # Nor another member's session through a client's address.
+        other = reverse("workouts:client_react", args=[self.priya.pk, self.rahuls_session.pk])
+        self.assertEqual(self.as_(self.tara).post(other, {"kind": "fire"}).status_code, 404)
 
     def test_log_on_behalf_only_for_own_clients(self):
         url = reverse("workouts:client_sync", args=[self.priya.pk])
@@ -316,6 +332,14 @@ class ReassignmentTests(SectionSevenTestCase):
         client = self.as_(self.priya)
         self.assertContains(client.get(reverse("workouts:program")), "Strength base")
         self.assertContains(client.get(self.urls["own_session"]), "Lovely depth")
+        self.assertContains(client.get(self.urls["own_session"]), "💪")
+
+    def test_old_trainer_cant_react_and_new_one_starts_fresh(self):
+        url = reverse("workouts:client_react", args=[self.priya.pk, self.session.pk])
+        self.assertEqual(self.as_(self.tara).post(url, {"kind": ""}).status_code, 404)
+        self.assertNotContains(self.as_(self.tom).get(self.urls["trainer_session"]), 'aria-pressed="true"')
+        self.as_(self.tom).post(url, {"kind": "clap"})
+        self.assertEqual({r.kind for r in self.session.reactions.all()}, {"strong", "clap"})
 
 
 class MemberLeavesTests(SectionSevenTestCase):
@@ -335,6 +359,8 @@ class MemberLeavesTests(SectionSevenTestCase):
     def test_trainer_loses_access(self):
         for name in ("trainer_client", "trainer_session", "trainer_progress", "trainer_log", "program_edit"):
             self.assert_codes(self.urls[name], {self.tara: 404})
+        url = reverse("workouts:client_react", args=[self.priya.pk, self.session.pk])
+        self.assert_codes(url, {self.tara: 404}, method="post")
 
     def test_owner_loses_workout_data_but_keeps_payment_records(self):
         self.assert_codes(self.urls["owner_member"], {self.olga: 404})

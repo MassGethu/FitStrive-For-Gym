@@ -79,6 +79,14 @@
   {% if member_gyms %}
     <section class="{% if not only_member %}section{% endif %}">
       {% if not only_member %}<h2>Member at {{ member_gyms|join:", " }}</h2>{% endif %}
+      {# T10: from a real person, so it comes before the numbers. Gone after the next workout. #}
+      {% if reaction %}
+        <a class="from-trainer{% if reaction_is_new %} from-trainer--fresh{% endif %}" href="{% url 'workouts:session' reaction.session_id %}">
+          <span class="from-trainer__emoji" role="img" aria-label="{{ reaction.get_kind_display }}">{{ reaction.emoji }}</span>
+          <span><strong>{% if reaction.author %}{{ reaction.author.get_short_name }}{% else %}{{ reaction.author_name }}{% endif %} saw your workout</strong><br>
+            <span class="muted">{{ reaction.session.title }}, {{ reaction.session.started_at|date:"l j M" }}</span></span>
+        </a>
+      {% endif %}
       {# The member's focal point: where they stand, and the next workout. #}
       {% include "workouts/_standing.html" %}
       {# Only for browsers too old for the menu drawer; app.css hides it everywhere else. #}

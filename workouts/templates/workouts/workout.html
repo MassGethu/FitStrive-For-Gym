@@ -40,8 +40,16 @@
 
   {# Stays at the bottom of the screen so Finish is always one tap away. #}
   <div class="finish-bar">
-    <span id="done-count" class="muted">0 sets done</span>
-    <button type="button" id="finish" class="button">Finish</button>
+    {# M21: the time left to rest goes above the count. It isn't read out every second, only when it's over. #}
+    <p class="finish-bar__count"><button type="button" id="rest-time" aria-expanded="false" aria-controls="rest-panel" hidden></button><span id="done-count" class="muted">0 sets done</span></p>
+    {# Opened by tapping the time. The choice is remembered on this phone, for this exercise only. #}
+    <div id="rest-panel" class="rest-panel" hidden>
+      <p id="rest-length" role="status"></p>
+      <button type="button" class="button button--secondary button--small" data-step="-1">−30 sec</button>
+      <button type="button" class="button button--secondary button--small" data-step="1">+30 sec</button>
+    </div>
+    <span id="rest-over" class="visually-hidden" role="status"></span>
+    <div class="finish-bar__go"><i id="finish-glow" aria-hidden="true"></i><button type="button" id="finish" class="button">Finish</button></div>
   </div>
   <p class="row-actions section">
     <button type="button" id="retry" class="button button--secondary" hidden>Try again now</button>

@@ -43,6 +43,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 7. Log in as `tanvi`: she sees Chirag only, and opening Asha's address (copy it from Karan's phone) gives "not found".
 8. **Templates → Starter programs**: open one, **Add to my templates**, change a number, then give it to Bina.
 9. **Exercise library**: tap a few video links. YouTube opens, and the video really shows that exercise.
+10. **Reaction**: open Asha's latest workout and tap 👏, then 💪, then 💪 again to take it back, then 🔥. The page doesn't jump. As `tanvi`, that address gives "not found".
 
 ## 4. Member (`asha`, ideally at the gym on mobile data)
 
@@ -58,6 +59,8 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 10. **Greeting and feeling** (as `asha`): Home greets her by name with one true line, and moves only on the first visit of the day. On **Today**, press and hold each of the three buttons: the bar's plates should change smoothly. Start with **Tired or slept badly**: lighter weights, and **Usual workout** puts the normal ones back. Finish it, then start the same day again with **Normal**: the light weights must not come back.
 11. **During the workout**: the warm-up note goes away at the first ticked set. Started with **Strong**, an exercise they've earned more on says "Using … kg", with the sets already filled in; **Undo** puts last time's weight back. With **Normal** it says "Try … kg": tap **Use it**, then **Undo**. Ticking sets must feel instant on the slowest phone you have. As `karan`, nothing on Asha's pages says she was tired.
 12. **Animations**: from **Today**, tap a feeling: the bar should travel into the first exercise without stutter (up-to-date Chrome or Safari; other browsers just change page). In the workout, add and remove sets quickly: the numbers stay in order. Lift more than last time and tap **Finish**: the gold card counts up once. Turn on "reduce motion" in the phone's settings: none of it moves.
+13. **Rest and last set**: tick a set. A ring fills around the next one and "Rest 2:30" (barbell) or "Rest 1:30" (anything else) counts down next to **Finish**. Tap the time, then **+30 sec**: the ring drops back a little, and the next set of that exercise starts with the longer rest, next week too. Lock the phone for half a minute: the time is still right. Tick early: the ring moves on. On the last set of the day, the plates come off and Finish glows once; untick it and they go back on.
+14. **Trainer's reaction**: Home shows Karan's reaction on a card that lands once. Tap it to open that workout. Log another workout: the card is gone from Home, but the emoji is still in **History**.
 
 ## 5. Leaving (`esha`)
 

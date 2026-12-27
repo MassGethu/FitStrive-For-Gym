@@ -73,6 +73,47 @@
 .spark { position: fixed; z-index: 6; width: 8px; height: 8px; margin: -4px; background: var(--accent); pointer-events: none; }
 .spark--1 { background: var(--warn); } .spark--2 { background: var(--ink); }
 
+/* ---------- Rest and the last set (M21, M22) ---------------------------------------------- */
+.ring { position: absolute; inset: 0; width: 48px; height: 48px; overflow: visible; pointer-events: none; }
+.ring rect { fill: none; stroke: var(--line); stroke-width: 2.5; transform: rotate(45deg); transform-origin: 24px 24px; }
+.ring .ring__fill { stroke: var(--ink); stroke-dasharray: 1; stroke-dashoffset: 1; }
+.done--ready::before { border-color: var(--ink); }
+.finish-bar__count { display: grid; margin: 0; line-height: 1.3; }
+/* Looks like text with a dotted underline, but the tap area reaches the edges of the bar. */
+.finish-bar__count button { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--ink); font: 700 1.25rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; text-decoration: underline dotted 1px; text-underline-offset: 4px; cursor: pointer; }
+.finish-bar__count button::after { content: ""; position: absolute; inset: -0.75rem -1rem -1.75rem; }
+.finish-bar__count button:disabled { text-decoration: none; cursor: default; }
+.finish-bar:has(.rest-panel:not([hidden])) { flex-wrap: wrap; }
+.rest-panel { order: -1; flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.rest-panel p { grid-column: 1 / -1; margin: 0; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rest-panel .button { width: 100%; min-height: var(--tap); padding: 0 0.5rem; }
+.rest-panel [aria-disabled="true"] { opacity: 0.45; }
+.finish-bar__count span { font-size: var(--fs-meta); }
+.finish-bar__go { position: relative; isolation: isolate; }
+/* No wider than the bar's own padding on the right, or a phone could scroll sideways. */
+.finish-bar__go i { position: absolute; z-index: -1; inset: -1.75rem -1rem -0.75rem -2.25rem; background: radial-gradient(closest-side, rgba(217, 35, 48, 0.85), transparent); opacity: 0; pointer-events: none; }
+.set__last { grid-column: 1 / -1; margin: 0.25rem 0 0 1.625rem; font: 700 1.125rem/1.2 var(--font-display); }
+.set--done .set__last { color: var(--ok); }
+
+/* ---------- A trainer's reaction (T10) ----------------------------------------------------- */
+.react { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; max-width: 22rem; }
+.react button { min-height: 4.25rem; padding: 0; border: 0; border-radius: 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); cursor: pointer; }
+.react button:active { background: var(--raised); }
+.react button span { display: block; font-size: 2rem; line-height: 1; }
+.react [aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 2px var(--ink); }
+.react:has([aria-pressed="true"]) [aria-pressed="false"] { opacity: 0.5; }
+.react button:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.reacted span { font-size: 1.75rem; line-height: 1; vertical-align: -0.25rem; margin-right: 0.375rem; }
+.from-trainer {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.875rem; max-width: 34rem; margin: 0 0 1.25rem; padding: 0.875rem 1rem;
+  background: var(--surface); color: var(--ink); text-decoration: none;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.from-trainer:active { background: var(--raised); }
+.from-trainer:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink); }
+.from-trainer strong { font: 700 1.25rem/1.2 var(--font-display); }
+.from-trainer__emoji { font-size: 2.5rem; line-height: 1; }
+
 /* ---------- The ending ----------------------------------------------------------------------------- */
 .ending { max-width: 34rem; margin: 1.5rem 0 1.5rem; }
 .ending .barbell { margin: 0 0 1.5rem; }
@@ -113,10 +154,18 @@
   .pb--fresh path { animation: edge 760ms cubic-bezier(0.65, 0, 0.35, 1) 1440ms backwards; }
   .pb--fresh .pb__up { animation: settle-in 260ms var(--ease-out) 1560ms backwards; }
   .pb--fresh .pb__more { animation: settle-in 260ms var(--ease-out) 1760ms backwards; }
+  .from-trainer--fresh { animation: settle-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards; }
+  .from-trainer--fresh .from-trainer__emoji { animation: drop-in 640ms 480ms backwards; }
   .done--pop::before { animation: gem 240ms var(--ease-out); }
   .pulse { animation: pulse-once 280ms var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) { .finish-bar::before { transition: none; } }
+/* Falls onto the card, squashes a little, settles. */
+@keyframes drop-in {
+  0% { opacity: 0; transform: translateY(-46px) scale(1.5); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  50% { opacity: 1; transform: translateY(3px) scale(1.12, 0.84); animation-timing-function: ease-out; }
+  74% { transform: translateY(-7px) scale(0.98, 1.04) rotate(-8deg); }
+}
 @keyframes sunrise { from { opacity: 0; transform: translateY(150px) scale(0.8); } }
 /* The words come up from behind an edge, as if from under the floor. */
 @keyframes rise-in { from { transform: translateY(60%); clip-path: inset(0 0 100% 0); } to { transform: none; clip-path: inset(0 0 -20% 0); } }

@@ -1,11 +1,25 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ session.title }} · {{ person.name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'workouts/workout.css' %}">{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{% url 'training:client' person.pk %}">← {{ person.name }}</a></p>
   {% if just_finished %}<p class="eyebrow">Saved to {{ person.get_short_name }}'s history</p>{% endif %}
   {% include "workouts/_session_head.html" %}
 
   <div class="card-grid">{% include "workouts/_blocks.html" %}</div>
+
+  {# T10: each button sends what the reaction should become, so tapping the chosen one removes it. #}
+  <section class="section" id="react">
+    <h2 class="subhead">React to this workout</h2>
+    <form method="post" action="{% url 'workouts:client_react' person.pk session.pk %}" class="react" data-react>
+      {% csrf_token %}
+      {% for c in choices %}
+        <button type="submit" name="kind" value="{% if not c.mine %}{{ c.kind }}{% endif %}" data-kind="{{ c.kind }}" aria-label="{{ c.label }}" aria-pressed="{{ c.mine|yesno:"true,false" }}"><span aria-hidden="true">{{ c.emoji }}</span></button>
+      {% endfor %}
+    </form>
+    <p class="help">{{ person.get_short_name }} sees it on their home page. Tap it again to take it back.</p>
+  </section>
 
   <section class="section">
     <h2 class="subhead">Comment</h2>
@@ -18,3 +32,4 @@
     </form>
   </section>
 {% endblock %}
+{% block scripts %}<script src="{% static 'workouts/react.js' %}" defer></script>{% endblock %}

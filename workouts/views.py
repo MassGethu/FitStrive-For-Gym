@@ -50,7 +50,7 @@ from . import services
 from . import standing as standings
 from .fitscore import RANKS
 from .forms import CommentForm, LeaderboardForm, ScoreForm, SetEditForm
-from .models import ScoreProfile, SetLog, SessionComment
+from .models import ScoreProfile, SessionComment, SessionReaction, SetLog
 
 # --- Today and logging (M1-M4) ---------------------------------------------------------------
 
@@ -207,7 +207,7 @@ def history(request):
     # order_by is needed: Django drops Meta.ordering on a query with Count.
     sessions = (
         own_sessions(request.user)
-        .prefetch_related("comments")
+        .prefetch_related("comments", "reactions")
         .annotate(set_count=Count("sets"))
         .order_by("-started_at", "-pk")
     )
@@ -222,6 +222,7 @@ def _session_context(session, blocks=None, **extra):
         "blocks": blocks,
         "set_count": sum(len(b.sets) for b in blocks),
         "comments": session.comments.all(),
+        "reactions": session.reactions.all(),
         **extra,
     }
 
@@ -535,6 +536,7 @@ def client_session(request, gym, user_id, pk):
     person = _client(request, gym, user_id)
     session = get_object_or_404(sessions_visible_to(request.user, person), pk=pk)
     mine = SessionComment.objects.filter(session=session, author=request.user).first()
+    reaction = SessionReaction.objects.filter(session=session, author=request.user).first()
     form = CommentForm(request.POST or None, initial={"text": mine.text if mine else ""})
     if request.method == "POST" and form.is_valid():
         comment = services.save_comment(session, request.user, form.cleaned_data["text"])
@@ -547,8 +549,32 @@ def client_session(request, gym, user_id, pk):
             session, person=person, form=form, mine=mine,
             others=session.comments.exclude(author=request.user),
             just_finished=request.GET.get("done") == "1",
+            # T10: only their own. A reaction from a previous trainer is between the member and them.
+            choices=[
+                {"kind": kind, "label": label, "emoji": SessionReaction.EMOJI[kind],
+                 "mine": reaction is not None and reaction.kind == kind}
+                for kind, label in SessionReaction.Kind.choices
+            ],
         ),
     )
+
+
+@require_POST
+@trainer_required
+def client_react(request, gym, user_id, pk):
+    """
+    T10: set, change or (with an empty kind) remove the trainer's reaction. The
+    buttons are an ordinary form; react.js sends it without leaving the page.
+    """
+    person = _client(request, gym, user_id)
+    session = get_object_or_404(sessions_visible_to(request.user, person), pk=pk)
+    kind = request.POST.get("kind", "")
+    if kind and kind not in SessionReaction.Kind.values:
+        return JsonResponse({"error": "Unknown reaction."}, status=400)
+    services.save_reaction(session, request.user, kind)
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"kind": kind})
+    return redirect(reverse("workouts:client_session", args=[person.pk, session.pk]) + "#react")
 
 
 @trainer_required

@@ -85,6 +85,24 @@ window.FitBar = (function () {
     });
   }
 
+  // M22: the bar stripped after the last set, one plate at a time, outside first.
+  // The plates are marked as going, so load() can put them straight back.
+  function strip(svg) {
+    [-1, 1].forEach(function (side) {
+      var plates = Array.from(svg.querySelectorAll("g > g:not(.going)")).filter(function (n) { return Number(n.dataset.side) === side; });
+      plates.reverse().forEach(function (plate, i) {
+        plate.classList.add("going");
+        var off = move(plate, [
+          { transform: "none", opacity: 1 },
+          { transform: "translateX(" + side * 4 + "px)", opacity: 1, offset: 0.2 },
+          { transform: "translateX(" + side * 84 + "px)", opacity: 0 },
+        ], { duration: 420, delay: 180 + i * 170, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
+        if (off) off.onfinish = function () { plate.remove(); };
+        else plate.remove();
+      });
+    });
+  }
+
   // Counts a number from one value to another, in half kilos unless told otherwise.
   function count(from, to, show, ms, step) {
     ms = ms || 320;
@@ -186,5 +204,5 @@ window.FitBar = (function () {
     }, 1000);
   });
 
-  return { load: load, move: move, count: count, sparks: sparks, drawable: function (kg) { return kg != null && kg >= BAR_KG; } };
+  return { load: load, strip: strip, move: move, count: count, sparks: sparks, drawable: function (kg) { return kg != null && kg >= BAR_KG; } };
 })();

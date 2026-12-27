@@ -8,7 +8,7 @@ phone in minutes instead of being set up by hand:
     owner@demo.test    Olivia, the owner
     karan@demo.test    Karan, trainer of Asha and Bina
     tanvi@demo.test    Tanvi, trainer of Chirag, no templates yet
-    asha@demo.test     4 weeks of logged workouts, a FitScore, a comment from Karan, paid in full
+    asha@demo.test     4 weeks of logged workouts, a FitScore, a comment and a 💪 from Karan, paid in full
     bina@demo.test     a program but no workouts yet; membership ends in 3 days, half paid
     chirag@demo.test   membership expired 5 days ago
     dev@demo.test      waiting for approval
@@ -149,6 +149,7 @@ class Command(BaseCommand):
                 count += 1
         last = self.workout(asha, days[count % len(days)], 1, step=4)
         workout_services.save_comment(last, karan, "Strong session. Add 2.5 kg to your first lift next time.")
+        workout_services.save_reaction(last, karan, "strong")
 
         # Her FitScore (M13). Bina hasn't turned hers on, so both screens can be seen.
         standing.save_settings(asha, kg=Decimal("58"), days_per_week=2, view="ascent")

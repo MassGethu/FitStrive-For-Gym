@@ -94,6 +94,7 @@ A program is a set of days that repeats. For example: Day A Push, Day B Pull, Da
 | T7 | Comment on a session | The trainer can leave one short text comment on a logged session, which the member sees on that session. |
 | T8 | Log on behalf | A trainer can start and log a session for their client. The session records who logged it. |
 | T9 | Starter programs (added Dec 18) | Trainers can browse ready-made programs, each with who it's for, rest, how to progress and its sources. Adding one copies it into the trainer's own templates, where they can change anything. |
+| T10 | React to a session (added Dec 27) | One tap on a client's logged session: 💪, 👏 or 🔥. Tapping another changes it, and tapping the same one takes it back. The member sees it on their home ("Karan saw your workout") until they log their next workout, and on that workout for good. One per trainer per session, only while assigned. |
 
 ## 6. Member loop
 
@@ -117,6 +118,8 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M18 | Warm-up, barbell and finish (added Dec 25) | A workout from the plan opens with a warm-up line that goes away at the first ticked set; warm-ups aren't logged. Barbell exercises show the plates to load, counting a 20 kg bar. The summary after Finish opens with a message that fits the day: went heavier, tired but came, or done. A new personal best comes right after it, large and in gold; if there are several, one is large and the rest are listed. Everything works without motion for people who turn it off. |
 | M19 | Add a past workout (added Dec 27) | For a workout done but not logged. A quiet link on Today asks which day (today or the last 7), which workout, and about how long, then opens the usual logging screen, with no feeling question, suggestions or warm-up. It counts like any other workout, on the day it was done. Its page says "Added later" and shows no clock time, to the member and their trainer. Members only: a trainer can't add one for a client. |
 | M20 | Drop sets (added Dec 27) | "+ Drop set" next to "+ Add set": a set done straight after another with less weight. It goes under the last ticked set, starts about 20% lighter with the same reps, and can be changed. It's marked "Drop" and counts as a set, but isn't used to fill in the next workout, in "Try 42.5 kg today", or in the targets of a saved plan day. Trainers can't plan them. |
+| M21 | Rest ring (added Dec 27) | Ticking a set starts a rest: 2:30 after a barbell exercise, 1:30 after any other. A ring fills around the next set's tick, with the time left next to Finish, and pulses once when it's over. Nothing to set up: tapping the time shows −30 sec and +30 sec (from 0:30 to 5:00), and the phone remembers the choice for that exercise. It never blocks: ticking early just moves it on. It keeps the right time if the phone locks or the page reloads. None before a drop set (M20) or for a past workout (M19). Rest times aren't stored on the server. |
+| M22 | Last set (added Dec 27) | On a planned day, the last set left says "Last one". Ticking it takes the plates off the bar, and Finish glows once. Unticking it puts them back. Not in an empty workout, where every finished exercise would look like the end, or for a past workout. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 
@@ -147,6 +150,7 @@ Workout data belongs to the member. Membership and payment records belong to the
 | Program (member-made) | Full | View, while assigned | No |
 | Member's private exercises | Full | See them, with their sets, where they appear in the member's sessions or plan; can't edit or reuse them | No |
 | Workout sessions and sets | Full | View + comment + log on behalf, while assigned | Last workout date and sessions per week only |
+| Trainer's reaction to a session (T10) | View | Add, change and remove their own, while assigned | No |
 | "This was a light day" (M16) | On their own summary | No | No |
 | Personal bests and progress | View | View, while assigned | No |
 | Trainer templates | No | Own templates only | No |
@@ -154,7 +158,7 @@ Workout data belongs to the member. Membership and payment records belong to the
 
 **When relationships end**
 
-- **Trainer reassigned:** the old trainer loses access immediately. The member keeps everything, including the program copy and the comments.
+- **Trainer reassigned:** the old trainer loses access immediately. The member keeps everything, including the program copy, the comments and the reactions.
 - **Member leaves the gym** (owner ends their membership role): the member keeps all their sessions, a read-only copy of programs from trainers, and their own plans in full. The gym keeps membership and payment records. The trainer and owner lose access to workout data.
 - **Member-made plans** belong to the member like everything else: they keep them when they leave or change trainer, and the trainer's view ends with the assignment.
 - **Deletion:** in the pilot, deletion happens on request by email to you. Export comes later.
@@ -182,6 +186,7 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | LeaderboardEntry | user, gym, name, terms (wording version), joined\_at | User + Gym |
 | SetLog | session, exercise, set\_no, reps, weight\_kg, drop | User (via session) |
 | SessionComment | session, author, text | User (via session) |
+| SessionReaction | session, author, kind, created\_at | User (via session) |
 
 Notes:
 
