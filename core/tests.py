@@ -384,6 +384,7 @@ class MemberLeavesTests(SectionSevenTestCase):
 
 
 PUBLIC = {
+    "core:home",  # logged out it is the landing page: core/test_landing.py
     "accounts:login", "accounts:logout", "accounts:password_reset", "accounts:password_reset_done",
     "accounts:password_reset_confirm", "accounts:password_reset_complete", "accounts:invite_set_password",
     "gyms:join", "gyms:join_consent",

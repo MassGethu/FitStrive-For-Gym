@@ -1,0 +1,2 @@
+{# The page's one action. Both ways to write to us set: a choice. One: straight there. None: no button. #}
+{% if contact.whatsapp and contact.email %}<button type="button" class="go" popovertarget="ask">Bring it to your gym</button>{% elif contact.whatsapp %}<a class="go" href="{{ contact.whatsapp }}" target="_blank" rel="noopener">Bring it to your gym</a>{% elif contact.email %}<a class="go" href="{{ contact.email }}">Bring it to your gym</a>{% endif %}

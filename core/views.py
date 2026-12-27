@@ -6,10 +6,12 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.templatetags.static import static
 from django.utils import timezone
+from django.views.decorators.http import require_safe
 
 from core.permissions import active_roles, owned_gym
-from core.services import pilot_report
+from core.services import landing_contact, pilot_report
 from gyms.models import Gym, GymRole
 from memberships.services import counts
 from training.services import clients_per_trainer
@@ -18,8 +20,31 @@ from workouts.services import active_program, fresh_reaction, suggested_day
 from workouts.standing import empty_map, standing
 
 
-@login_required
 def home(request):
+    """
+    The front door. Logged out: the public landing page. Logged in: your home.
+    This is the one page with no @login_required, so the check is here.
+    """
+    if not request.user.is_authenticated:
+        return landing(request)
+    return dashboard(request)
+
+
+@require_safe  # there's nothing to post to the landing page
+def landing(request):
+    return render(
+        request,
+        "core/landing.html",
+        {
+            "contact": landing_contact(),
+            # Link previews (WhatsApp, for one) need the picture's full address.
+            "share_image": request.build_absolute_uri(static("core/landing/share.jpg")),
+        },
+    )
+
+
+@login_required
+def dashboard(request):
     """
     One home page that shows a section for each active role, since one person
     can be owner, trainer and member at once (PRD section 3). The role

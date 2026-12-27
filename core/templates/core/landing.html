@@ -1,0 +1,107 @@
+{% load static %}<!DOCTYPE html>
+{# The public front page, for anyone who isn't logged in (core.views.home). It has its own layout, #}
+{# not base.html: no app menu, and a different type size. How the scroll plays it: landing.js. #}
+{# Without JavaScript, or when the visitor asks for less motion, it's an ordinary still page. #}
+<html lang="en" data-static="{% static 'core/landing/' %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06070f">
+  <title>FitStrive: the app your whole gym shares</title>
+  <meta name="description" content="Owners run memberships, trainers write programs, members log every set. FitStrive is one app for the whole gym.">
+  <meta property="og:title" content="FitStrive. Surpass your limits.">
+  <meta property="og:description" content="One app for the whole gym: memberships, programs and every set.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ share_image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="{% static 'core/img/logo-96.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'core/img/logo-192.png' %}">
+  <link rel="preload" href="{% static 'core/landing/barlow-condensed-800.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'core/landing/landing.css' %}">
+</head>
+<body>
+<main>
+<section class="intro" id="top"><div class="pin">
+  <canvas aria-hidden="true" class="field"></canvas>
+  <nav><img src="{% static 'core/landing/img/logo.png' %}" alt=""><b>FitStrive</b><a href="#owners">Owners</a><a href="#trainers">Trainers</a><a href="#members">Members</a><a href="#stand">What we stand for</a><a href="{% url 'accounts:login' %}">Log in</a><button type="button" class="menu" popovertarget="landing-menu" aria-label="Menu"></button></nav>
+  <div class="hero"><h1>Surpass<br>your<br>limits.</h1><p>FitStrive is the app your whole gym shares. Owners run memberships, trainers write programs, members log every set.</p><div class="act">{% include "core/includes/landing_go.html" %}</div></div>
+  <canvas aria-hidden="true" class="run"></canvas>
+  <p class="words" aria-hidden="true"><span>This is your journey</span><span>of surpassing your limits.</span></p>
+  <span class="cue" aria-hidden="true">Scroll to run</span>
+</div></section>
+
+<div class="reel r-plates" data-film="plates" data-frames="56" data-parts="1" data-frames-tall="44" data-parts-tall="1"><div class="stage"><canvas aria-hidden="true"></canvas>
+<section class="scene what"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/plates-phone.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/plates-hero.jpg' %}" alt="A barbell loaded with three plates marked owner, trainer and member"></picture>
+  <h2>The whole gym<br>on one bar.</h2><div class="t"><p>Three kinds of people keep a gym going. FitStrive gives each of them their own side of the same app.</p><ul class="roles"><li><a href="#owners">Owners</a><li><a href="#trainers">Trainers</a><li><a href="#members">Members</a></ul></div></section>
+</div></div>
+
+<div class="reel r-register" id="owners" data-film="register" data-frames="84" data-parts="3" data-frames-tall="60" data-parts-tall="2"><div class="stage"><canvas aria-hidden="true"></canvas>
+<section class="scene own"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/register-phone.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/register-hero.jpg' %}" alt="Handwritten rows lifting off a gym register and into the FitStrive app"></picture>
+  <h2>Retire the register.</h2><div class="t"><p>For owners. Members, plans, payments and who’s about to expire, all on your phone.</p></div></section>
+</div></div>
+<div class="reel r-why own2"><div class="stage">
+<section class="why own2"><ol>
+  <li><h3>Catch renewals early</h3><p>See who ends in the next 7 days. The WhatsApp reminder is already written, you just press send.</p>
+  <li><h3>Every rupee written down</h3><p>Cash, UPI or card, next to what the plan costs. No more “who paid?”</p>
+  <li><h3>Nobody joins without you</h3><p>Share one invite link. Each new member waits for your yes.</p>
+  <li><h3>Notice who stopped coming</h3><p>You see everyone’s last workout date. Their weights stay private.</p></ol>
+  <div class="ph a"><img loading="lazy" src="{% static 'core/landing/img/app-expiring.jpg' %}" alt="The expiring list, with a WhatsApp button beside each name"><img loading="lazy" src="{% static 'core/landing/img/app-member.jpg' %}" alt="A member’s page, with what they paid"><img loading="lazy" src="{% static 'core/landing/img/app-owner.jpg' %}" alt="The owner’s home: one person waiting for approval"><img loading="lazy" src="{% static 'core/landing/img/app-members.jpg' %}" alt="The members list, with last workout dates"></div></section>
+</div></div>
+
+<div class="reel r-cards" id="trainers" data-film="cards" data-frames="60" data-parts="1" data-frames-tall="44" data-parts-tall="1"><div class="stage"><canvas aria-hidden="true"></canvas>
+<section class="scene trn"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/cards-phone.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/cards-hero.jpg' %}" alt="One leg day template, and copies of it with each client’s own weights"></picture>
+  <h2>Write it once.<br><span>Fit it to everyone.</span></h2><div class="t"><p>For trainers. Build a program, give each client their own copy, and change one without touching the rest.</p></div></section>
+</div></div>
+<div class="reel r-why trn2"><div class="stage">
+<section class="why trn2"><div class="ph a"><img loading="lazy" src="{% static 'core/landing/img/app-clients.jpg' %}" alt="A trainer’s clients, longest since their last workout first"><img loading="lazy" src="{% static 'core/landing/img/app-client.jpg' %}" alt="A client’s recent workouts with every set"><img loading="lazy" src="{% static 'core/landing/img/app-home.jpg' %}" alt="The member’s home screen: Karan saw your workout"><img loading="lazy" src="{% static 'core/landing/img/app-starters.jpg' %}" alt="Ready-made programs a trainer can copy"></div><ol>
+  <li><h3>Spot who’s gone quiet</h3><p>Your list starts with whoever has waited longest since their last workout.</p>
+  <li><h3>See every set</h3><p>What they lifted, for how many, and their best so far. Leave a comment on any session.</p>
+  <li><h3>One tap says “I saw that”</h3><p>Send 💪, 👏 or 🔥. It’s waiting on their home screen.</p>
+  <li><h3>Don’t start from a blank page</h3><p>Copy a ready-made program and make it yours.</p></ol></section>
+</div></div>
+
+<div class="reel r-climb" id="members" data-film="climb" data-frames="140" data-parts="3" data-frames-tall="100" data-parts-tall="2"><div class="stage"><canvas aria-hidden="true"></canvas>
+<section class="scene mem"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/climb-phone.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/climb-hero.jpg' %}" alt="A climber on a staircase where each step is a heavier weight"></picture>
+  <h2>Every set<br>is a<br>step up.</h2><div class="t"><p>For members. This is why people keep opening it: you can see yourself climbing.</p></div></section>
+<section class="scene beat b1"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/climb-m1p.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/climb-m1.jpg' %}" alt=""></picture>
+  <div class="t"><h3>One tap. Set done.</h3><p>Last time’s weight is already filled in. No signal in the basement? It saves on your phone and sends later.</p></div><div class="ph a"><img loading="lazy" src="{% static 'core/landing/img/app-today2.jpg' %}" alt="Logging back squats in FitStrive"></div></section>
+<section class="scene beat b2"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/climb-m2p.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/climb-m2.jpg' %}" alt=""></picture>
+  <div class="t"><h3>It knows when you’re ready for more.</h3><p>Hit all your reps and it offers the next step up. Slept badly? Say so, and today gets lighter.</p></div><div class="ph a"><img loading="lazy" src="{% static 'core/landing/img/app-today.jpg' %}" alt="Choosing how you feel before a workout"></div></section>
+<section class="scene beat b3"><picture><source media="(max-width:700px),(max-aspect-ratio:1/1)" srcset="{% static 'core/landing/img/climb-m3p.jpg' %}"><img loading="lazy" src="{% static 'core/landing/img/climb-m3.jpg' %}" alt=""></picture>
+  <div class="t"><h3>From Bronze to Unreal.</h3><p>Turn on your FitScore, a number out of 1000 that’s fair for your age and size. Only you see it, unless you join your gym’s leaderboard.</p></div></section>
+</div></div>
+
+<div class="reel r-ghost" id="stand"><div class="stage">
+<section class="ghost"><canvas aria-hidden="true" class="ghosts"></canvas><h2>Your only competition is the person you were yesterday.</h2><p>What we stand for</p></section>
+</div></div>
+<section class="lanes"><img loading="lazy" src="{% static 'core/landing/img/v1-lanes.jpg' %}" alt="A car, a rail cart, a rowing boat and a plane, each in its own lane, heading for one finish line"><h2>Different lanes. <br>Same finish.</h2><p>You can’t fairly compare a car on the road to a plane in the sky. You have your own strengths, your own struggles and your own destination.</p></section>
+<section class="vals"><ul>
+  <li><h3>Growth,<br><i>not comparison</i></h3><p>How far you’ve come counts, wherever you began.</p>
+  <li><h3>Consistency,<br><i>not perfection</i></h3><p>A rest day is never shown as a miss.</p>
+  <li><h3>Effort,<br><i>not just talent</i></h3><p>Showing up when you’re tired still counts.</p>
+  <li><h3>Your history,<br><i>not the gym’s</i></h3><p>Leave the gym and you keep every workout.</p></ul>
+  <p class="origin">FitStrive began as a school project. Marks were tracked every term, and fitness wasn’t. We set out to fix that, and the belief behind it hasn’t changed.</p></section>
+
+<section class="end"><canvas aria-hidden="true" class="field"></canvas><canvas aria-hidden="true" class="last"></canvas><h2>Your gym’s<br>turn to run.</h2>{% include "core/includes/landing_go.html" %}
+  <footer><q>Every rep, every step, is a step toward your legacy.</q><span><a href="#owners">Owners</a><a href="#trainers">Trainers</a><a href="#members">Members</a><a href="{% url 'accounts:login' %}">Log in</a></span></footer></section>
+</main>
+
+{# `popover` is the browser's own open and close (tap outside, Esc), as in the app's menu. #}
+<div class="sheet sheet--menu" id="landing-menu" popover role="navigation" aria-label="Menu">
+  <button type="button" class="sheet__close" popovertarget="landing-menu" popovertargetaction="hide" aria-label="Close menu">×</button>
+  <a href="#owners">Owners</a><a href="#trainers">Trainers</a><a href="#members">Members</a><a href="#stand">What we stand for</a><a href="{% url 'accounts:login' %}">Log in</a>
+</div>
+{% if contact.whatsapp and contact.email %}
+<div class="sheet" id="ask" popover role="dialog" aria-labelledby="ask-head">
+  <button type="button" class="sheet__close" popovertarget="ask" popovertargetaction="hide" aria-label="Close">×</button>
+  <h2 id="ask-head">Bring FitStrive to your gym</h2>
+  <p>Your message is already started. Add your gym’s name and send it.</p>
+  <a class="go" href="{{ contact.whatsapp }}" target="_blank" rel="noopener">Message on WhatsApp</a>
+  <a class="go go--line" href="{{ contact.email }}">Write an email</a>
+</div>
+{% endif %}
+<script src="{% static 'core/landing/runner.js' %}"></script>
+<script src="{% static 'core/landing/landing.js' %}"></script>
+</body>
+</html>

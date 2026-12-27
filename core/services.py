@@ -15,11 +15,14 @@ core.permissions.pilot_activity (AGENTS.md rule 2).
 
 import datetime
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
+from django.conf import settings
 from django.db.models import Count, F, Q
 
 from gyms.models import GymRole
 from memberships.models import NudgeTap
+from memberships.services import whatsapp_number
 from training.models import MEMBER_MADE, Program
 from workouts.models import WorkoutSession
 
@@ -167,3 +170,23 @@ def pilot_report(gym, start, today) -> PilotReport:
     report.taps = taps.count()
     report.last_tap = taps.order_by("-tapped_at").values_list("tapped_at", flat=True).first()
     return report
+
+
+# --- The public landing page ---------------------------------------------------------------
+
+
+def landing_contact() -> dict:
+    """
+    Where "Bring it to your gym" goes: a WhatsApp chat and an email draft, each
+    with the message already started. The owner fills in the blanks and sends
+    it from their own phone, so we store nothing about them.
+    """
+    message = "Hi, I'd like FitStrive for my gym.\n\nMy name: \nGym and city: \nRoughly how many members: "
+    contact = {}
+    if number := whatsapp_number(settings.LANDING_WHATSAPP):
+        contact["whatsapp"] = f"https://wa.me/{number}?text={quote(message)}"
+    if settings.LANDING_EMAIL:
+        # Email apps want %20 and CRLF line breaks (RFC 6068), which quote() gives us.
+        body = quote(message.replace("\n", "\r\n"))
+        contact["email"] = f"mailto:{settings.LANDING_EMAIL}?subject={quote('FitStrive for my gym')}&body={body}"
+    return contact

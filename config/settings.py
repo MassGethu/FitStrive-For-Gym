@@ -144,6 +144,11 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FitStrive <no-reply@loca
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Shown on the consent screen as where to ask for account deletion (PRD section 7).
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="")
+# Where "Bring it to your gym" on the public landing page sends a gym owner.
+# Both are shown to anyone, so use a number and address you're happy to publish.
+# With both set the button offers a choice; with neither there's no button.
+LANDING_WHATSAPP = env("LANDING_WHATSAPP", default="")
+LANDING_EMAIL = env("LANDING_EMAIL", default="")
 # First day of the pilot. The internal pilot page (/internal/pilot/) counts
 # its weeks from here for the PRD section 1 measures.
 PILOT_START = datetime.date.fromisoformat(env("PILOT_START", default="2026-12-20"))
@@ -170,6 +175,19 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # use the old app.css/log.js for up to WHITENOISE_MAX_AGE seconds.
 WHITENOISE_USE_FINDERS = True
 WHITENOISE_MAX_AGE = 60
+
+
+def cache_landing_films(headers, path, url):
+    """
+    The landing page's films are megabytes that rarely change. s-maxage lets
+    Vercel's own cache answer for them instead of running Django each time (it
+    starts empty on every deploy); phones keep them for a day.
+    """
+    if "/core/landing/film/" in url:
+        headers["Cache-Control"] = "public, max-age=86400, s-maxage=31536000"
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = cache_landing_films
 # WhiteNoise also looks in STATIC_ROOT and warns on every start when it is
 # missing, which it always is on Vercel. Hide only that one warning.
 warnings.filterwarnings("ignore", message="No directory at: .*staticfiles")

@@ -53,6 +53,8 @@ migration. Otherwise the new code meets the old tables and errors.
    | `CONN_MAX_AGE` | `0` |
    | `DB_POOLED` | `True` |
    | `SUPPORT_EMAIL` | the address members write to for deletion |
+   | `LANDING_WHATSAPP` | the number "Bring it to your gym" opens a chat with (public) |
+   | `LANDING_EMAIL` | the address it can write to instead (public) |
    | `PILOT_START` | `2026-12-20` |
 
    Replace `<project>` with the name Vercel shows for your production domain.

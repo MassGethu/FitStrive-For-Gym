@@ -178,10 +178,10 @@ class LoginTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_login_returns_to_the_page_asked_for(self):
-        home = reverse("core:home")
-        self.assertRedirects(self.client.get(home), f"{self.url}?next={home}")
-        response = self.login("arjun@example.com", next=home)
-        self.assertRedirects(response, home)
+        page = reverse("accounts:profile")
+        self.assertRedirects(self.client.get(page), f"{self.url}?next={page}")
+        response = self.login("arjun@example.com", next=page)
+        self.assertRedirects(response, page)
 
     def test_home_shows_the_logged_in_person(self):
         gym = Gym.objects.create(name="Iron Temple")
