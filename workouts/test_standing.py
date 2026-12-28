@@ -49,10 +49,35 @@ class StandingTestCase(WorkoutTestCase):
 
 
 class ScoreTests(StandingTestCase):
-    def test_nothing_until_it_is_turned_on(self):
-        self.train(weeks=2)
-        self.assertIsNone(standing.standing(self.priya))
-        self.assertContains(self.client.get(reverse(HOME)), "Get my FitScore")
+    def test_everyone_has_a_score_with_nothing_to_set_up(self):
+        self.finish()
+        now = standing.standing(self.priya)
+        self.assertIsNotNone(now.score.total)
+        self.assertTrue(now.weight_is_typical)
+        home = self.client.get(reverse(HOME))
+        self.assertContains(home, now.score.total)
+        self.assertContains(home, "typical weight")
+        # Looking saves nothing: the guess must never pass for something they told us.
+        self.assertFalse(ScoreProfile.objects.exists() or BodyWeight.objects.exists())
+
+    def test_one_area_is_enough_for_a_first_score(self):
+        self.train(weeks=1, per_week=1, exercises=[self.bench, self.bench])  # six sets, push only
+        self.assertIsNotNone(standing.standing(self.priya).score.total)
+
+    def test_a_lift_without_its_kg_is_named_and_linked(self):
+        self.train(weeks=1, per_week=1, kg=None)
+        now = standing.standing(self.priya)
+        self.assertIsNotNone(now.score.total)
+        self.assertEqual(now.no_weight.exercise, self.squat)
+        home = self.client.get(reverse(HOME))
+        self.assertContains(home, "was logged without a weight")
+        self.assertContains(home, reverse("workouts:session_edit", args=[now.no_weight.session_id]))
+        now.no_weight.session.sets.update(weight_kg=40)
+        self.assertIsNone(standing.standing(self.priya).no_weight)
+
+    def test_nobody_is_sent_to_someone_elses_workout(self):
+        self.train(self.rahul, weeks=1, kg=None)
+        self.assertIsNone(standing.standing(self.priya).no_weight)
 
     def test_the_logged_workouts_reach_the_formula(self):
         self.priya.gender = "female"
@@ -109,7 +134,7 @@ class ScoreTests(StandingTestCase):
             self.finish(ago=ago)
         self.assertNotEqual(self.finish(), reverse("workouts:rank"))
 
-    def test_turning_it_on_after_three_workouts_goes_to_the_reveal(self):
+    def test_entering_a_weight_after_three_workouts_goes_to_the_reveal(self):
         self.train(weeks=2)
         answer = self.client.post(reverse("workouts:score"), {"kg": "61", "days_per_week": 3, "view": "ascent"})
         self.assertRedirects(answer, reverse("workouts:rank"))
@@ -181,9 +206,13 @@ class NextStepTests(StandingTestCase):
 
 
 class SettingsPageTests(StandingTestCase):
-    def test_turning_it_on(self):
+    def test_the_weight_can_be_left_empty(self):
+        self.client.post(reverse("workouts:score"), {"kg": "", "days_per_week": "4", "view": "bar"})
+        self.assertEqual(ScoreProfile.objects.get().days_per_week, 4)
+        self.assertFalse(BodyWeight.objects.exists())
+
+    def test_entering_weight_and_days(self):
         url = reverse("workouts:score")
-        self.assertContains(self.client.get(url), "Show my score")
         self.assertRedirects(
             self.client.post(url, {"kg": "61.3", "days_per_week": "4", "view": "bar"}), reverse(HOME)
         )
@@ -206,14 +235,15 @@ class SettingsPageTests(StandingTestCase):
             self.assertEqual(self.client.post(reverse("workouts:score"), data).status_code, 200, bad)
         self.assertFalse(ScoreProfile.objects.exists())
 
-    def test_turning_it_off_deletes_the_weights_and_keeps_the_workouts(self):
+    def test_deleting_the_weights_keeps_the_score_and_the_workouts(self):
         self.turn_on()
         self.turn_on(self.rahul)
         self.train(weeks=1)
-        self.client.post(reverse("workouts:score_off"))
-        self.assertEqual([p.user for p in ScoreProfile.objects.all()], [self.rahul])
+        self.client.post(reverse("workouts:score_forget_weight"))
         self.assertEqual([w.user for w in BodyWeight.objects.all()], [self.rahul])
         self.assertEqual(WorkoutSession.objects.filter(user=self.priya).count(), 3)
+        now = standing.standing(self.priya)
+        self.assertTrue(now.weight_is_typical and now.score.total)
 
 
 class ViewSwitchTests(StandingTestCase):
@@ -314,7 +344,7 @@ class WhoSeesItTests(StandingTestCase):
         self.train(weeks=4)
         end_member_role(GymRole.objects.get(user=self.priya, role=Role.MEMBER))
         self.assertContains(self.client.get(reverse("workouts:score")), "61.3")
-        self.client.post(reverse("workouts:score_off"))
+        self.client.post(reverse("workouts:score_forget_weight"))
         self.assertFalse(BodyWeight.objects.exists())
 
 

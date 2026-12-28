@@ -193,6 +193,33 @@
     row.querySelector(".remove").setAttribute("aria-label", "Remove " + name.short.toLowerCase());
   }
 
+  // Reps without kg can't count for the FitScore. Nothing is blocked: the empty
+  // boxes light up and one line says why. Older saved workouts have no `weighted`.
+  var weightBoxes = new WeakMap(); // set -> its kg input
+  function askForKg(exercise) {
+    var missing = false, card = null;
+    exercise.sets.forEach(function (s) {
+      var box = weightBoxes.get(s), ask = !!exercise.weighted && s.done && !s.weight;
+      if (!box) return;
+      box.classList.toggle("num--ask", ask);
+      missing = missing || ask;
+      card = card || box.closest(".log-card");
+    });
+    var note = card && card.querySelector(".ask-kg");
+    if (note) note.hidden = !missing;
+  }
+
+  // One weight is enough: it goes into the exercise's other empty boxes too.
+  function fillEmpty(exercise, from) {
+    if (from.weight == null || from.drop) return;
+    exercise.sets.forEach(function (s) {
+      if (s.weight != null || s.drop) return;
+      s.weight = from.weight;
+      var box = weightBoxes.get(s);
+      if (box) box.value = String(s.weight);
+    });
+  }
+
   function setRow(exercise, set) {
     var reps = el("input", {
       type: "text", inputmode: "numeric", className: "num", value: String(set.reps),
@@ -201,6 +228,7 @@
       type: "text", inputmode: "decimal", className: "num", value: set.weight == null ? "" : String(set.weight),
       placeholder: "—",
     });
+    weightBoxes.set(set, weight);
     var done = el("button", {
       type: "button", className: "done" + (set.done ? " done--on" : ""),
       "aria-pressed": set.done ? "true" : "false",
@@ -213,7 +241,8 @@
       input.addEventListener("focus", function () { input.select(); });
     });
     reps.addEventListener("input", function () { set.reps = parseReps(reps.value); changed(); });
-    weight.addEventListener("input", function () { set.weight = parseWeight(weight.value); changed(); drawBar(exercise); });
+    weight.addEventListener("input", function () { set.weight = parseWeight(weight.value); changed(); drawBar(exercise); askForKg(exercise); });
+    weight.addEventListener("change", function () { fillEmpty(exercise, set); changed(); askForKg(exercise); });
     done.addEventListener("click", function () {
       // M2: one tap marks the set done (and a second tap undoes it).
       if (weight.settle) weight.settle(); // the number may still be climbing (M17)
@@ -224,7 +253,9 @@
         set.weight = parseWeight(weight.value);
         reps.value = String(set.reps);
         weight.value = set.weight == null ? "" : String(set.weight);
+        fillEmpty(exercise, set);
       }
+      askForKg(exercise);
       restAfter(set.done ? exercise : null);
       openRest(false);
       changed();
@@ -569,6 +600,8 @@
     });
     var finished = el("span", { className: "log-card__done", text: "Done" });
     finished.hidden = !allDone(exercise);
+    var ask = el("p", { className: "ask-kg", role: "status", text: "Add the kg, so these sets count for the FitScore." });
+    ask.hidden = !(exercise.weighted && exercise.sets.some(function (s) { return s.done && !s.weight; }));
     return el("article", { className: "card log-card" }, [
       el("div", { className: "section__head" }, [
         el("h2", { className: "card__title", text: exercise.name }),
@@ -578,6 +611,7 @@
       drawBar(exercise),
       suggestion(exercise),
       el("ol", { className: "sets" }, exercise.sets.map(function (set) { return setRow(exercise, set); })),
+      ask,
       el("div", { className: "log-card__foot" }, [addSet, addDrop, removeEx]),
     ]);
   }
@@ -651,7 +685,7 @@
     var sets = history.length
       ? history.map(function (s) { return { reps: s.reps, weight: s.weight, done: false }; })
       : [0, 1, 2].map(function () { return { reps: 10, weight: null, done: false }; });
-    state.exercises.push({ exerciseId: entry.id, name: entry.name, bar: entry.bar, target: null, sets: sets });
+    state.exercises.push({ exerciseId: entry.id, name: entry.name, bar: entry.bar, weighted: entry.weighted, target: null, sets: sets });
     changed();
     dialog.close();
     render();

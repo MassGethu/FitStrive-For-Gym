@@ -17,7 +17,7 @@ from memberships.services import counts, renewals_ahead
 from training.services import clients_per_trainer
 from workouts.moments import greeting
 from workouts.services import active_program, fresh_reaction, suggested_day
-from workouts.standing import empty_map, standing
+from workouts.standing import standing
 
 
 def home(request):
@@ -78,10 +78,9 @@ def dashboard(request):
         reaction_key = f"{reaction.pk}:{reaction.kind}" if reaction else ""
         # The trail (or the plates) moves only when there's something new to
         # show: the first look at a new score or a new view, not every visit.
-        seen = f"{where.profile.view}:{where.score.total}" if where else "none"
+        seen = f"{where.profile.view}:{where.score.total}"
         member = {
             "standing": where,
-            "empty_map": empty_map() if where is None else None,
             "day": day,
             "day_size": day.items.count() if day else 0,
             "score_is_new": request.session.get("score_seen") != seen,

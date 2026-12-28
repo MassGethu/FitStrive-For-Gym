@@ -57,8 +57,12 @@ def entry_of(user, gym) -> LeaderboardEntry | None:
 
 
 def can_join(where) -> bool:
-    """`where` is their Standing. The rank must be revealed: two workouts say little."""
-    return where is not None and where.revealed
+    """
+    `where` is their Standing. The rank must be revealed: two workouts say
+    little. And the weight must be theirs: a guess is fine to look at alone,
+    but not to rank people by.
+    """
+    return where.revealed and not where.weight_is_typical
 
 
 def board(viewer, gym) -> Board | None:

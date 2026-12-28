@@ -44,11 +44,12 @@ class ScoreForm(forms.Form):
 
     kg = forms.DecimalField(
         label="Your weight today (kg)",
+        required=False,
         max_digits=4,
         decimal_places=1,
         validators=BodyWeight._meta.get_field("kg").validators,
         widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
-        help_text="Lifts are compared with people of your size. Only you see it.",
+        help_text="Lifts are compared with people of your size, so this makes your score exact. Only you see it.",
     )
     days_per_week = forms.TypedChoiceField(
         label="Days a week you plan to train",

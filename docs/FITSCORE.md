@@ -74,7 +74,7 @@ Sources: [Bengaluru](https://pmc.ncbi.nlm.nih.gov/articles/PMC11099261/), [Vijay
 
 **Familiar members:** light woman, regular 675. Heavy man, regular 673. Strong but comes 1 time in 3: 588. Beginner, regular 647. Strong and regular 789.
 
-**Cheating** (against an honest 734): junk volume −173, starting artificially low −5, a repeated typo −1, training daily +46, one-set visits earn no score.
+**Cheating** (against an honest 734): junk volume −173, starting artificially low −5 (never ahead after a first month; see below), a repeated typo −1, training daily +46, one-set visits earn no score.
 
 **Time off:** a normal week moves it about 22 points. One week off costs 27, two weeks 66, four weeks 250.
 
@@ -85,6 +85,8 @@ Sources: [Bengaluru](https://pmc.ncbi.nlm.nih.gov/articles/PMC11099261/), [Vijay
 The Schools ladder, from fixed scores, the same for everyone: Bronze 3 (0), Bronze 2 (300), Bronze 1 (360), Silver 3 (420), Silver 2 (470), Silver 1 (520), Gold 3 (570), Gold 2 (620), Gold 1 (670), Elite (730), Champion (800), Unreal (880).
 
 - Placement (Dec 24): the score shows from the first workout and the rank after three. In the first 4 weeks Rhythm is days trained ÷ days due by now, so each early workout lifts the score and someone on plan never drops.
+- Everyone has a score (Dec 28). Without a weight entered it uses 65 kg for men, 55 for women and 60 otherwise (ICMR-NIN 2020 reference adults), and a 3-day plan. An area never trained, or logged without kg, is 0 for Strength until it's there; it no longer blocks the score.
+- Starting light on purpose (Dec 28): Climb counts gains from the best of the first 4 weeks of an exercise. Before, one light week paid up to 80 points a month later. Now one or two light weeks pay nothing. Three or four can still peak about 20 higher for two weeks, after costing about 145 points for each week held back.
 - You go up at once. The rank shown is from your best score of the last 4 weeks, so one bad week takes nothing.
 - The rank is not a position against other members. The opt-in leaderboard (PRD M14, Dec 24) is separate, and orders people by the total score. This study suggested ranking Climb instead, so a beginner can win: try that ("most improved") if people lower down lose interest.
 

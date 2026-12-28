@@ -171,7 +171,8 @@ class SessionReaction(models.Model):
 class ScoreProfile(models.Model):
     """
     What the FitScore needs that workouts can't tell it. The row exists only
-    for people who turned the score on. The score itself is never stored
+    for people who changed something; everyone else gets the usual values from
+    workouts/standing.py. The score itself is never stored
     (AGENTS.md rule 3): workouts/standing.py works it out from the logs.
     """
 

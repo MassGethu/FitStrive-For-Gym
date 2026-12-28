@@ -80,6 +80,7 @@ BODYWEIGHT_SHARE = {"Push-up": 0.64, "Chest dip": 1.0, "Pull-up": 1.0, "Chin-up"
 NOT_COMPARABLE = {"Assisted pull-up"}
 
 WEIGHTS = {"strength": 4, "rhythm": 4, "climb": 2}
+STARTING_DAYS = 28  # of an exercise: the best in them is where Climb starts counting (_starting_point)
 PLACEMENT = 3       # workouts before the rank is shown; the score itself comes after the first
 MIN_SETS = 6        # a smaller visit isn't a session...
 MIN_CARDIO_MIN = 20  # ...unless it's at least this long and has cardio in it
@@ -282,7 +283,22 @@ def placement(workouts, today: datetime.date) -> int:
     return min(len({w.day for w in workouts if w.day <= today and _counts(w)}), PLACEMENT)
 
 
-def climb(recent, earlier, level: float, bodyweight: float, bodyweight_before=None) -> float:
+def _starting_point(workouts, bodyweight) -> dict:
+    """
+    exercise -> its best in the first 4 weeks of doing it. Without this,
+    holding back in the first workouts would look like a big climb a month
+    later. Now that pays only after a whole month of lower scores.
+    """
+    first, best = {}, {}
+    for w in sorted(workouts, key=lambda w: w.day):
+        for e in w.entries:
+            top = 0 if e.cardio or e.exercise in NOT_COMPARABLE else _best(e, bodyweight)
+            if top and (w.day - first.setdefault(e.exercise, w.day)).days < STARTING_DAYS:
+                best[e.exercise] = max(best.get(e.exercise, 0), top)
+    return best
+
+
+def climb(recent, earlier, level: float, bodyweight: float, bodyweight_before=None, start=None) -> float:
     """
     Every exercise done in both periods, against yourself. Works for any
     exercise, custom ones too. Losing weight while keeping your lifts counts
@@ -291,10 +307,15 @@ def climb(recent, earlier, level: float, bodyweight: float, bodyweight_before=No
     Changes count 50 points per doubling for everyone. Above the benchmark
     Strength moves a little slower than that (lift_points), so there "5% of the
     gap" is really about 4%.
+
+    `start` is _starting_point: gains only count above it. It can cancel a gain
+    but never make a loss, so a typo in the first days can't cost anyone points.
     """
     before = bodyweight_before or bodyweight
     new, old = _typical_best(recent, bodyweight), _typical_best(earlier, before)
     lighter = (before / bodyweight) ** 0.6
+    for name in new.keys() & old.keys():
+        old[name] = max(old[name], min((start or {}).get(name, 0), new[name]))
     changes = [50 * math.log2(new[n] / old[n] * lighter) for n in new if n in old]
     if not changes:
         return STEADY
@@ -314,19 +335,13 @@ def fitscore(workouts, body: Body, planned: int, today: datetime.date, bodyweigh
     moving = climb(
         [w for w in past if age_in_weeks(w) < 4],
         [w for w in past if 4 <= age_in_weeks(w) < 12],
-        level, body.bodyweight, bodyweight_before,
+        level, body.bodyweight, bodyweight_before, _starting_point(past, bodyweight_before or body.bodyweight),
     )
     regular = rhythm(past, planned, today)
 
     waiting = ""
-    done = [name for name, points in areas.items() if points is not None]
     if not any(_counts(w) for w in past):
         waiting = f"Your first score comes after your first workout of {MIN_SETS} sets or more."
-    elif len(done) < min(2, len(areas)):
-        missing = " or ".join(name for name in areas if name not in done)
-        waiting = f"One more area to go: log a {missing} exercise to get your first score."
-        if not done and len(areas) > 1:
-            waiting = f"Log at least two of {', '.join(areas)} to get your first score."
     # Nobody trains, nobody climbs: with no recent workout, Climb fades with Rhythm.
     if not any(age_in_weeks(w) < 4 for w in past):
         moving = min(moving, regular)

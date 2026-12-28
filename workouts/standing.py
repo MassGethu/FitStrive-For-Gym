@@ -17,6 +17,7 @@ import math
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.services import age_on
@@ -32,6 +33,12 @@ WEEKS_READ = WEEKS_SHOWN - 1 + 12
 WEIGHT_OLD_AFTER = datetime.timedelta(days=30)
 STEP_KG = 2.5  # the smallest jump most gyms' plates and dumbbells allow
 EARLY_DAYS = 28  # until then the climb is drawn workout by workout, not week by week
+# Everyone has a FitScore without setting anything up. Until someone enters
+# their weight, they're compared with a typical Indian adult (the reference man
+# and woman of ICMR-NIN 2020), and until they pick, with a 3-day plan.
+TYPICAL_KG = {"male": 65, "female": 55}
+TYPICAL_KG_UNKNOWN = 60
+USUAL_DAYS = 3
 AGE_UNKNOWN = 30  # no birth date: compare with an adult whose age changes nothing
 
 
@@ -50,7 +57,7 @@ class NextStep:
 @dataclass
 class Standing:
     profile: ScoreProfile
-    weight: BodyWeight
+    weight: BodyWeight  # not saved in the database if they haven't entered one: see weight_is_typical
     score: fs.FitScore
     rank: str = ""
     next_rank: str = ""
@@ -60,6 +67,7 @@ class Standing:
     change_weeks: int = 0  # 0 in the first weeks: then the change is since their first score
     has_change: bool = False
     step: NextStep | None = None
+    no_weight: SetLog | None = None  # a set that would count for Strength if it had its kg
     parts: list = field(default_factory=list)
     drawing: dict = field(default_factory=dict)
 
@@ -81,6 +89,11 @@ class Standing:
         return -self.change
 
     @property
+    def weight_is_typical(self) -> bool:
+        """We guessed their weight, because they haven't entered it."""
+        return self.weight.pk is None
+
+    @property
     def weight_is_old(self) -> bool:
         return timezone.localdate() - self.weight.date > WEIGHT_OLD_AFTER
 
@@ -90,23 +103,34 @@ class Standing:
 
 @transaction.atomic
 def save_settings(user, *, kg, days_per_week, view) -> ScoreProfile:
-    """Turn the score on, or change what it uses. A weight saved twice in a day keeps the last one."""
+    """
+    Change what the score uses. `kg` is None if they left it empty: nothing is
+    saved for it. A weight saved twice in a day keeps the last one.
+    """
     profile, _ = ScoreProfile.objects.update_or_create(
         user=user, defaults={"days_per_week": days_per_week, "view": view}
     )
-    BodyWeight.objects.update_or_create(user=user, date=timezone.localdate(), defaults={"kg": kg})
+    if kg is not None:
+        BodyWeight.objects.update_or_create(user=user, date=timezone.localdate(), defaults={"kg": kg})
     return profile
 
 
 @transaction.atomic
-def turn_off(user):
+def forget_weight(user):
     """
-    Remove everything collected for the score, and leave the leaderboard, so
-    turning it on again later doesn't put them back on it. The workouts stay.
+    Delete every weight they entered. The score goes on with a typical weight.
+    That's too rough to rank people by, so they also leave the leaderboard, and
+    entering a weight later doesn't put them back on it.
     """
     LeaderboardEntry.objects.filter(user=user).delete()
     BodyWeight.objects.filter(user=user).delete()
-    ScoreProfile.objects.filter(user=user).delete()
+
+
+def set_view(user, view):
+    """Ascent or Loaded bar. Works for someone who never opened the settings, too."""
+    ScoreProfile.objects.update_or_create(
+        user=user, defaults={"view": view}, create_defaults={"view": view, "days_per_week": USUAL_DAYS}
+    )
 
 
 # --- Reading the logs -----------------------------------------------------------------------------
@@ -157,18 +181,44 @@ def _weight_on(weights, day) -> BodyWeight:
 # --- The standing -----------------------------------------------------------------------------------
 
 
-def after_workout(user, session) -> tuple[Standing | None, Standing | None]:
+def after_workout(user, session) -> tuple[Standing, Standing]:
     """Where they stand with this session and without it: what finishing it changed."""
-    now = standing(user)
-    return now, standing(user, without=session) if now else None
+    return standing(user), standing(user, without=session)
 
 
-def standing(user, without=None) -> Standing | None:
-    """Where this person stands today, or None if they haven't turned the score on."""
-    profile = ScoreProfile.objects.filter(user=user).first()
-    weights = list(BodyWeight.objects.filter(user=user))
-    if profile is None or not weights:
+def _set_without_weight(user, score, today) -> SetLog | None:
+    """
+    The latest set of a benchmark lift logged without its kg, in an area that
+    has no Strength points for that reason. The usual cause of "I trained legs
+    and it says I didn't", so the pages say which exercise and link to it.
+    """
+    names = [
+        name for name, (area, *_) in fs.LIFTS.items()
+        if area in score.areas and score.areas[area] is None and name not in fs.BODYWEIGHT_SHARE
+    ]
+    if not names:
         return None
+    return (
+        SetLog.objects.filter(
+            Q(weight_kg__isnull=True) | Q(weight_kg=0), session__in=own_sessions(user), reps__gt=0,
+            session__started_at__date__gte=today - datetime.timedelta(weeks=12),
+            exercise__name__in=names, exercise__gym__isnull=True, exercise__owner__isnull=True,
+        )
+        .select_related("exercise")
+        .order_by("-session__started_at", "position", "set_no")
+        .first()
+    )
+
+
+def standing(user, without=None) -> Standing:
+    """
+    Where this person stands today. Every member has one: anything they haven't
+    entered gets the usual value, in memory only (nothing is saved for them).
+    """
+    profile = ScoreProfile.objects.filter(user=user).first() or ScoreProfile(user=user, days_per_week=USUAL_DAYS)
+    weights = list(BodyWeight.objects.filter(user=user)) or [
+        BodyWeight(user=user, kg=TYPICAL_KG.get(user.gender, TYPICAL_KG_UNKNOWN))
+    ]
     today = timezone.localdate()
     workouts = _workouts(user, today, without)
     age = age_on(user.date_of_birth, today) if user.date_of_birth else AGE_UNKNOWN
@@ -190,7 +240,11 @@ def standing(user, without=None) -> Standing | None:
         days = [today - datetime.timedelta(weeks=ago) for ago in range(WEEKS_SHOWN - 1, -1, -1)]
     scores = [score_on(day) for day in days]
     now = scores[-1]
-    result = Standing(profile, weights[-1], now, placement=fs.placement(workouts, today))
+    result = Standing(
+        profile, weights[-1], now,
+        placement=fs.placement(workouts, today),
+        no_weight=_set_without_weight(user, now, today),
+    )
     result.parts = [
         {"name": name, "got": round(share * worth), "max": 100 * worth, "percent": round(share)}
         for name, share, worth in (
@@ -218,6 +272,8 @@ def standing(user, without=None) -> Standing | None:
         # Just after a drop the held rank can be above the score; count from the score either way.
         result.to_next, result.next_rank = higher[0] - now.total, higher[1]
     result.step = _next_step(now, workouts, body_on(today), today)
+    if result.no_weight and result.step.kind == "area":
+        result.step = None  # they did train it; the page asks for the kg instead
     if profile.view == ScoreProfile.View.ASCENT:
         result.drawing = _ascent(path, result.rank, result.next_rank)
         if not result.revealed:
@@ -277,11 +333,6 @@ TODAY_AT, TOP_AT = 0.82, 0.86  # how far across today's dot, or the top of the r
 GROUND = 5  # layers of hill
 # The way up, for someone with no score yet: (score, rank). Unnamed points only shape the hill.
 ROUTE = ((120, "Bronze"), (190, ""), (270, "Silver"), (400, ""), (520, "Gold"), (640, ""), (760, "Champion"), (880, "Unreal"))
-
-
-def empty_map() -> dict:
-    """The mountain for someone who hasn't turned the score on yet: the route from Bronze to Unreal."""
-    return _ascent([])
 
 
 def _ascent(path, rank="", next_rank="") -> dict:

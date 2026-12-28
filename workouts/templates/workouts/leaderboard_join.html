@@ -26,10 +26,10 @@
       <button type="submit" class="button">Join the leaderboard</button>
       <p class="help">The list opens when {{ opens_at }} people are on it.</p>
     </form>
-  {% elif not standing %}
+  {% elif standing.revealed %}
     <section class="section">
-      <p>You need a FitScore first. Turning it on doesn't put you on the leaderboard.</p>
-      <a class="button" href="{% url 'workouts:score' %}">Get my FitScore</a>
+      <p>Add your weight first. Your score uses a typical one now, and that's too rough to rank people by. Nobody on the leaderboard sees your weight.</p>
+      <a class="button" href="{% url 'workouts:score' %}">Add my weight</a>
     </section>
   {% else %}
     <section class="section">

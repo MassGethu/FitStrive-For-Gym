@@ -489,6 +489,8 @@ a.button.section { display: flex; }
 }
 .set .num::placeholder { color: var(--faint); }
 .set .num:focus { outline: none; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.set .num.num--ask { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
+.ask-kg { margin: 0.5rem 0 0; font-size: var(--fs-meta); color: var(--accent-text); }
 .set--done .num { background: transparent; border-color: var(--line); color: var(--muted); }
 
 /* The Forge signature: "done" is a small gem cut from the shield. The button keeps its

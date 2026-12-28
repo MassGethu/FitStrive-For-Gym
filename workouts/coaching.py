@@ -35,6 +35,12 @@ def feeling(value) -> str:
     return value if value in FEELINGS else NORMAL
 
 
+def takes_weight(exercise) -> bool:
+    """Whether a set of it means little without the kg, so the logging screen asks for them."""
+    no_kg = {Exercise.Equipment.BODYWEIGHT, Exercise.Equipment.BAND, Exercise.Equipment.OTHER}
+    return exercise.equipment not in no_kg and exercise.muscle_group != Exercise.Muscle.CARDIO
+
+
 def uses_bar(exercise) -> bool:
     return exercise.equipment == Exercise.Equipment.BARBELL and exercise.name not in OTHER_BARS
 

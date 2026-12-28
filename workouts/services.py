@@ -148,6 +148,7 @@ def day_plan(user, day, feel=coaching.NORMAL, coached=True) -> list[dict]:
             "exerciseId": item.exercise_id,
             "name": item.exercise.name,
             "bar": coaching.uses_bar(item.exercise),
+            "weighted": coaching.takes_weight(item.exercise),
             "suggest": coaching.suggestion(user, item, feel) if coached else None,
             "target": {"sets": item.target_sets, "reps": item.target_reps,
                        "weight": _num(item.target_weight_kg)},
@@ -216,7 +217,8 @@ def exercise_catalog(user, viewer=None) -> list[dict]:
     is_self = viewer is None or viewer.pk == user.pk
     gym = member_gym(user)
     return [
-        {"id": e.pk, "name": e.name, "muscle": e.get_muscle_group_display(), "bar": coaching.uses_bar(e)}
+        {"id": e.pk, "name": e.name, "muscle": e.get_muscle_group_display(), "bar": coaching.uses_bar(e),
+         "weighted": coaching.takes_weight(e)}
         for e in exercises_for(gym, user if is_self else None).order_by("name")
     ]
 

@@ -1,10 +1,6 @@
 {# After a workout: what it did to the FitScore. Shown only to the member who logged it. #}
 <section class="finish-score">
-  {% if not standing %}
-    <h2 class="card__title">Get your first FitScore</h2>
-    <p>One number out of 1000, from the workouts you log. Three workouts reveal your rank.</p>
-    <a class="button button--secondary" href="{% url 'workouts:score' %}">Show my score</a>
-  {% elif not standing.rank %}
+  {% if not standing.rank %}
     <h2 class="card__title">Your FitScore</h2>
     <p>{{ standing.score.waiting_for }}</p>
   {% else %}{% with s=standing %}
@@ -16,5 +12,6 @@
       <p><strong>Placement {{ s.placement }} of {{ s.pips|length }}</strong> <span class="pips" aria-hidden="true">{% for on in s.pips %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span></p>
       <p>{{ s.placements_left }} more workout{{ s.placements_left|pluralize }} to reveal your rank.</p>
     {% endif %}
+    {% if s.no_weight %}<p>Your {{ s.no_weight.exercise.name }} was logged without a weight, so Strength can't count it. <a href="{% url 'workouts:session_edit' s.no_weight.session_id %}">Add the kg</a></p>{% endif %}
   {% endwith %}{% endif %}
 </section>

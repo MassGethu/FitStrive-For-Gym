@@ -128,6 +128,26 @@ class ClimbTests(SimpleTestCase):
         small = dict(growth=0.002)
         self.assertGreater(score(history(MAN, 1.7, **small)).climb, score(history(MAN, 0.7, **small)).climb)
 
+    def test_starting_light_on_purpose_earns_nothing_later(self):
+        honest = history(MAN, weeks=8)
+        for held_back in (1, 3, 6):  # first workouts at 60%, then normal
+            first = sorted(honest, key=lambda w: w.day)[:held_back]
+            light = [
+                replace(w, entries=tuple(replace(e, sets=tuple((r, kg * 0.6) for r, kg in e.sets)) for e in w.entries))
+                if w in first else w for w in honest
+            ]
+            for ago in range(0, 28):  # every day of the second month
+                day = TODAY - datetime.timedelta(days=ago)
+                self.assertLessEqual(
+                    fs.fitscore(light, MAN, 3, day).total, fs.fitscore(honest, MAN, 3, day).total, (held_back, ago)
+                )
+
+    def test_a_typo_in_the_first_days_costs_nothing(self):
+        honest = history(MAN, weeks=8)
+        first = min(honest, key=lambda w: w.day)
+        typo = replace(first, entries=tuple(replace(e, sets=tuple((r, kg * 10) for r, kg in e.sets)) for e in first.entries))
+        self.assertGreaterEqual(score([typo if w is first else w for w in honest]).climb, 60)
+
     def test_getting_weaker_lowers_it(self):
         self.assertLess(score(history(MAN, growth=-0.01)).climb, 60)
 
@@ -156,11 +176,10 @@ class TotalAndRankTests(SimpleTestCase):
         self.assertEqual(fs.placement([tiny], TODAY), 0)
         self.assertEqual(fs.placement(history(MAN), TODAY), fs.PLACEMENT)
 
-    def test_no_number_without_a_workout_or_from_one_area(self):
+    def test_no_number_without_a_workout_but_one_area_is_enough(self):
         self.assertIsNone(score([]).total)
         only_push = score(history(MAN, lifts=("Barbell bench press",), sets=6))
-        self.assertIsNone(only_push.total)
-        self.assertIn("legs", only_push.waiting_for)
+        self.assertLess(only_push.total, score(history(MAN)).total)  # a score, with room to add legs and pull
 
     def test_total_is_the_weighted_parts_and_stays_in_range(self):
         s = score(history(MAN, 1.3, growth=0.004))

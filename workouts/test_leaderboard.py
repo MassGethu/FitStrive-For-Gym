@@ -64,11 +64,17 @@ class JoiningTests(LeaderboardTestCase):
         self.assertEqual(entry.terms, LeaderboardEntry.CURRENT_TERMS)
 
     def test_not_without_a_score_or_before_the_rank_is_revealed(self):
-        self.assertContains(self.client.get(self.url), "You need a FitScore first")
+        self.assertContains(self.client.get(self.url), "once your rank is revealed")
         self.client.post(self.url, {"name": "P"})
         self.turn_on()
         self.train(weeks=1, per_week=2)
         self.assertContains(self.client.get(self.url), "once your rank is revealed")
+        self.client.post(self.url, {"name": "P"})
+        self.assertFalse(LeaderboardEntry.objects.exists())
+
+    def test_not_on_a_guessed_weight(self):
+        self.train(weeks=1)
+        self.assertContains(self.client.get(self.url), "Add your weight first")
         self.client.post(self.url, {"name": "P"})
         self.assertFalse(LeaderboardEntry.objects.exists())
 
@@ -205,8 +211,8 @@ class LeavingTests(LeaderboardTestCase):
         self.assertEqual(LeaderboardEntry.objects.count(), 5)
         self.assertTrue(LeaderboardEntry.objects.filter(user=self.people[0]).exists())
 
-    def test_turning_the_score_off_leaves_and_turning_it_on_doesnt_rejoin(self):
-        standing.turn_off(self.last)
+    def test_deleting_the_weight_leaves_and_entering_one_doesnt_rejoin(self):
+        standing.forget_weight(self.last)
         self.turn_on(self.last)
         self.assertIsNone(leaderboard.board(self.last, self.gym))
         self.assert_gone()

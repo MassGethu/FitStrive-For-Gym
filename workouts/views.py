@@ -193,7 +193,7 @@ def sync(request):
 def _after_finish(user, session) -> str:
     """The last placement workout ends on the rank reveal, every other one on its summary."""
     now, before = standings.after_workout(user, session)
-    if now and now.revealed and not before.revealed:
+    if now.revealed and not before.revealed:
         return reverse("workouts:rank")
     return reverse("workouts:session", args=[session.pk])
 
@@ -343,25 +343,22 @@ def progress(request):
 @login_required
 def score(request):
     """
-    M13: turn the FitScore on, change what it uses, and read how it's worked
-    out. Always the logged-in person's own. Login is enough: someone who left
-    the gym can still see it, and delete it.
+    M13: read how the FitScore is worked out, and change what it uses. Every
+    member has a score without coming here; this makes it exact. Always the
+    logged-in person's own. Login is enough: someone who left the gym can still
+    see it, and delete the weights they entered.
     """
     standing = standings.standing(request.user)
-    initial = {"view": ScoreProfile.View.ASCENT}
-    if standing:
-        initial = {
-            "kg": f"{standing.weight.kg.normalize():f}",  # 58, not 58.0
-            "days_per_week": standing.profile.days_per_week,
-            "view": standing.profile.view,
-        }
+    initial = {
+        "kg": "" if standing.weight_is_typical else f"{standing.weight.kg.normalize():f}",  # 58, not 58.0
+        "days_per_week": standing.profile.days_per_week,
+        "view": standing.profile.view,
+    }
     form = ScoreForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         standings.save_settings(request.user, **form.cleaned_data)
-        if standing is None:
-            # Someone who has already logged enough gets their reveal now.
-            first = standings.standing(request.user)
-            return redirect("workouts:rank" if first.revealed else "core:home")
+        if standing.weight_is_typical and form.cleaned_data["kg"] and standings.standing(request.user).revealed:
+            return redirect("workouts:rank")  # their exact rank for the first time deserves the full screen
         messages.success(request, "Saved.")
         return redirect("core:home")
     return render(request, "workouts/score.html", {"form": form, "standing": standing, "ranks": RANKS})
@@ -371,7 +368,7 @@ def score(request):
 def rank_reveal(request):
     """M13: the moment after the last placement workout. The person's own rank, full screen."""
     standing = standings.standing(request.user)
-    if standing is None or not standing.revealed:
+    if not standing.revealed:
         return redirect("core:home")
     names = [name for _, name in RANKS]
     here = names.index(standing.rank)
@@ -392,16 +389,16 @@ def score_view(request):
     """The switch under the score: Ascent or Loaded bar. Kept on the account, so every phone shows the same."""
     view = request.POST.get("view")
     if view in ScoreProfile.View.values:
-        ScoreProfile.objects.filter(user=request.user).update(view=view)
+        standings.set_view(request.user, view)
     return redirect("core:home")
 
 
 @require_POST
 @login_required
-def score_off(request):
-    """Turn the score off and delete the weights entered for it."""
-    standings.turn_off(request.user)
-    messages.success(request, "FitScore is off, and your weights are deleted. Your workouts are untouched.")
+def score_forget_weight(request):
+    """Delete the weights they entered. The FitScore goes on, with a typical weight."""
+    standings.forget_weight(request.user)
+    messages.success(request, "Your weights are deleted. Your FitScore now uses a typical weight.")
     return redirect("core:home")
 
 

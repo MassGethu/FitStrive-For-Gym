@@ -1,6 +1,6 @@
 {# M13: where the member stands, on their home page. Two drawings of one score: Ascent #}
 {# (altitude on a mountain) and Loaded bar (plates). All numbers come from workouts/standing.py. #}
-{% with s=standing view=standing.profile.view|default:"ascent" total=standing.score.total|default_if_none:"" drawing=standing.drawing|default:empty_map %}
+{% with s=standing view=standing.profile.view|default:"ascent" total=standing.score.total|default_if_none:"" drawing=standing.drawing %}
 <div class="score score--{{ view }}{% if score_is_new %} score--fresh{% endif %}">
   <div class="score__panel">
     <div class="score__head">
@@ -20,12 +20,9 @@
             {% if s.change > 0 %}in {{ s.change_weeks }} week{{ s.change_weeks|pluralize }}{% else %}{{ s.change_weeks }} week{{ s.change_weeks|pluralize }} ago{% endif %}
           </p>
         {% endif %}
-      {% elif s %}
+      {% else %}
         <p class="score__title">{% if view == "ascent" %}Base camp{% else %}Loading your bar{% endif %}</p>
         <p class="score__change">{{ s.score.waiting_for }}</p>
-      {% else %}
-        <p class="score__title">Find out where you stand</p>
-        <p class="score__change">Your first score comes after one workout, and your rank after three. One number out of 1000, fair for any age, size or goal.</p>
       {% endif %}
     </div>
 
@@ -99,10 +96,10 @@
     {% else %}
       <a class="score__go" href="{% url 'workouts:today' %}"><span>Start today's workout</span><span aria-hidden="true">→</span></a>
     {% endif %}
-    {% if not s %}<a class="score__second" href="{% url 'workouts:score' %}">Get my FitScore</a>
-    {% elif day %}<a class="score__second" href="{% url 'workouts:today' %}">Pick another day</a>{% endif %}
+    {% if day %}<a class="score__second" href="{% url 'workouts:today' %}">Pick another day</a>{% endif %}
   </div>
 
+  {% if s.no_weight %}<p class="score__tip"><strong>Points waiting.</strong> Your {{ s.no_weight.exercise.name }} was logged without a weight, so Strength can't count it. <a href="{% url 'workouts:session_edit' s.no_weight.session_id %}">Add the kg</a></p>{% endif %}
   {% if s.rank and not s.revealed %}
     <p class="score__tip"><strong>{{ s.placements_left }} more workout{{ s.placements_left|pluralize }} to reveal your rank.</strong> Use weights you can lift well for 5 to 10 reps. There's no need to go for a maximum.</p>
   {% elif s.rank %}
@@ -120,18 +117,17 @@
     </p>
   {% endif %}
   {% if s.revealed %}<p class="score__tip"><a href="{% url 'workouts:leaderboard' %}">Leaderboard</a></p>{% endif %}
-  {% if s %}
-    <div class="score__foot">
-      <form class="score__views" method="post" action="{% url 'workouts:score_view' %}" aria-label="How your score is shown">
-        {% csrf_token %}
-        <button name="view" value="ascent" aria-pressed="{% if view == "ascent" %}true{% else %}false{% endif %}">Ascent</button>
-        <button name="view" value="bar" aria-pressed="{% if view == "bar" %}true{% else %}false{% endif %}">Loaded bar</button>
-      </form>
-      <p class="score__basis">
-        {% if s.weight_is_old %}Your weight is from {{ s.weight.date|date:"j F" }}. <a href="{% url 'workouts:score' %}">Update it</a>
-        {% else %}{{ s.weight.kg|floatformat }} kg, {{ s.profile.days_per_week }} days a week. <a href="{% url 'workouts:score' %}">Change</a>{% endif %}
-      </p>
-    </div>
-  {% endif %}
+  <div class="score__foot">
+    <form class="score__views" method="post" action="{% url 'workouts:score_view' %}" aria-label="How your score is shown">
+      {% csrf_token %}
+      <button name="view" value="ascent" aria-pressed="{% if view == "ascent" %}true{% else %}false{% endif %}">Ascent</button>
+      <button name="view" value="bar" aria-pressed="{% if view == "bar" %}true{% else %}false{% endif %}">Loaded bar</button>
+    </form>
+    <p class="score__basis">
+      {% if s.weight_is_typical %}Worked out for a typical weight, {{ s.weight.kg|floatformat }} kg. <a href="{% url 'workouts:score' %}">Add yours</a>
+      {% elif s.weight_is_old %}Your weight is from {{ s.weight.date|date:"j F" }}. <a href="{% url 'workouts:score' %}">Update it</a>
+      {% else %}{{ s.weight.kg|floatformat }} kg, {{ s.profile.days_per_week }} days a week. <a href="{% url 'workouts:score' %}">Change</a>{% endif %}
+    </p>
+  </div>
 </div>
 {% endwith %}
