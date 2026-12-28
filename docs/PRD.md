@@ -76,6 +76,7 @@ The owner side records what already happens at the gym. It moves no money, sends
 | O7 | Trainer assignment | The owner assigns or changes a member's trainer. The change takes effect at once: the old trainer loses access and the new trainer gains it. |
 | O8 | Owner home | Counts of active, expiring this week, expired and pending, plus clients per trainer. Each count opens its list. |
 | O9 | Member list | Search by name or phone. Each row shows membership status, trainer and last workout date (not workout details, see section 7). |
+| O10 | Renewals ahead (added Dec 28) | On the owner home, under the counts: how many current memberships end in each of the next 8 weeks. It opens on the busiest week; tapping another shows who. The first bar always matches "Expiring this week", and its names have the WhatsApp button. Someone who has renewed counts at their new end date. With fewer than 8 ending, it lists the next five by name instead. |
 
 Gateway payments are planned for the real product, after the pilot.
 
@@ -89,7 +90,7 @@ A program is a set of days that repeats. For example: Day A Push, Day B Pull, Da
 | T2 | Templates | A trainer creates a template: name, then days, then exercises with target sets / reps / weight (weight optional). Templates belong to the trainer. |
 | T3 | Assign a program | Assigning a template to a member creates **that member's own copy**. Editing the copy never changes the template, and editing the template never changes copies already assigned. A member has at most one active program. Assigning a new one archives the old. |
 | T4 | Edit a member's program | The trainer edits the targets of a program a trainer assigned (a member's own plan is view-only for them, M9–M12) directly, for example to raise squat to 45 kg. Past logs are not affected. |
-| T5 | Client list | Shows the trainer's assigned members, sorted by days since their last workout (longest first). Each row shows the last workout date and sessions this week. |
+| T5 | Client list | Shows the trainer's assigned members with days since their last workout and a small bar for each of the last 5 weeks (changed Dec 28). A week here is 7 days ending today, so nobody looks like they stopped on a Monday; weeks before someone started are blank. Three groups: **Check in with** (nothing in the last two weeks, or less than half their usual), **On track** and **Just started** (first 14 days). Longest since their last workout first in each. |
 | T6 | Client detail | Shows the member's recent sessions with all sets, and the best set per exercise. |
 | T7 | Comment on a session | The trainer can leave one short text comment on a logged session, which the member sees on that session. |
 | T8 | Log on behalf | A trainer can start and log a session for their client. The session records who logged it. |
@@ -120,6 +121,7 @@ The logging screen is where the pilot succeeds or fails. Logging a set should ta
 | M20 | Drop sets (added Dec 27) | "+ Drop set" next to "+ Add set": a set done straight after another with less weight. It goes under the last ticked set, starts about 20% lighter with the same reps, and can be changed. It's marked "Drop" and counts as a set, but isn't used to fill in the next workout, in "Try 42.5 kg today", or in the targets of a saved plan day. Trainers can't plan them. |
 | M21 | Rest ring (added Dec 27) | Ticking a set starts a rest: 2:30 after a barbell exercise, 1:30 after any other. A ring fills around the next set's tick, with the time left next to Finish, and pulses once when it's over. Nothing to set up: tapping the time shows −30 sec and +30 sec (from 0:30 to 5:00), and the phone remembers the choice for that exercise. It never blocks: ticking early just moves it on. It keeps the right time if the phone locks or the page reloads. None before a drop set (M20) or for a past workout (M19). Rest times aren't stored on the server. |
 | M22 | Last set (added Dec 27) | On a planned day, the last set left says "Last one". Ticking it takes the plates off the bar, and Finish glows once. Unticking it puts them back. Not in an empty workout, where every finished exercise would look like the end, or for a past workout. |
+| M23 | Muscles trained (added Dec 28) | At the top of Progress: a front and back body, lit by the sets logged in the last 7 days (1 to 4, 5 to 9, 10 or more). Tapping a muscle shows which exercises trained it. Each exercise counts for its one main muscle; full-body and cardio are listed in words. It names what the next workout trains, never what was missed. With nothing in the last 7 days, the next workout's muscles are outlined instead. |
 
 The consent screen at signup says in plain words who sees what (section 7). The member taps "I agree", which is stored with a timestamp and a version number.
 

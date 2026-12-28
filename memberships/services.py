@@ -27,7 +27,7 @@ from core.permissions import clients_of, owner_activity
 from gyms.models import GymRole
 from training import services as training_services
 
-from .models import Membership, MembershipPlan, NudgeTap, Payment, Status, status_for
+from .models import EXPIRING_DAYS, Membership, MembershipPlan, NudgeTap, Payment, Status, status_for
 
 User = get_user_model()
 
@@ -255,6 +255,55 @@ def expiring_list(gym, today: datetime.date | None = None) -> list[ExpiringRow]:
         rows,
         key=lambda r: (r.membership.end_date < today, abs((r.membership.end_date - today).days)),
     )
+
+
+# --- Renewals ahead (O10) ------------------------------------------------------------------
+
+RENEWAL_WEEKS = 8
+RENEWALS_FOR_CHART = 8  # with fewer than this, a list of names says more than bars
+
+
+def renewals_ahead(gym, today: datetime.date | None = None) -> dict:
+    """
+    O10: whose current membership ends in each of the next 8 weeks. Someone
+    who has already renewed is counted where their *new* membership ends.
+
+    The first week is everyone with 7 days or fewer left, so its bar always
+    matches the "Expiring this week" number above it. A gym with only a few
+    memberships gets `soonest`, the next five to end, instead of `weeks`.
+    """
+    today = today or timezone.localdate()
+    people = [p for p in members(gym) if p.current_end and p.current_end >= today]
+    current = {}
+    # Oldest first, so what's left per person is the one ending last: their current one.
+    for m in Membership.objects.filter(gym=gym, user__in=people).select_related("user", "gym").order_by("end_date", "pk"):
+        current[m.user_id] = ExpiringRow(membership=m)
+    rows = sorted(current.values(), key=lambda r: (r.membership.end_date, r.user.name))
+
+    weeks = [[] for _ in range(RENEWAL_WEEKS)]
+    for row in rows:
+        days = (row.membership.end_date - today).days
+        week = 0 if days <= EXPIRING_DAYS else (days - 1) // 7
+        if week < RENEWAL_WEEKS:
+            weeks[week].append(row)
+    total = sum(len(w) for w in weeks)
+    if total < RENEWALS_FOR_CHART:
+        return {"weeks": [], "total": total, "soonest": rows[:5]}
+
+    top = max(len(w) for w in weeks)
+    busiest = next(i for i, w in enumerate(weeks) if len(w) == top)  # opened first: it's what the chart is for
+    result = []
+    for i, week in enumerate(weeks):
+        start = today + datetime.timedelta(days=7 * i + 1 if i else 0)
+        end = today + datetime.timedelta(days=7 * i + 7)
+        first = f"{start.day}" if start.month == end.month else f"{start:%-d %b}"
+        when = f"{first} to {end:%-d %b}" if i else "in the next 7 days"
+        result.append({
+            "start": start, "when": when, "label": when if i else "Next 7 days", "rows": week,
+            "height": round(100 * len(week) / max(top, 4)),  # one or two people never fill the chart
+            "chosen": i == busiest,
+        })
+    return {"weeks": result, "total": total, "soonest": []}
 
 
 def whatsapp_number(phone: str) -> str:

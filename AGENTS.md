@@ -39,7 +39,7 @@ accounts/            custom User (email login), Consent, signup/login/reset
 gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home
 training/            Exercise (+ seed data, YouTube links), starters.py (ready-made programs), Template*, Program*, TrainerAssignment
-workouts/            WorkoutSession, SetLog, SessionComment, SessionReaction, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws); leaderboard.py (LeaderboardEntry, opt-in); coaching.py (weight suggestions, light days, warm-up), moments.py (the greeting, the message after Finish)
+workouts/            WorkoutSession, SetLog, SessionComment, SessionReaction, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws); leaderboard.py (LeaderboardEntry, opt-in); coaching.py (weight suggestions, light days, warm-up), body.py (muscles trained), moments.py (the greeting, the message after Finish)
 docs/PRD.md          the requirements
 ```
 
@@ -96,6 +96,7 @@ This replaces the day-by-day plan in PRD section 10. Build the features in this 
    Added Dec 25: the greeting, the feeling start, weight suggestions, warm-up and ending (M15–M18). Only `WorkoutSession.light` is stored, never the feeling, and no trainer or owner page may show it.
    Added Dec 27: the trainer's reaction (T10), the rest ring (M21) and the last set (M22). The last two live only in `log.js`; nothing about rest is stored on the server. The rest length someone picks is remembered per exercise in the phone's localStorage.
    Added Dec 27: adding a past workout (M19) and drop sets (M20).
+   Added Dec 28: renewals ahead on the owner home (O10, `renewals_ahead`), the trainer's client weeks and groups (T5, `client_rows`) and muscles trained on Progress (M23, `workouts/body.py`). Everything is calculated, nothing new is stored. "Week" in T5 and M23 means the last 7 days.
 7. Permission tests and a real-phone walkthrough in every role. Tests done Dec 13: `core/tests.py` checks PRD section 7 row by row over HTTP, plus reassignment, leaving (the owner's "Remove from gym") and every private URL refusing logged-out visitors. Still to do: the real-phone walkthrough in `docs/WALKTHROUGH.md`.
 8. **Deploy** (moved from day 1): host, managed Postgres with daily backups, HTTPS, email service, backup restore test. Testing host chosen Dec 15: Vercel (app) + Neon (Postgres), free tiers; steps and limits in `docs/DEPLOY.md`. Still to do: email service, and daily backups before the real gym's data goes in. Must be done by **Dec 18**, leaving Dec 19 to create the real gym and owner account and fix what the live site shows.
 

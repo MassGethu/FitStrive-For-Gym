@@ -1,0 +1,40 @@
+{# O10. Needs: renewals (services.renewals_ahead). The weeks are radio buttons, so choosing one needs no JavaScript. #}
+{% if renewals.weeks %}
+  <section class="card renewals" aria-labelledby="renewals-head">
+    <div>
+      <h3 id="renewals-head" class="card__title">Renewals ahead</h3>
+      <p class="muted renewals__intro">{{ renewals.total }} memberships end in the next 8 weeks</p>
+      <fieldset class="ahead">
+        <legend class="visually-hidden">Choose a week to see whose membership ends</legend>
+        {% for week in renewals.weeks %}
+          <label class="ahead__week" style="--h: {{ week.height }}; --i: {{ forloop.counter0 }}">
+            <input class="visually-hidden" type="radio" name="renewal-week" value="{{ forloop.counter0 }}" aria-label="{{ week.label }}: {{ week.rows|length }}"{% if week.chosen %} checked{% endif %}>
+            <span class="ahead__col" aria-hidden="true"><b>{{ week.rows|length }}</b><i></i></span>
+            <span class="ahead__day" aria-hidden="true">{{ week.start|date:"j" }}<br>{{ week.start|date:"M" }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+    </div>
+    <div class="renewals__weeks">
+      {% for week in renewals.weeks %}
+        <div class="renewals__week">
+          <p><strong>{% if week.rows %}{{ week.rows|length }} end{{ week.rows|length|pluralize:"s," }}{% else %}Nobody's ends{% endif %} {{ week.when }}</strong></p>
+          <ul>
+            {% for row in week.rows|slice:":4" %}{% include "memberships/_renewal.html" with nudge=forloop.parentloop.first %}{% endfor %}
+          </ul>
+          {% if week.rows|length > 4 %}
+            <details><summary>{{ week.rows|length|add:"-4" }} more</summary>
+              <ul>{% for row in week.rows|slice:"4:" %}{% include "memberships/_renewal.html" with nudge=forloop.parentloop.first %}{% endfor %}</ul>
+            </details>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% elif renewals.soonest %}
+  {# A new gym: with a handful of memberships, names say more than bars. #}
+  <section class="card" aria-labelledby="renewals-head">
+    <h3 id="renewals-head" class="card__title">Next to renew</h3>
+    <ul class="renewals__list">{% for row in renewals.soonest %}{% include "memberships/_renewal.html" %}{% endfor %}</ul>
+  </section>
+{% endif %}

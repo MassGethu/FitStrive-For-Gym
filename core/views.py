@@ -13,7 +13,7 @@ from django.views.decorators.http import require_safe
 from core.permissions import active_roles, owned_gym
 from core.services import landing_contact, pilot_report
 from gyms.models import Gym, GymRole
-from memberships.services import counts
+from memberships.services import counts, renewals_ahead
 from training.services import clients_per_trainer
 from workouts.moments import greeting
 from workouts.services import active_program, fresh_reaction, suggested_day
@@ -107,6 +107,7 @@ def dashboard(request):
             "owner_gym": gym,
             # O8: active, expiring this week, expired and pending, each a link.
             "counts": counts(gym) if gym else None,
+            "renewals": renewals_ahead(gym) if gym else None,  # O10
             "trainer_load": clients_per_trainer(gym) if gym else [],
             "trainer_gyms": [r.gym for r in roles if r.role == GymRole.Role.TRAINER],
             "member_gyms": member_gyms,

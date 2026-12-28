@@ -3,20 +3,25 @@
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← Home</a></p>
   <h1>Your clients</h1>
-  <p class="lead">Longest since their last workout first.</p>
-
-  {% if rows %}
-    <ul class="list">
-      {% for row in rows %}
-        <li>
-          <a class="list__row list__link" href="{% url 'training:client' row.user.pk %}">
-            <span><strong>{{ row.user.name }}</strong><br>
-              <span class="muted">{% if row.last_workout %}{% if row.days_since == 0 %}Trained today{% elif row.days_since == 1 %}Last workout yesterday{% else %}Last workout {{ row.last_workout|date:"j M" }} · {{ row.days_since }} days ago{% endif %}{% else %}No workouts yet{% endif %}</span></span>
-            <span class="muted">{{ row.this_week }} this week</span>
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
+  {% if groups %}
+    <p class="lead">Workouts in each of the last 5 weeks. The white bar is the last 7 days.</p>
+    {% for title, rows in groups %}
+      <h2 class="group">{{ title }}{% if forloop.first %} <small>last 7 days</small>{% endif %}</h2>
+      <ul class="list">
+        {% for row in rows %}
+          <li>
+            <a class="list__row list__link client" href="{% url 'training:client' row.user.pk %}">
+              <span><strong>{{ row.user.name }}</strong><br>
+                <span class="muted">{% if not row.last_workout %}No workouts yet{% elif row.days_since == 0 %}Trained today{% elif row.days_since == 1 %}Trained yesterday{% else %}Last workout {{ row.days_since }} days ago{% endif %}</span>
+                {% if row.was %}<br><span class="client__was">Was about {{ row.was }} a week</span>{% endif %}</span>
+              {# A gap, not a bar, for weeks before they started. The bars stop growing at 6. #}
+              <span class="mini-weeks" aria-hidden="true">{% for n in row.weeks %}<i{% if n is None %} class="mini-weeks__before"{% else %} style="--n: {{ n }}"{% endif %}></i>{% endfor %}</span>
+              <span class="client__count">{{ row.last_7_days }}<span class="visually-hidden"> in the last 7 days. Weeks before that, oldest first: {% for n in row.weeks|slice:":4" %}{% if n is None %}not started{% else %}{{ n }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
   {% else %}
     <p class="empty">No clients yet. The owner assigns members to you.</p>
   {% endif %}

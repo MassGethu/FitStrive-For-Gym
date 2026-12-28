@@ -427,6 +427,77 @@ class CountsAndMemberListTests(OwnerTestCase):
         self.assertNotContains(by_phone, "Asha Rao")
 
 
+class RenewalsAheadTests(OwnerTestCase):
+    def ending(self, *days_from_now):
+        """One member per number, whose membership ends that many days from now."""
+        for n in days_from_now:
+            self.count = getattr(self, "count", 0) + 1
+            user = self.member(f"m{self.count}@example.com", name=f"Member {self.count}")
+            self.membership(user, days(-5), days(n))
+        return user
+
+    def sizes(self):
+        return [len(w["rows"]) for w in services.renewals_ahead(self.gym)["weeks"]]
+
+    def test_each_week_and_its_edges(self):
+        self.ending(-1, 0, 7, 8, 14, 15, 21, 22, 50, 56, 57)
+        self.assertEqual(self.sizes(), [2, 2, 2, 1, 0, 0, 0, 2])  # -1 is over, 57 is too far ahead
+
+    def test_first_bar_matches_the_expiring_tile(self):
+        self.ending(0, 3, 7, 8, 20, 30, 40, 50)
+        self.assertEqual(self.sizes()[0], services.counts(self.gym)["expiring"])
+
+    def test_someone_who_renewed_counts_at_their_new_end_date(self):
+        person = self.ending(10, 11, 12, 20, 30, 40, 50, 2)
+        self.membership(person, days(3), days(33))
+        self.assertEqual(self.sizes(), [0, 3, 1, 0, 2, 1, 0, 1])
+
+    def test_opens_on_the_busiest_week(self):
+        self.ending(1, 16, 17, 18, 30, 31, 40, 50)
+        chosen = [w["chosen"] for w in services.renewals_ahead(self.gym)["weeks"]]
+        self.assertEqual(chosen.index(True), 2)
+        self.assertEqual(sum(chosen), 1)
+
+    def test_dates_in_words(self):
+        today = datetime.date(2026, 12, 28)
+        for n in range(8):
+            user = self.member(f"d{n}@example.com")
+            self.membership(user, today, today + datetime.timedelta(days=n))
+        weeks = services.renewals_ahead(self.gym, today=today)["weeks"]
+        self.assertEqual(weeks[0]["when"], "in the next 7 days")
+        self.assertEqual(weeks[1]["when"], "5 to 11 Jan")
+        self.assertEqual(weeks[4]["when"], "26 Jan to 1 Feb")
+
+    def test_a_new_gym_gets_names_instead_of_bars(self):
+        self.ending(26, 28, 84)
+        page = self.client.get(reverse("core:home"))
+        self.assertContains(page, "Next to renew")
+        self.assertContains(page, "Member 3")
+        self.assertNotContains(page, "Renewals ahead")
+
+    def test_nothing_shown_with_nothing_to_renew(self):
+        self.ending(-3)
+        page = self.client.get(reverse("core:home"))
+        self.assertNotContains(page, "Next to renew")
+        self.assertNotContains(page, "Renewals ahead")
+
+    def test_whatsapp_only_for_the_next_7_days(self):
+        self.ending(2, 10, 11, 12, 13, 14, 20, 30)
+        page = self.client.get(reverse("core:home"))
+        self.assertContains(page, "8 memberships end in the next 8 weeks")
+        self.assertContains(page, "WhatsApp Member 1")
+        self.assertNotContains(page, "WhatsApp Member 2")
+        self.assertContains(page, "1 more")  # five end in the second week: four, and one behind a tap
+
+    def test_only_this_gyms_current_members(self):
+        self.ending(1, 2, 3, 4, 5, 6, 7)
+        gone = self.member("gone@example.com", status=RoleStatus.ENDED)
+        self.membership(gone, days(-5), days(9))
+        theirs = self.member("theirs@example.com", gym=self.other_gym)
+        self.membership(theirs, days(-5), days(9), gym=self.other_gym)
+        self.assertEqual(services.renewals_ahead(self.gym)["total"], 7)
+
+
 # --- Who may open these pages (PRD section 7) ---------------------------------------------------
 
 

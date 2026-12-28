@@ -1,0 +1,46 @@
+{# M23. Needs: muscles (body.picture), is_self, person. body.js makes the muscles tappable. #}
+<section class="card muscles" aria-labelledby="muscles-head">
+  <div>
+    <h2 id="muscles-head" class="card__title">Muscles trained</h2>
+    <p class="muted muscles__intro">{% if muscles.workouts %}Last 7 days, {{ muscles.workouts }} workout{{ muscles.workouts|pluralize }}{% elif muscles.outline %}{% if is_self %}Your{% else %}{{ person.get_short_name }}'s{% endif %} {% if muscles.ever %}next{% else %}first{% endif %} workout, {{ muscles.next_day.name }}, lights up the outlined ones.{% elif muscles.ever %}Nothing in the last 7 days.{% else %}Lights up after the first workout.{% endif %}</p>
+    {# The list beside it says the same in words, so screen readers skip the drawing. #}
+    <div class="bodies" aria-hidden="true">
+      {% for side in muscles.sides %}
+        <figure>
+          <svg viewBox="4 2 112 268">
+            <polygon points="{{ muscles.head }}"/>
+            {% for part in side.parts %}
+              <g{% if part.key %} class="m {{ part.look }}" data-muscle="{{ part.key }}" style="--i: {{ part.order }}"{% endif %}>
+                {% for points in part.shapes %}<polygon points="{{ points }}"/><polygon points="{{ points }}" transform="matrix(-1 0 0 1 120 0)"/>{% endfor %}
+              </g>
+            {% endfor %}
+          </svg>
+          <figcaption>{{ side.name }}</figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+    <ul class="muscles__key">
+      {% if muscles.workouts %}
+        <li><i class="swatch m--1"></i>1 to 4 sets</li><li><i class="swatch m--2"></i>5 to 9</li><li><i class="swatch m--3"></i>10 or more</li>
+      {% elif muscles.outline %}
+        <li><i class="swatch m--next"></i>In the {% if muscles.ever %}next{% else %}first{% endif %} workout</li>
+      {% endif %}
+    </ul>
+  </div>
+  {% if muscles.workouts %}
+    <div>
+      <p id="muscle-detail" class="muscles__detail muted" role="status" hidden>Tap a muscle to see what trained it.</p>
+      <ul class="muscles__list">
+        {% for m in muscles.muscles %}
+          <li><button type="button" data-muscle="{{ m.key }}" data-detail="{{ m.detail }}" aria-pressed="false">
+            <i class="swatch m--{{ m.level }}"></i><span>{{ m.name }}</span>{% if m.sets %}<b>{{ m.sets }}<span class="visually-hidden"> set{{ m.sets|pluralize }}</span></b>{% endif %}
+          </button></li>
+        {% endfor %}
+      </ul>
+      {% if muscles.also %}<p class="muted muscles__more">Also: {% for name, sets in muscles.also %}{{ name|lower }} {{ sets }} set{{ sets|pluralize }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if muscles.next_muscles %}<p class="muscles__more"><strong>Next: {{ muscles.next_day.name }}</strong><br><span class="muted">{{ muscles.next_muscles }}</span></p>{% endif %}
+    </div>
+  {% elif muscles.next_day and is_self %}
+    <a class="button" href="{% url 'workouts:today' %}">Go to {{ muscles.next_day.name }}</a>
+  {% endif %}
+</section>

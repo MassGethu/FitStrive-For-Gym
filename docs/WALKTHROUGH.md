@@ -10,7 +10,7 @@ A check of every role on a real phone, before the pilot (AGENTS.md build item 7)
 cloudflared tunnel --url http://localhost:8000    # second terminal; open the https address on the phone
 ```
 
-Demo accounts (all `@demo.test`, same password): `owner`, `karan` and `tanvi` (trainers), `asha` (4 weeks of workouts), `bina` (no workouts, membership ends in 3 days), `chirag` (expired), `dev` (waiting for approval), `esha` (left the gym).
+Demo accounts (all `@demo.test`, same password): `owner`, `karan` and `tanvi` (trainers), `asha` (4 weeks of workouts), `meera` (slowing down), `bina` (no workouts, membership ends in 3 days), `chirag` (expired), `dev` (waiting for approval), `esha` (left the gym).
 
 Write down anything that looks wrong, is hard to tap or is slow, with the step number. Stop the tunnel (Ctrl+C) when you finish.
 
@@ -23,7 +23,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 
 ## 2. Owner
 
-1. Home: the counts (approvals, expiring, active, expired) match the demo data.
+1. Home: the counts (approvals, expiring, active, expired) match the demo data. **Renewals ahead** opens on the busiest week. Tap other bars: the names change. The first bar has the same number as "Expiring this week", and Bina's name there has a WhatsApp button.
 2. **Approvals**: approve the person from step 1 and also `dev`. Both disappear from the list.
 3. **Expiring this week**: Bina is there. Tap the WhatsApp button and check that the message is right and goes to her number (don't send it).
 4. Open Bina: add a payment of ₹750. The amount she owes drops to ₹0.
@@ -34,7 +34,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 
 ## 3. Trainer (`karan`)
 
-1. **Your clients**: Bina is on top ("No workouts yet"), then Asha. Esha (left the gym) is not there.
+1. **Your clients**: Meera is on top under **Check in with** ("Was about 3 a week"), then Asha under **On track** and Bina under **Just started**. Esha (left the gym) is not there.
 2. Open Asha: recent workouts, best sets, Progress link. You see no phone number, email or birth date.
 3. Open her latest workout and edit the comment. Save an empty comment and the comment is removed. Write one again.
 4. **Templates**: open "Strength base", change a weight, and check that Asha's own program did **not** change.
@@ -51,7 +51,7 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 2. Log every set with one thumb. Change a weight, mark a set done, add a set, remove one.
 3. **Offline test:** turn on airplane mode halfway, log two more sets, lock the phone, unlock it, reload the page. Nothing is lost. Tap Finish: it waits. Turn airplane mode off: it sends, and the summary shows personal bests.
 4. **History**: the workout is there with Karan's comment on the earlier one. Edit a set and delete a test workout.
-5. **Progress**: week bars (empty weeks are grey, never red), squat chart going up, "+… kg vs your first session".
+5. **Progress**: the body lights up with the last 7 days. Tap a few muscles, on the body and in the list: the same exercises show. Then week bars (empty weeks are grey, never red), squat chart going up, "+… kg vs your first session".
 6. **My program**, **My gym** (plan, end date, payments) and **Your profile** (change your phone number).
 7. **Exercise guide**: search "squat", filter by muscle, open a video and come back.
 8. **FitScore** (as `bina`, who hasn't turned it on): Home → **Get my FitScore**, enter a weight and days, save. It says when her first score appears. Then turn it off from the FitScore page. As `karan`, check that Asha's page shows no score and no body weight.

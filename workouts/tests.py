@@ -488,12 +488,12 @@ class TrainerClientTests(HistoryTestCase):
         self.assertEqual([r.user for r in rows], [anil, self.rahul, self.priya])
         self.assertEqual(rows[2].days_since, 1)
 
-    def test_client_list_counts_sessions_this_week(self):
+    def test_client_list_counts_the_last_7_days(self):
         self.log(days_ago=0)
         self.log(days_ago=0)
         self.log(days_ago=30)
         row = services.client_rows(self.tara, self.gym)[0]
-        self.assertEqual(row.this_week, 2)
+        self.assertEqual(row.last_7_days, 2)
 
     def test_client_detail_shows_sets_and_best(self):
         self.log(sets=[{"reps": 5, "weight": 42.5}])

@@ -33,7 +33,7 @@ from django.utils import timezone
 from gyms.models import Gym, GymRole
 from gyms.tests import make_user
 from memberships.models import MembershipPlan
-from memberships.services import create_membership, record_payment
+from memberships.services import create_membership, record_payment, renewals_ahead
 from training import services as training_services
 from training.models import Exercise, Template
 from workouts import services as workout_services
@@ -476,8 +476,10 @@ class DemoDataCommandTests(TestCase):
         self.assertEqual(status["esha@demo.test"], Status.ENDED)
         karan = gym.roles.get(user__email="karan@demo.test").user
         rows = workout_services.client_rows(karan, gym)
-        self.assertEqual([r.user.email for r in rows], ["bina@demo.test", "asha@demo.test"])  # never-logged first
-        asha = rows[1].user
+        self.assertEqual([r.user.email for r in rows], ["bina@demo.test", "meera@demo.test", "asha@demo.test"])  # never-logged first
+        self.assertEqual([r.needs_check_in for r in rows], [False, True, False])  # Bina only just joined
+        self.assertEqual(len(renewals_ahead(gym)["weeks"]), 8)
+        asha = rows[2].user
         self.assertEqual(asha.workout_sessions.count(), 9)
         self.assertTrue(asha.workout_sessions.filter(comments__author=karan).exists())
         chirag_session = WorkoutSession.objects.get(user__email="chirag@demo.test")

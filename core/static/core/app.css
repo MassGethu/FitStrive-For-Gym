@@ -42,6 +42,7 @@
   --warn: #F6C46A;  --warn-bg: rgba(245, 166, 35, 0.14);
   --danger: #FF7A80; --danger-bg: rgba(229, 38, 47, 0.14);
   --whatsapp: #1F7A3F;
+  --bar: #5E6E9E;           /* chart bars; the one that matters is --ink */
 
   /* Shape */
   --radius: 6px;
@@ -377,6 +378,52 @@ a.button.section { display: flex; }
 .tiles__note { margin: 0.75rem 0 0; font-size: var(--fs-meta); }
 .tiles__note a { color: var(--muted); }
 
+/* Renewals ahead (O10). Each week is a radio button: its bar turns white and its names show. */
+.renewals__intro { margin: -0.5rem 0 0; font-size: var(--fs-meta); }
+.ahead { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; margin: 1rem -0.25rem 0; }
+.ahead__week { position: relative; display: block; padding-bottom: 0.375rem; border-radius: 4px; font-size: var(--fs-label); font-weight: 500; line-height: 1.15; text-align: center; color: var(--muted); cursor: pointer; }
+.ahead__col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.25rem; height: 8.5rem; border-bottom: 1px solid var(--line-strong); }
+.ahead__col b { font: 700 1.0625rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ahead__col i { width: 22px; height: calc(var(--h) * 1.08px); border-radius: 4px 4px 0 0; background: var(--bar); }
+.ahead__day { display: block; padding-top: 0.375rem; }
+.ahead__week:has(:checked) { color: var(--ink); }
+.ahead__week:has(:checked) i { background: var(--ink); }
+.ahead__week:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.renewals__weeks { margin-top: 0.75rem; padding-top: 0.875rem; border-top: 1px solid var(--line); }
+.renewals__week p { margin: 0 0 0.25rem; }
+.renewals ul, .renewals__list { list-style: none; margin: 0; padding: 0; }
+.renewals li, .renewals__list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); }
+.renewals li + li, .renewals__list li + li, .renewals details ul { border-top: 1px solid var(--line); }
+.renewals li a, .renewals__list a { flex: 1; padding: 0.75rem 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.renewals li form { margin: 0.25rem 0; }
+.renewals summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 600; cursor: pointer; }
+/* A browser too old for :has() skips this rule and shows every week's names, one under the other. */
+@supports selector(:has(a)) {
+  .renewals__week { display: none; }
+  .renewals:has([value="0"]:checked) .renewals__week:nth-child(1), .renewals:has([value="1"]:checked) .renewals__week:nth-child(2),
+  .renewals:has([value="2"]:checked) .renewals__week:nth-child(3), .renewals:has([value="3"]:checked) .renewals__week:nth-child(4),
+  .renewals:has([value="4"]:checked) .renewals__week:nth-child(5), .renewals:has([value="5"]:checked) .renewals__week:nth-child(6),
+  .renewals:has([value="6"]:checked) .renewals__week:nth-child(7), .renewals:has([value="7"]:checked) .renewals__week:nth-child(8) { display: block; }
+}
+
+/* A trainer's clients (T5): five small bars, one per 7 days, the last 7 in white. */
+.group { display: flex; justify-content: space-between; align-items: baseline; margin: 1.5rem 0 0.5rem; font-size: var(--fs-card); }
+.group small { font: 500 var(--fs-label)/1 var(--font); color: var(--faint); }
+.client { gap: 0.875rem; }
+.client > span:first-child { flex: 1; min-width: 0; }
+.client .muted, .client__was { font-size: var(--fs-meta); }
+.client__was { color: var(--warn); font-weight: 600; }
+.client__count { min-width: 1.5rem; font: 700 1.5rem/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+.mini-weeks { flex: none; display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+.mini-weeks i { width: 9px; height: max(3px, calc(min(var(--n, 0), 6) * 6px)); border-radius: 2px 2px 0 0; background: var(--bar); }
+.mini-weeks i:last-child { background: var(--ink); }
+.mini-weeks .mini-weeks__before { height: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ahead__col i, .mini-weeks i { transform-origin: bottom; animation: bar-up 320ms var(--ease-out) backwards; }
+  .ahead__col i { animation-delay: calc(var(--i) * 25ms); }
+}
+@keyframes bar-up { from { transform: scaleY(0); } }
+
 /* Two columns side by side once there's room; stacked on phones. */
 .split { display: grid; gap: 0 1.5rem; align-items: start; }
 
@@ -572,6 +619,8 @@ button.choice:active { background: var(--raised); }
 
 @media (min-width: 48rem) {
   .split { grid-template-columns: 1fr 1fr; }
+  .renewals { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .renewals__weeks { margin: 0; padding: 0; border: 0; }
   .split > .hero-card { margin-bottom: 0; min-height: 100%; }
   /* Trainer links in one row of three. */
   .menu--grid { grid-template-columns: repeat(3, 1fr); }

@@ -18,6 +18,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "docs/design"],
       "port": 8765
+    },
+    {
+      "name": "django-charts",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["DEBUG=True", "DATABASE_URL=postgres://localhost:5432/fitstrive_charts", ".venv/bin/python", "manage.py", "runserver", "8002"],
+      "port": 8002
     }
   ]
 }

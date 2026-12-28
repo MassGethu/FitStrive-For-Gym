@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% load units %}
+{% load units static %}
 {% block title %}Progress{% endblock %}
 {% block page_class %}page--wide{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'workouts/body.css' %}">
+  <script src="{% static 'workouts/body.js' %}" defer></script>
+{% endblock %}
 {% block content %}
   {% if is_self %}
     <p class="crumb"><a href="{% url 'workouts:history' %}">← History</a></p>
@@ -10,6 +14,8 @@
     <p class="crumb"><a href="{% url 'training:client' person.pk %}">← {{ person.name }}</a></p>
     <h1>{{ person.get_short_name }}'s progress</h1>
   {% endif %}
+
+  {% include "workouts/_muscles.html" %}
 
   {# M6 weekly: counts only. A quiet week is just a short bar, never a "miss". #}
   <section class="section">

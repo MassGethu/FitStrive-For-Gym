@@ -1,0 +1,45 @@
+/* "Muscles trained" on Progress (M23). The body is cut from plates, like the cards, and
+   lights up in the red of a ticked set. Brighter means more sets; the key and the numbers
+   in the list say the same, so colour is never the only clue. */
+.muscles { --m0: #2A335A; --m1: #862A40; --m2: #C93342; --m3: #FF8A86; margin-top: 1.5rem; }
+.muscles .card__title { margin-bottom: 0.25rem; }
+.muscles__intro { margin: 0; }
+.bodies { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; max-width: 24rem; margin: 1rem auto 0; }
+.bodies figure { margin: 0; text-align: center; }
+.bodies figcaption { color: var(--faint); font-size: var(--fs-label); }
+.bodies svg { display: block; width: 100%; height: 19rem; }
+.bodies polygon { fill: #1C2341; stroke: #1C2341; stroke-width: 1.5; stroke-linejoin: round; transition: opacity 160ms ease-out; }
+.bodies .m--0 polygon { fill: var(--m0); stroke: var(--m0); }
+.bodies .m--1 polygon { fill: var(--m1); stroke: var(--m1); }
+.bodies .m--2 polygon { fill: var(--m2); stroke: var(--m2); }
+.bodies .m--3 polygon { fill: var(--m3); stroke: var(--m3); }
+.bodies .m--next polygon { stroke: var(--ink); stroke-width: 1.25; }
+.bodies--tap .m { cursor: pointer; }
+.bodies--picking .m:not(.m--picked) polygon { opacity: 0.35; }
+
+.swatch { flex: none; width: 12px; height: 12px; border-radius: 2px; }
+.swatch.m--0 { background: var(--m0); } .swatch.m--1 { background: var(--m1); }
+.swatch.m--2 { background: var(--m2); } .swatch.m--3 { background: var(--m3); }
+.swatch.m--next { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.muscles__key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; margin: 0.625rem 0 1rem; padding: 0; list-style: none; font-size: var(--fs-label); color: var(--muted); }
+.muscles__key li { display: flex; align-items: center; gap: 0.375rem; }
+
+/* Two lines are kept free, so the list doesn't move when a muscle is tapped. */
+.muscles__detail { min-height: 3em; margin: 0 0 0.5rem; line-height: 1.4; }
+.muscles__detail strong { color: var(--ink); }
+.muscles__list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.muscles__list button { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: var(--tap); padding: 0 0.25rem; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 500 var(--fs-body)/1.2 var(--font); text-align: left; cursor: pointer; }
+.muscles__list b { margin-left: auto; font: 700 1.125rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.muscles__list [aria-pressed="true"] { background: var(--raised); }
+.muscles__list button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.muscles__more { margin: 0; padding: 0.75rem 0 0; }
+.muscles__list + .muscles__more { border-top: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bodies .m { animation: muscle-on 320ms ease-out backwards; animation-delay: calc(80ms + var(--i) * 40ms); }
+}
+@keyframes muscle-on { from { opacity: 0; } }
+
+@media (min-width: 48rem) {
+  .muscles:has(.muscles__list) { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: center; }
+}

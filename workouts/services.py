@@ -83,6 +83,12 @@ def suggested_day(user, program) -> ProgramDay | None:
     return days[(ids.index(last) + 1) % len(days)]
 
 
+def next_day(user) -> ProgramDay | None:
+    """The workout coming up, or None without a program, or for someone who left the gym."""
+    program = active_program(user) if member_gym(user) else None
+    return suggested_day(user, program) if program else None
+
+
 # --- What the logging screen starts with (M2) ------------------------------------------------
 
 
@@ -713,11 +719,16 @@ def add_set(session: WorkoutSession, position, drop=False) -> SetLog | None:
 # --- Trainer: client list and comments (T5, T7) ------------------------------------------------
 
 
+CLIENT_WEEKS = 5
+
+
 @dataclass
 class ClientRow:
     user: object
     last_workout: datetime.date | None
-    this_week: int
+    # Workouts in each of the last 5 blocks of 7 days, oldest first; the last one ends today.
+    # None is a block from before they started, which isn't the same as a week without training.
+    weeks: list[int | None]
     program_name: str = ""
 
     @property
@@ -726,38 +737,97 @@ class ClientRow:
             return None
         return (timezone.localdate() - self.last_workout).days
 
+    @property
+    def last_7_days(self) -> int:
+        return self.weeks[-1] or 0
+
+    @property
+    def usual(self) -> float:
+        """Workouts a week before the last two weeks, or 0 with less than two such weeks to go by."""
+        before = [n for n in self.weeks[:-2] if n is not None]
+        return sum(before) / len(before) if len(before) >= 2 else 0
+
+    @property
+    def is_new(self) -> bool:
+        """Started within the last 14 days: too early to see a pattern."""
+        return self.weeks[-3] is None
+
+    @property
+    def needs_check_in(self) -> bool:
+        """T5: nothing in the last two weeks, or less than half of what they usually did."""
+        if self.is_new:
+            return False
+        recent = sum(self.weeks[-2:]) / 2
+        return recent == 0 or (self.usual >= 1 and recent < self.usual / 2)
+
+    @property
+    def was(self) -> int:
+        """For "Was about 3 a week": only when they've slowed down, and from a real habit."""
+        return max(1, round(self.usual)) if self.needs_check_in and self.usual >= 1 else 0
+
 
 def client_rows(trainer, gym) -> list[ClientRow]:
     """
     T5: the trainer's clients, longest since their last workout first (never
-    logged at the very top), each with last workout date and sessions this
-    week. Clients come from clients_of, so only live assignments show.
+    logged at the very top), each with their last workout date and how many
+    they did in each of the last 5 weeks. Clients come from clients_of, so
+    only live assignments show.
+
+    The weeks are 7-day blocks ending today, not Monday to Sunday: otherwise
+    everyone would look like they'd stopped on a Monday morning.
     """
-    from django.db.models import Count, Max, Q
+    from django.db.models import Max, Min
 
     from core.permissions import clients_of
 
-    this_monday = _week_start(timezone.localdate())
-    week_start = timezone.make_aware(datetime.datetime.combine(this_monday, datetime.time.min))
+    today = timezone.localdate()
+    oldest = today - datetime.timedelta(days=7 * CLIENT_WEEKS - 1)
+    since = timezone.make_aware(datetime.datetime.combine(oldest, datetime.time.min))
     people = clients_of(trainer, gym).annotate(
-        last=Max("workout_sessions__started_at"),
-        this_week=Count("workout_sessions", filter=Q(workout_sessions__started_at__gte=week_start)),
+        first=Min("workout_sessions__started_at"), last=Max("workout_sessions__started_at")
     )
+    joined = {}
+    for user, started, created in GymRole.objects.filter(
+        gym=gym, user__in=people, role=GymRole.Role.MEMBER, status=GymRole.Status.ACTIVE
+    ).values_list("user", "started_at", "created_at"):
+        joined[user] = timezone.localtime(started or created).date()
+    tally: dict[int, Counter] = {}  # user -> how many blocks ago -> workouts
+    for user, started in WorkoutSession.objects.filter(user__in=people, started_at__gte=since).values_list(
+        "user", "started_at"
+    ):
+        ago = (today - timezone.localtime(started).date()).days // 7
+        tally.setdefault(user, Counter())[ago] += 1
     programs = dict(
         Program.objects.filter(user__in=people, status=Program.Status.ACTIVE).values_list("user", "name")
     )
-    rows = [
-        ClientRow(
-            user=p,
-            last_workout=timezone.localtime(p.last).date() if p.last else None,
-            this_week=p.this_week,
-            program_name=programs.get(p.pk, ""),
+
+    rows = []
+    for p in people:
+        # Someone can have trained before joining this gym (a past workout, or another gym).
+        begins = min([d for d in (joined.get(p.pk), p.first and timezone.localtime(p.first).date()) if d], default=today)
+        blocks = (today - begins).days // 7  # the block they started in, counted back from today
+        rows.append(
+            ClientRow(
+                user=p,
+                last_workout=timezone.localtime(p.last).date() if p.last else None,
+                weeks=[tally.get(p.pk, {}).get(ago, 0) if ago <= blocks else None
+                       for ago in range(CLIENT_WEEKS - 1, -1, -1)],
+                program_name=programs.get(p.pk, ""),
+            )
         )
-        for p in people
-    ]
     # Never logged first, then the oldest last workout; ties by name.
     rows.sort(key=lambda r: (r.last_workout is not None, r.last_workout or datetime.date.min, r.user.name))
     return rows
+
+
+def client_groups(rows) -> list[tuple[str, list[ClientRow]]]:
+    """T5: who to check in with comes first. Each group keeps the order of `rows`; empty ones are left out."""
+    groups = [
+        ("Check in with", [r for r in rows if r.needs_check_in]),
+        ("On track", [r for r in rows if not r.needs_check_in and not r.is_new]),
+        ("Just started", [r for r in rows if r.is_new]),
+    ]
+    return [(title, members) for title, members in groups if members]
 
 
 def save_comment(session: WorkoutSession, trainer, text: str):

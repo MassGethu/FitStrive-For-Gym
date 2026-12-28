@@ -6,9 +6,10 @@ walkthrough needs (docs/WALKTHROUGH.md), so each role can be checked on a
 phone in minutes instead of being set up by hand:
 
     owner@demo.test    Olivia, the owner
-    karan@demo.test    Karan, trainer of Asha and Bina
+    karan@demo.test    Karan, trainer of Asha, Meera and Bina
     tanvi@demo.test    Tanvi, trainer of Chirag, no templates yet
     asha@demo.test     4 weeks of logged workouts, a FitScore, a comment and a 💪 from Karan, paid in full
+    meera@demo.test    Karan's too: 3 workouts a week, then only 1 (he should check in with her)
     bina@demo.test     a program but no workouts yet; membership ends in 3 days, half paid
     chirag@demo.test   membership expired 5 days ago
     dev@demo.test      waiting for approval
@@ -76,7 +77,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"Demo gym ready: {self.gym.name}"))
         self.stdout.write(f"Invite link: /join/{self.gym.invite_code}/")
-        self.stdout.write(f"Accounts: owner, karan, tanvi, asha, bina, chirag, dev, esha, farah, gopal, hina, ishaan, jaya @{DOMAIN}")
+        self.stdout.write(f"Accounts: owner, karan, tanvi, asha, meera, bina, chirag, dev, esha, farah, gopal, hina, ishaan, jaya @{DOMAIN}")
         if not (password or os.environ.get("DEMO_PASSWORD")):
             self.stdout.write(f"Password for all of them: {self.password}")
 
@@ -115,6 +116,7 @@ class Command(BaseCommand):
         quarterly = MembershipPlan.objects.create(gym=self.gym, name="Quarterly", duration_days=90, price=Decimal("4000"))
 
         asha = self.member("asha", "Asha Iyer")
+        meera = self.member("meera", "Meera Pillai")
         bina = self.member("bina", "Bina Kapoor")
         chirag = self.member("chirag", "Chirag Shah")
         esha = self.member("esha", "Esha Nair")
@@ -122,7 +124,9 @@ class Command(BaseCommand):
 
         # Memberships: one active and paid, one expiring in 3 days and half
         # paid (shows on the expiring list with a WhatsApp link), one expired.
-        m = create_membership(asha, self.gym, quarterly, today - datetime.timedelta(days=30))
+        m = create_membership(asha, self.gym, quarterly, today - datetime.timedelta(days=45))
+        record_payment(m, Decimal("4000"), m.start_date, "upi")
+        m = create_membership(meera, self.gym, quarterly, today - datetime.timedelta(days=69))
         record_payment(m, Decimal("4000"), m.start_date, "upi")
         m = create_membership(bina, self.gym, monthly, today - datetime.timedelta(days=26))
         record_payment(m, Decimal("750"), m.start_date, "cash", "Rest next week")
@@ -131,7 +135,7 @@ class Command(BaseCommand):
         m = create_membership(esha, self.gym, monthly, today - datetime.timedelta(days=40))
         record_payment(m, Decimal("1500"), m.start_date, "upi")
 
-        for client, trainer in ((asha, karan), (bina, karan), (esha, karan), (chirag, tanvi)):
+        for client, trainer in ((asha, karan), (meera, karan), (bina, karan), (esha, karan), (chirag, tanvi)):
             training_services.assign_trainer(client, self.gym, trainer)
 
         template = self.strength_template(karan)
@@ -151,13 +155,17 @@ class Command(BaseCommand):
         workout_services.save_comment(last, karan, "Strong session. Add 2.5 kg to your first lift next time.")
         workout_services.save_reaction(last, karan, "strong")
 
-        # Her FitScore (M13). Bina hasn't turned hers on, so both screens can be seen.
+        # Meera: 3 workouts a week for three weeks, then 1 a week (T5, "Check in with").
+        squat = training_services.seeded_exercises().get(name="Back squat")
+        for days_ago in (33, 31, 29, 26, 24, 22, 19, 17, 15, 12, 5):
+            self.free_workout(meera, [(squat, 8, Decimal("35"))] * 3, days_ago)
+
+        # Asha's FitScore (M13). Bina hasn't turned hers on, so both screens can be seen.
         standing.save_settings(asha, kg=Decimal("58"), days_per_week=2, view="ascent")
 
         self.leaderboard_people(quarterly, today)
 
         # Chirag: a free workout (no program) logged by Tanvi on his behalf.
-        squat = training_services.seeded_exercises().get(name="Back squat")
         self.free_workout(chirag, [(squat, 5, Decimal("50"))] * 3, days_ago=3, logged_by=tanvi)
 
         # Esha trained, then left. Her workouts and program stay hers.
@@ -169,15 +177,15 @@ class Command(BaseCommand):
     def leaderboard_people(self, plan, today):
         """M14: five members who joined the leaderboard, just enough to open it."""
         lifts = [training_services.seeded_exercises().get(name=n) for n in ("Back squat", "Barbell bench press", "Barbell row")]
-        for short, name, nick, kg, days, visits in (
-            ("farah", "Farah Khan", "Farah", 55, 3, 9),
-            ("gopal", "Gopal Das", "GD", 80, 4, 6),
-            ("hina", "Hina Patel", "Hina", 30, 2, 8),
-            ("ishaan", "Ishaan Roy", "Ishaan the Consistent", 45, 5, 14),
-            ("jaya", "Jaya Menon", "JM", 25, 3, 4),
+        for short, name, nick, kg, days, visits, ends_in in (  # ends_in: days, spread out for Renewals ahead (O10)
+            ("farah", "Farah Khan", "Farah", 55, 3, 9, 9),
+            ("gopal", "Gopal Das", "GD", 80, 4, 6, 11),
+            ("hina", "Hina Patel", "Hina", 30, 2, 8, 12),
+            ("ishaan", "Ishaan Roy", "Ishaan the Consistent", 45, 5, 14, 29),
+            ("jaya", "Jaya Menon", "JM", 25, 3, 4, 39),
         ):
             user = self.member(short, name)
-            m = create_membership(user, self.gym, plan, today - datetime.timedelta(days=30))
+            m = create_membership(user, self.gym, plan, today + datetime.timedelta(days=ends_in + 1 - plan.duration_days))
             record_payment(m, plan.price, m.start_date, "upi")
             for n in range(visits):
                 self.free_workout(user, [(e, 8, Decimal(kg)) for e in lifts for _ in range(3)], days_ago=2 * n + 1)

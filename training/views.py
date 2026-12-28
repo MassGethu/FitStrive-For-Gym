@@ -53,9 +53,9 @@ TEMPLATE, PROGRAM, OWN = "template", "program", "own"
 
 @trainer_required
 def clients(request, gym):
-    # T5: longest since their last workout first, so whoever needs a nudge is on top.
-    rows = workout_services.client_rows(request.user, gym)
-    return render(request, "training/clients.html", {"gym": gym, "rows": rows})
+    # T5: whoever is slowing down is on top, then longest since their last workout.
+    groups = workout_services.client_groups(workout_services.client_rows(request.user, gym))
+    return render(request, "training/clients.html", {"gym": gym, "groups": groups})
 
 
 def _client(request, gym, user_id):

@@ -43,7 +43,7 @@ from memberships import services as membership_services
 from training import services as training_services
 from training.models import Program, ProgramDay
 
-from . import coaching
+from . import body, coaching
 from . import leaderboard as leaderboards
 from . import moments
 from . import services
@@ -333,6 +333,7 @@ def progress(request):
         {
             "exercises": services.progress(sessions),
             "weeks": services.weekly_counts(sessions),
+            "muscles": body.picture(sessions, services.next_day(request.user)),  # M23
             "person": request.user,
             "is_self": True,
         },
@@ -588,6 +589,7 @@ def client_progress(request, gym, user_id):
         {
             "exercises": services.progress(sessions),
             "weeks": services.weekly_counts(sessions),
+            "muscles": body.picture(sessions, services.next_day(person)),  # M23
             "person": person,
             "is_self": False,
         },

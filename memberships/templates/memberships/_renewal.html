@@ -1,0 +1,10 @@
+{# One person in "Renewals ahead". `nudge` adds the WhatsApp button, for the days when it's time to ask. #}
+<li>
+  <a href="{% url 'memberships:member' row.user.pk %}">{{ row.user.name }}</a>
+  {% if nudge and row.user.phone %}
+    {# A form, not a link: the tap is counted (PRD S3), then WhatsApp opens. #}
+    <form method="post" action="{% url 'memberships:nudge' row.membership.pk %}" target="_blank">{% csrf_token %}<button type="submit" class="button button--whatsapp" aria-label="WhatsApp {{ row.user.name }}">WhatsApp</button></form>
+  {% else %}
+    <span class="muted">{{ row.membership.end_date|date:"j M" }}</span>
+  {% endif %}
+</li>

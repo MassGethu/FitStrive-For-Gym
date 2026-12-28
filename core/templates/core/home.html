@@ -37,6 +37,7 @@
       {% if counts.no_membership %}
         <p class="tiles__note"><a href="{% url 'memberships:members' %}?status=none">{{ counts.no_membership }} member{{ counts.no_membership|pluralize }} with no membership yet →</a></p>
       {% endif %}
+      {% include "memberships/_renewals.html" %}
 
       <div class="split">
         <div>
