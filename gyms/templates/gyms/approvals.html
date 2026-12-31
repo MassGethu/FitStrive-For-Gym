@@ -3,18 +3,39 @@
 {% block content %}
   <p class="crumb"><a href="{% url 'core:home' %}">← {{ gym.name }}</a></p>
   <h1>Approvals</h1>
-  <p class="lead">People who opened your invite link and asked to join. Approve the ones who are your members.</p>
+  <p class="lead">People who opened one of your invite links and asked to join. Approve the ones you know.</p>
 
-  {% for role in pending %}
+  {# Trainers first and under their own heading: approving a member here by mistake would make them a trainer. #}
+  {% if trainers %}
+  <section class="section">
+    <h2>Asking to be a trainer</h2>
+    <p class="muted">These came from your trainer link. If someone here is a member, reject them and send them the member link.</p>
+    {% for role in trainers %}
     <article class="card">
-      <h2 class="card__title">{{ role.user.name }}</h2>
-      <dl class="facts">
-        <div><dt>Phone</dt><dd><a href="tel:{{ role.user.phone }}">{{ role.user.phone|default:"—" }}</a></dd></div>
-        <div><dt>Email</dt><dd>{{ role.user.email }}</dd></div>
-        <div><dt>Born</dt><dd>{{ role.user.date_of_birth|date:"j M Y"|default:"—" }}</dd></div>
-        <div><dt>Gender</dt><dd>{{ role.user.get_gender_display|default:"—" }}</dd></div>
-        <div><dt>Asked</dt><dd>{{ role.created_at|date:"j M, g:i A" }}</dd></div>
-      </dl>
+      <h3 class="card__title">{{ role.user.name }}</h3>
+      {% include "gyms/_request_facts.html" %}
+      <div class="actions">
+        <form method="post" action="{% url 'gyms:approve_trainer' role.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="button">Approve as trainer</button>
+        </form>
+        <form method="post" action="{% url 'gyms:reject' role.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="button button--secondary">Reject</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if members %}
+  <section class="section">
+    <h2>Asking to be a member</h2>
+    {% for role in members %}
+    <article class="card">
+      <h3 class="card__title">{{ role.user.name }}</h3>
+      {% include "gyms/_request_facts.html" %}
       <div class="actions">
         <a class="button" href="{% url 'gyms:approve' role.pk %}">Approve…</a>
         <form method="post" action="{% url 'gyms:reject' role.pk %}">
@@ -23,7 +44,11 @@
         </form>
       </div>
     </article>
-  {% empty %}
-    <p class="empty">No one is waiting. New requests from your invite link show up here.</p>
-  {% endfor %}
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if not trainers and not members %}
+    <p class="empty">No one is waiting. New requests from your invite links show up here.</p>
+  {% endif %}
 {% endblock %}

@@ -1,7 +1,7 @@
 """
-Login, logout, password reset and the trainer "set your password" page reuse
-Django's built-in views; we only give them our own templates and the email
-login form. Signup happens through a gym's invite link (gyms.views.join).
+Login, logout and password reset reuse Django's built-in views; we only give
+them our own templates and the email login form. Signup happens through a gym's
+invite links, one for members and one for trainers (gyms.views.join).
 """
 
 from django.contrib.auth import views as auth_views
@@ -60,16 +60,5 @@ urlpatterns = [
             template_name="accounts/password_reset_complete.html"
         ),
         name="password_reset_complete",
-    ),
-    # Trainer invites (PRD section 3, step 2). Same token check as a password
-    # reset, but worded as "set your password", and it logs the trainer in.
-    path(
-        "invite/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name="accounts/invite_set_password.html",
-            post_reset_login=True,
-            success_url=reverse_lazy("core:home"),
-        ),
-        name="invite_set_password",
     ),
 ]

@@ -9,29 +9,29 @@
   {# Phones: one column in the order written here. #}
   <div class="layout">
   <div class="layout__main">
+  {% if waiting %}
+    <p class="notice"><a href="{% url 'gyms:approvals' %}">{{ waiting }} {{ waiting|pluralize:"person is,people are" }} asking to be a trainer →</a></p>
+  {% endif %}
   {% if trainer_roles %}
     <ul class="list">
       {% for role in trainer_roles %}
         <li class="list__row">
           <span><strong>{{ role.user.name }}</strong><br><span class="muted">{{ role.user.email }}</span></span>
-          {% if not role.user.has_usable_password %}<span class="badge badge--quiet">Invite sent</span>{% endif %}
+          <a href="{% url 'gyms:trainer_remove' role.pk %}" aria-label="Remove {{ role.user.name }}">Remove</a>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No trainers yet. Add your first one here.</p>
+    <p class="empty">No trainers yet. Share the trainer link to add your first one.</p>
   {% endif %}
   </div>
 
   <section class="section panel layout__side">
-    <h2>Add a trainer</h2>
-    <p class="muted">They get an email with a link to set their password. To resend an invite, add the same email again.</p>
-    <form method="post" class="form" novalidate>
-      {% csrf_token %}
-      {% include "core/includes/field.html" with field=form.name %}
-      {% include "core/includes/field.html" with field=form.email %}
-      <button type="submit" class="button">Send invite</button>
-    </form>
+    <h2>Trainer link</h2>
+    <p class="muted">Send this only to your trainers. They sign up, then you approve them before they can train anyone.</p>
+    {% url 'gyms:trainer_invite_toggle' as toggle_url %}
+    {% url 'gyms:trainer_invite_regenerate' as regenerate_url %}
+    {% include "gyms/_invite_link.html" with enabled=gym.trainer_invite_enabled %}
   </section>
   </div>
 {% endblock %}

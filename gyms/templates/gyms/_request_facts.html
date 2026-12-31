@@ -1,0 +1,8 @@
+{# What the owner sees about someone asking to join. Needs `role`. #}
+<dl class="facts">
+  <div><dt>Phone</dt><dd>{% if role.user.phone %}<a href="tel:{{ role.user.phone }}">{{ role.user.phone }}</a>{% else %}—{% endif %}</dd></div>
+  <div><dt>Email</dt><dd>{{ role.user.email }}</dd></div>
+  <div><dt>Born</dt><dd>{{ role.user.date_of_birth|date:"j M Y"|default:"—" }}</dd></div>
+  <div><dt>Gender</dt><dd>{{ role.user.get_gender_display|default:"—" }}</dd></div>
+  <div><dt>Asked</dt><dd>{{ role.created_at|date:"j M, g:i A" }}</dd></div>
+</dl>

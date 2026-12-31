@@ -386,8 +386,8 @@ class MemberLeavesTests(SectionSevenTestCase):
 PUBLIC = {
     "core:home",  # logged out it is the landing page: core/test_landing.py
     "accounts:login", "accounts:logout", "accounts:password_reset", "accounts:password_reset_done",
-    "accounts:password_reset_confirm", "accounts:password_reset_complete", "accounts:invite_set_password",
-    "gyms:join", "gyms:join_consent",
+    "accounts:password_reset_confirm", "accounts:password_reset_complete",
+    "gyms:join", "gyms:join_consent", "gyms:trainer_join", "gyms:trainer_join_consent",
 }
 
 
@@ -453,6 +453,36 @@ class OwnerRemovesMemberTests(SectionSevenTestCase):
         page = self.as_(self.priya).get(reverse("core:home"))
         self.assertContains(page, reverse("workouts:history"))
         self.assertContains(page, reverse("workouts:program"))
+
+
+class OwnerRemovesTrainerTests(SectionSevenTestCase):
+    """The Remove button on the Trainers page cuts a trainer's access; the member keeps everything."""
+
+    def setUp(self):
+        super().setUp()
+        self.role = GymRole.objects.get(user=self.tara, gym=self.gym, role=Role.TRAINER)
+        self.url = reverse("gyms:trainer_remove", args=[self.role.pk])
+
+    def test_only_the_owner_of_this_gym_can_remove_and_get_only_asks(self):
+        self.assert_codes(self.url, {self.tara: 403, self.priya: 403, self.otto: 404}, method="post")
+        self.assertContains(self.as_(self.olga).get(self.url), "Remove trainer")
+        self.role.refresh_from_db()
+        self.assertEqual(self.role.status, Status.ACTIVE)
+
+    def test_removing_ends_access_and_member_keeps_program(self):
+        self.assert_codes(self.urls["trainer_session"], {self.tara: 200})
+        self.assertRedirects(self.as_(self.olga).post(self.url), reverse("gyms:trainers"))
+        self.assert_codes(self.urls["trainer_session"], {self.tara: 403})  # no longer a trainer at all
+        self.assert_codes(self.urls["own_session"], {self.priya: 200})
+        self.assertContains(self.as_(self.priya).get(reverse("workouts:program")), "Strength base")
+        self.assertIsNone(training_services.current_trainer(self.priya, self.gym))
+
+    def test_coming_back_does_not_bring_old_clients_back(self):
+        self.as_(self.olga).post(self.url)
+        again = GymRole.objects.create(user=self.tara, gym=self.gym, role=Role.TRAINER, status=Status.PENDING)
+        self.as_(self.olga).post(reverse("gyms:approve_trainer", args=[again.pk]))
+        self.assert_codes(reverse("training:clients"), {self.tara: 200})
+        self.assert_codes(self.urls["trainer_session"], {self.tara: 404})
 
 
 class DemoDataCommandTests(TestCase):

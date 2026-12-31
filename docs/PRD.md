@@ -48,16 +48,17 @@ An account belongs to a person. A gym only holds roles and memberships linked to
 **Onboarding flow**
 
 1. You create the gym and the owner account yourself before Dec 20 (Django admin is fine).
-2. The owner adds trainers by email. Each trainer gets an invite email to set a password.
-3. The owner shares one gym invite link (in their WhatsApp group, or as a QR at the front desk).
+2. The owner shares a separate trainer link with their trainers (changed Dec 31; it was an invite by email). A trainer signs up the same way as a member, agrees to the trainers' consent screen, and waits for the owner's approval. No plan or dates are needed to approve one.
+3. The owner shares the member invite link (in their WhatsApp group, or as a QR at the front desk).
 4. A member opens the link, signs up (name, email, phone, date of birth, gender, password) and accepts the consent screen.
 5. The member lands in **Pending approval**. The link can be forwarded to anyone, so approval is the gate.
 6. The owner approves them, attaches a membership plan and dates, and optionally assigns a trainer.
-7. The owner can switch the invite link off or regenerate it at any time.
+7. The owner can switch either link off or regenerate it at any time, without affecting the other.
+8. The owner can remove a trainer (added Dec 31). Their access to clients ends at once, and doesn't come back by itself if they rejoin.
 
 **Acceptance**
 
-- A pending member can log in but sees only a "waiting for approval" screen.
+- A pending member or trainer can log in but sees only a "waiting for approval" screen.
 - A rejected request removes only the link to the gym. The person's account stays.
 - Registering a second time with the same email shows a log-in option, not a duplicate account.
 
@@ -71,7 +72,7 @@ The owner side records what already happens at the gym. It moves no money, sends
 | O2 | Memberships | Each membership holds a member, plan, start date and end date. The end date fills in automatically from the plan's duration and can be edited. Status is calculated, not stored: **active**, **expiring** (7 days or fewer left) or **expired**. |
 | O3 | Renewal | "Renew" creates a new membership that starts the day after the current one ends, or today if it has already expired. Old memberships stay in the member's history. |
 | O4 | Payment records | Each payment holds membership, amount (₹), date, mode (cash / UPI / card / other) and an optional note. A membership shows paid vs plan price. There is no gateway. |
-| O5 | Approvals | A pending list with approve (attach plan + dates, optional trainer) and reject. |
+| O5 | Approvals | A pending list with approve (attach plan + dates, optional trainer) and reject. People who came through the trainer link are under their own heading, "Asking to be a trainer", and are approved in one tap. |
 | O6 | Expiring list + WhatsApp nudge | Lists members expiring within 7 days and those expired within the last 30 days. Each row has a button that opens `wa.me` with the member's phone and a prefilled renewal message. |
 | O7 | Trainer assignment | The owner assigns or changes a member's trainer. The change takes effect at once: the old trainer loses access and the new trainer gains it. |
 | O8 | Owner home | Counts of active, expiring this week, expired and pending, plus clients per trainer. Each count opens its list. |
@@ -161,6 +162,7 @@ Workout data belongs to the member. Membership and payment records belong to the
 **When relationships end**
 
 - **Trainer reassigned:** the old trainer loses access immediately. The member keeps everything, including the program copy, the comments and the reactions.
+- **Trainer removed** (owner ends their trainer role): the same, for all their clients at once. Those members have no trainer until the owner picks one.
 - **Member leaves the gym** (owner ends their membership role): the member keeps all their sessions, a read-only copy of programs from trainers, and their own plans in full. The gym keeps membership and payment records. The trainer and owner lose access to workout data.
 - **Member-made plans** belong to the member like everything else: they keep them when they leave or change trainer, and the trainer's view ends with the assignment.
 - **Deletion:** in the pilot, deletion happens on request by email to you. Export comes later.
@@ -175,7 +177,7 @@ Workout data hangs off the **User**, not the Gym. That one choice is what lets h
 | --- | --- | --- |
 | User | email, password, name, phone, dob, gender | — (the person) |
 | Consent | user, version, accepted\_at | User |
-| Gym | name, invite\_code, invite\_enabled | — |
+| Gym | name, invite\_code, invite\_enabled, trainer\_invite\_code, trainer\_invite\_enabled | — |
 | GymRole | user, gym, role (owner / trainer / member), status (pending / active / ended), started\_at, ended\_at | User + Gym |
 | MembershipPlan | gym, name, duration\_days, price, archived | Gym |
 | Membership | user, gym, plan, start\_date, end\_date | Gym |
@@ -206,7 +208,7 @@ Notes:
 | Database | PostgreSQL, managed by the host, with daily automatic backups. Test one restore before Dec 20. |
 | Hosting | A simple host (Render, Railway or a small VPS) for the pilot. Move to AWS after validation. |
 | Domain | A cheap domain or subdomain with HTTPS. The owner gets one bookmarkable link. |
-| Email | A transactional email service on a free tier, for invites and password resets. |
+| Email | A transactional email service on a free tier, for password resets. |
 | Errors and usage | Sentry free tier (or Django error emails), plus an internal page showing sessions logged per day and per member, for the section 1 measures. |
 | Support | You, through a WhatsApp group with the owner and trainers. Aim for same-day fixes. Never change the database by hand without a backup first. |
 | AI agents | Claude Code / Codex read the project context and this PRD before each feature, in separate chats per feature. |

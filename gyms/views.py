@@ -15,37 +15,56 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts import consent
-from core.permissions import owner_required
+from core.permissions import clients_of, owner_required
 from memberships import services as membership_services
 from memberships.forms import MembershipForm
 from training.forms import TrainerPickForm
 from training.services import gym_trainers
 
 from . import services
-from .emails import send_trainer_invite
-from .forms import JoinSignupForm, TrainerInviteForm
+from .forms import JoinSignupForm
+from .models import GymRole
 
-# --- Members: the invite link (PRD section 3, steps 4-5) ----------------------------
+Role = GymRole.Role
+
+# --- Joining: the two invite links (PRD section 3, steps 2 and 4-5) -------------------------
+#
+# Members and trainers join the same way, each through their own link. urls.py
+# passes `role`, so it comes from which link was opened and never from the form.
 
 
-def join(request, code):
-    """Step 1 of 2: sign up (or log in) from the gym's invite link."""
-    gym = services.find_open_invite(code)
+def _consent_url(role, code):
+    name = "gyms:trainer_join_consent" if role == Role.TRAINER else "gyms:join_consent"
+    return reverse(name, kwargs={"code": code})
+
+
+def _already_asked(request, gym, role):
+    """Home, for someone whose request (or role) is already there."""
+    if role == Role.TRAINER and services.pending_trainers(gym).filter(user=request.user).exists():
+        # Someone who is already a member goes to their usual home, not the
+        # waiting screen, so say here what happened.
+        messages.info(request, f"You've asked to be a trainer at {gym.name}. The gym will look at it.")
+    return redirect("core:home")
+
+
+def join(request, code, role=Role.MEMBER):
+    """Step 1 of 2: sign up (or log in) from one of the gym's invite links."""
+    gym = services.find_open_invite(code, role)
     if gym is None:
         # Same page for a wrong code and a switched-off link: neither says
         # whether a gym exists behind it.
         return render(request, "gyms/invite_invalid.html", status=404)
 
     if request.user.is_authenticated:
-        if services.open_member_role(request.user, gym):
-            return redirect("core:home")  # already pending or a member
-        return redirect("gyms:join_consent", code=code)
+        if services.open_role(request.user, gym, role):
+            return _already_asked(request, gym, role)
+        return redirect(_consent_url(role, code))
 
     form = JoinSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
-        return redirect("gyms:join_consent", code=code)
+        return redirect(_consent_url(role, code))
 
     return render(
         request,
@@ -53,6 +72,7 @@ def join(request, code):
         {
             "form": form,
             "gym": gym,
+            "as_trainer": role == Role.TRAINER,
             # "Log in instead" brings people with an account back to this link.
             "login_url": f"{reverse('accounts:login')}?next={request.path}",
         },
@@ -60,29 +80,30 @@ def join(request, code):
 
 
 @login_required
-def join_consent(request, code):
+def join_consent(request, code, role=Role.MEMBER):
     """Step 2 of 2: the consent screen. "I agree" puts them on the pending list."""
-    gym = services.find_open_invite(code)
+    gym = services.find_open_invite(code, role)
     if gym is None:
         return render(request, "gyms/invite_invalid.html", status=404)
-    if services.open_member_role(request.user, gym):
-        return redirect("core:home")
+    if services.open_role(request.user, gym, role):
+        return _already_asked(request, gym, role)
 
     error = None
     if request.method == "POST":
         try:
-            services.request_to_join(request.user, gym)
+            services.request_to_join(request.user, gym, role)
         except services.JoinRefused as refused:
             error = str(refused)
         else:
-            return redirect("core:home")
+            return _already_asked(request, gym, role)
 
     return render(
         request,
         "gyms/join_consent.html",
         {
             "gym": gym,
-            "consent_template": consent.current_template(),
+            "as_trainer": role == Role.TRAINER,
+            "consent_template": consent.template_for(role),
             "support_email": settings.SUPPORT_EMAIL,
             "error": error,
         },
@@ -97,7 +118,11 @@ def approvals(request, gym):
     return render(
         request,
         "gyms/approvals.html",
-        {"gym": gym, "pending": services.pending_members(gym)},
+        {
+            "gym": gym,
+            "members": services.pending_members(gym),
+            "trainers": services.pending_trainers(gym),
+        },
     )
 
 
@@ -136,15 +161,25 @@ def approve(request, gym, role_id):
 
 @require_POST
 @owner_required
+def approve_trainer(request, gym, role_id):
+    """O5 for a trainer: one tap, since there's no plan or dates to pick."""
+    role = get_object_or_404(services.pending_trainers(gym), pk=role_id)
+    services.approve_trainer(role)
+    messages.success(request, f"{role.user.name} is now a trainer. Pick their clients from each member's page.")
+    return redirect("gyms:approvals")
+
+
+@require_POST
+@owner_required
 def reject(request, gym, role_id):
-    role = get_object_or_404(services.pending_members(gym), pk=role_id)
+    role = get_object_or_404(services.pending_requests(gym), pk=role_id)
     name = role.user.name
-    services.reject_member(role)
+    services.reject_request(role)
     messages.success(request, f"Request from {name} rejected.")
     return redirect("gyms:approvals")
 
 
-# --- Owner: invite link (PRD section 3, steps 3 and 7) --------------------------------------
+# --- Owner: the invite links (PRD section 3, steps 2, 3 and 7) ------------------------------
 
 
 @owner_required
@@ -153,21 +188,26 @@ def invite(request, gym):
     return render(request, "gyms/invite.html", {"gym": gym, "link": link})
 
 
+def _link_page(role):
+    return "gyms:trainers" if role == Role.TRAINER else "gyms:invite"
+
+
 @require_POST
 @owner_required
-def invite_toggle(request, gym):
+def invite_toggle(request, gym, role=Role.MEMBER):
     enabled = request.POST.get("enabled") == "1"
-    services.set_invite_enabled(gym, enabled)
-    messages.success(request, "Invite link switched on." if enabled else "Invite link switched off.")
-    return redirect("gyms:invite")
+    services.set_invite_enabled(gym, enabled, role)
+    name = "Trainer link" if role == Role.TRAINER else "Invite link"
+    messages.success(request, f"{name} switched {'on' if enabled else 'off'}.")
+    return redirect(_link_page(role))
 
 
 @require_POST
 @owner_required
-def invite_regenerate(request, gym):
-    services.regenerate_invite_code(gym)
+def invite_regenerate(request, gym, role=Role.MEMBER):
+    services.regenerate_invite_code(gym, role)
     messages.success(request, "New link made. The old link no longer works.")
-    return redirect("gyms:invite")
+    return redirect(_link_page(role))
 
 
 # --- Owner: trainers (PRD section 3, step 2) -------------------------------------------------
@@ -175,20 +215,29 @@ def invite_regenerate(request, gym):
 
 @owner_required
 def trainers(request, gym):
-    form = TrainerInviteForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        try:
-            result = services.invite_trainer(gym, **form.cleaned_data)
-        except services.AlreadyTrainer as already:
-            form.add_error("email", str(already))
-        else:
-            send_trainer_invite(request, result, gym)
-            verb = "sent again" if result.resent else "sent"
-            messages.success(request, f"Invite {verb} to {result.user.email}.")
-            return redirect("gyms:trainers")
-
+    link = request.build_absolute_uri(reverse("gyms:trainer_join", kwargs={"code": gym.trainer_invite_code}))
     return render(
         request,
         "gyms/trainers.html",
-        {"gym": gym, "form": form, "trainer_roles": services.trainers(gym)},
+        {
+            "gym": gym,
+            "link": link,
+            "trainer_roles": services.trainers(gym),
+            "waiting": services.pending_trainers(gym).count(),
+        },
+    )
+
+
+@owner_required
+def trainer_remove(request, gym, role_id):
+    """GET asks to confirm, POST ends the trainer's role and their access to clients."""
+    role = get_object_or_404(services.trainers(gym), pk=role_id)
+    if request.method == "POST":
+        services.end_trainer_role(role)
+        messages.success(request, f"{role.user.name} is no longer a trainer at {gym.name}.")
+        return redirect("gyms:trainers")
+    return render(
+        request,
+        "gyms/trainer_remove.html",
+        {"gym": gym, "person": role.user, "client_count": clients_of(role.user, gym).count()},
     )

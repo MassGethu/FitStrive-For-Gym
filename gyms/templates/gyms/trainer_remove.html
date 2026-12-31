@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Remove {{ person.name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{% url 'gyms:trainers' %}">← Trainers</a></p>
+  <h1>Remove {{ person.get_short_name }} as a trainer?</h1>
+  <p class="lead">Use this when someone stops training at {{ gym.name }}, or was approved by mistake.</p>
+  <ul>
+    <li>{{ person.get_short_name }} stops seeing members' workouts straight away.</li>
+    {% if client_count %}<li>{{ client_count }} member{{ client_count|pluralize:" has,s have" }} no trainer until you pick a new one. They keep their programs.</li>{% endif %}
+    <li>To come back, they ask again with your trainer link. Their old clients don't come back by themselves.</li>
+  </ul>
+  <form method="post" class="form">
+    {% csrf_token %}
+    <button type="submit" class="button button--danger">Remove trainer</button>
+    <a class="button button--secondary" href="{% url 'gyms:trainers' %}">Cancel</a>
+  </form>
+{% endblock %}

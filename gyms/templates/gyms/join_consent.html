@@ -2,7 +2,7 @@
 {% block title %}Before you join{% endblock %}
 {% block content %}
   <p class="step">Step 2 of 2</p>
-  <h1>Before you join {{ gym.name }}</h1>
+  <h1>Before you join {{ gym.name }}{% if as_trainer %} as a trainer{% endif %}</h1>
   <p class="lead">Please read how your information is shared.</p>
 
   {% include consent_template %}

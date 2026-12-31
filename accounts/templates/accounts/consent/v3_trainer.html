@@ -1,0 +1,15 @@
+{# Consent wording, version 3: the first for trainers. Never edit after people have agreed to it: add the next number instead (see accounts/consent.py). Plain words for PRD section 7. #}
+<div class="consent">
+  <h2>Members' workouts belong to them</h2>
+  <p>You see a member's program, workouts, sets and progress only while the gym has you as their trainer. When that ends, you can't see any of it. Use what you see only to train them, and don't share it.</p>
+
+  <h2>Who sees what about you</h2>
+  <ul>
+    <li><strong>The gym owner</strong> sees your profile (name, email, phone, date of birth, gender) and which members you train.</li>
+    <li><strong>The members you train</strong> see your name, the programs you give them, and your comments and reactions on their workouts.</li>
+    <li><strong>Other trainers</strong> at the gym see exercises you add to the gym's library, but not your templates.</li>
+  </ul>
+
+  <h2>Deleting your data</h2>
+  <p>To delete your account and everything in it, email {% if support_email %}<a href="mailto:{{ support_email }}">{{ support_email }}</a>{% else %}FitStrive support{% endif %}.</p>
+</div>

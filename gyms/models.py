@@ -26,6 +26,10 @@ class Gym(models.Model):
     # The owner can switch the link off (PRD section 3, step 7). Regenerating
     # gives a new code, so old forwarded links stop working.
     invite_enabled = models.BooleanField(default=True)
+    # Trainers have their own link, so a request says which way it came and
+    # the owner can switch one link off without the other.
+    trainer_invite_code = models.CharField(max_length=32, unique=True, default=new_invite_code)
+    trainer_invite_enabled = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

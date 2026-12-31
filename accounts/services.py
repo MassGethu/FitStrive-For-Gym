@@ -27,6 +27,6 @@ def is_old_enough(user) -> bool:
     return age_on(user.date_of_birth) >= MINIMUM_AGE
 
 
-def record_consent(user) -> Consent:
-    """Store that `user` agreed to the current consent wording, now."""
-    return Consent.objects.create(user=user, version=consent.CURRENT_VERSION)
+def record_consent(user, version=consent.CURRENT_VERSION) -> Consent:
+    """Store that `user` agreed to this version of the consent wording, now."""
+    return Consent.objects.create(user=user, version=version)

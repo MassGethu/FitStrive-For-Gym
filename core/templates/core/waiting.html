@@ -3,7 +3,7 @@
 {% block content %}
   <h1>Waiting for approval</h1>
   {% for role in pending %}
-    <p class="lead">You've asked to join <strong>{{ role.gym.name }}</strong>. The gym will look at your request and approve it.</p>
+    <p class="lead">You've asked to join <strong>{{ role.gym.name }}</strong>{% if role.role == "trainer" %} as a trainer{% endif %}. The gym will look at your request and approve it.</p>
   {% endfor %}
-  <p class="muted">Once you're approved, your program and workouts will show here. You don't need to do anything else.</p>
+  <p class="muted">Once you're approved, everything you need will show here. You don't need to do anything else.</p>
 {% endblock %}

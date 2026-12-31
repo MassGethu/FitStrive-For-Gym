@@ -58,7 +58,7 @@ migration. Otherwise the new code meets the old tables and errors.
    | `PILOT_START` | `2026-12-20` |
 
    Replace `<project>` with the name Vercel shows for your production domain.
-   Emails (trainer invites, password resets) use the console backend until we
+   Emails (password resets) use the console backend until we
    set up an email service, so for now they only appear in Vercel's Logs.
 3. Deploy. If Vercel refuses the `regions` line in `vercel.json` on your plan,
    set **Settings → Functions → Function Region** to Singapore instead.

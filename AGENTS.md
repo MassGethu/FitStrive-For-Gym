@@ -36,7 +36,7 @@ The developer (Mass) knows Python and Django and is still learning larger-codeba
 config/              settings, urls, wsgi
 core/                permissions.py, shared mixins, base templates, staff-only pilot numbers (/internal/pilot/), the public landing page (templates/core/landing.html, static/core/landing/; its 3D films are made in docs/design/landing/)
 accounts/            custom User (email login), Consent, signup/login/reset
-gyms/                Gym, GymRole, invite link, pending approvals, trainer invites
+gyms/                Gym, GymRole, the member and trainer invite links, pending approvals, removing trainers
 memberships/         MembershipPlan, Membership, Payment, expiring list, owner home
 training/            Exercise (+ seed data, YouTube links), starters.py (ready-made programs), Template*, Program*, TrainerAssignment
 workouts/            WorkoutSession, SetLog, SessionComment, SessionReaction, history, progress; the FitScore: ScoreProfile, BodyWeight, fitscore.py (formula), standing.py (reads logs, draws); leaderboard.py (LeaderboardEntry, opt-in); coaching.py (weight suggestions, light days, warm-up), body.py (muscles trained), moments.py (the greeting, the message after Finish)
@@ -48,7 +48,7 @@ docs/PRD.md          the requirements
 - Use class-based or function-based views consistently within an app. Pick one per app and say which.
   Chosen so far: `accounts` class-based (Django's auth views are), `core`, `gyms`, `memberships`, `training` and `workouts` function-based.
 - Owner pages use `@owner_required` (`core/permissions.py`), which passes the owner's `gym` to the view. Never take a gym id from the URL.
-- Signup happens only through a gym's invite link (`gyms.views.join`); there is no plain signup page. Under-18s can't join during the pilot (`accounts/services.py` says why).
+- Signup happens only through a gym's invite links, one for members and one for trainers (`gyms.views.join`; the link decides the role, and the owner approves both); there is no plain signup page. Under-18s can't join during the pilot (`accounts/services.py` says why).
 - Templates live in each app (`<app>/templates/<app>/`). Pages extend `base.html` (in `core`) and render fields with `core/includes/field.html`. Styles are in `core/static/core/app.css`.
 
 ## Local setup

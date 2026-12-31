@@ -31,6 +31,8 @@ Write down anything that looks wrong, is hard to tap or is slow, with the step n
 6. Change Asha's trainer to Tanvi, then back to Karan.
 7. Members list and Asha's page: you see the last workout date and "this week" count, and **no** sets, weights, exercises or comments.
 8. Remove the person you approved in step 2 (bottom of their page). They drop off the list.
+9. **Trainers**: send the trainer link to the phone and sign up as a new trainer in a private tab. They see "waiting for approval". **Approvals** shows them under **Asking to be a trainer**: approve them, and their home shows **Your clients**, empty.
+10. **Trainers → Remove** that trainer. Their next page says they're not in a gym.
 
 ## 3. Trainer (`karan`)
 

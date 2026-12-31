@@ -1,17 +1,17 @@
 """
 Tests for joining through the invite link, consent, approvals, the invite
-link controls and trainer invites (PRD section 3 and O5), plus who may open
+link controls and the trainer link (PRD section 3 and O5), plus who may open
 the owner pages (PRD section 7: access follows an active relationship).
 
 Run with: python manage.py test gyms
 """
 
 import datetime
-import re
 
 from django.contrib.auth import get_user_model
-from django.core import mail
-from django.test import TestCase
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -21,7 +21,8 @@ from accounts.services import age_on
 
 from memberships.models import Membership, MembershipPlan
 
-from .models import Gym, GymRole
+from . import services
+from .models import Gym, GymRole, new_invite_code
 
 User = get_user_model()
 PASSWORD = "squat-rack-42"
@@ -364,79 +365,161 @@ class InviteLinkTests(GymTestCase):
         self.assertEqual(self.client.get(reverse("gyms:invite_regenerate")).status_code, 405)
 
 
-# --- Trainer invites -------------------------------------------------------------------------
+# --- The trainer link ------------------------------------------------------------------------
 
 
-class TrainerInviteTests(GymTestCase):
+class TrainerLinkTestCase(GymTestCase):
+    def trainer_url(self, name="gyms:trainer_join", gym=None):
+        return reverse(name, kwargs={"code": (gym or self.gym).trainer_invite_code})
+
+    def ask(self, user, gym=None):
+        return GymRole.objects.create(user=user, gym=gym or self.gym, role=Role.TRAINER, status=Status.PENDING)
+
+
+class TrainerJoinTests(TrainerLinkTestCase):
+    def test_sign_up_waits_until_the_owner_approves(self):
+        self.assertContains(self.client.get(self.trainer_url()), "Join Iron Temple as a trainer")
+        response = self.client.post(self.trainer_url(), JoinTests.signup)
+        consent_url = self.trainer_url("gyms:trainer_join_consent")
+        self.assertRedirects(response, consent_url)
+        self.assertTemplateUsed(self.client.get(consent_url), "accounts/consent/v3_trainer.html")
+        self.assertRedirects(self.client.post(consent_url), reverse("core:home"))
+
+        priya = User.objects.get(email="priya@example.com")
+        role = GymRole.objects.get(user=priya)
+        self.assertEqual((role.role, role.status), (Role.TRAINER, Status.PENDING))
+        self.assertEqual(Consent.objects.get(user=priya).version, consent.TRAINER_VERSION)
+        # Pending: the waiting screen, and no trainer page.
+        self.assertContains(self.client.get(reverse("core:home")), "as a trainer")
+        self.assertEqual(self.client.get(reverse("training:clients")).status_code, 403)
+
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("gyms:approve_trainer", args=[role.pk]))
+        self.assertRedirects(response, reverse("gyms:approvals"))
+        role.refresh_from_db()
+        self.assertEqual(role.status, Status.ACTIVE)
+        self.assertIsNotNone(role.started_at)
+        self.client.force_login(priya)
+        self.assertContains(self.client.get(reverse("core:home")), "Training at Iron Temple")
+        self.assertEqual(self.client.get(reverse("training:clients")).status_code, 200)
+
+    def test_each_code_only_opens_its_own_page(self):
+        for name, code in (
+            ("gyms:join", self.gym.trainer_invite_code),
+            ("gyms:trainer_join", self.gym.invite_code),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.client.get(reverse(name, kwargs={"code": code})).status_code, 404)
+
+    def test_existing_member_can_ask_and_stays_a_member(self):
+        priya = make_user("priya@example.com")
+        GymRole.objects.create(user=priya, gym=self.gym, role=Role.MEMBER, status=Status.ACTIVE)
+        self.client.force_login(priya)
+        self.assertRedirects(self.client.get(self.trainer_url()), self.trainer_url("gyms:trainer_join_consent"))
+        # Their home isn't the waiting screen, so a message says what happened.
+        response = self.client.post(self.trainer_url("gyms:trainer_join_consent"), follow=True)
+        self.assertContains(response, "asked to be a trainer at Iron Temple")
+        self.assertContains(response, "Member at Iron Temple")
+        self.client.post(self.trainer_url("gyms:trainer_join_consent"))  # a double tap adds nothing
+        self.assertEqual(GymRole.objects.filter(user=priya, role=Role.TRAINER, status=Status.PENDING).count(), 1)
+        self.assertEqual(self.client.get(reverse("training:clients")).status_code, 403)
+
+    def test_under_18_is_refused(self):
+        teen = make_user("teen@example.com", dob=years_ago(16))
+        self.client.force_login(teen)
+        self.assertContains(self.client.post(self.trainer_url("gyms:trainer_join_consent")), "under 18")
+        self.assertFalse(GymRole.objects.filter(user=teen).exists())
+
+
+class TrainerApprovalTests(TrainerLinkTestCase):
+    def setUp(self):
+        super().setUp()
+        self.karan = make_user("karan@example.com", name="Karan Trainer")
+        self.request = self.ask(self.karan)
+        self.client.force_login(self.owner)
+
+    def test_requests_are_under_their_own_heading_and_counted(self):
+        page = self.client.get(reverse("gyms:approvals"))
+        self.assertContains(page, "Asking to be a trainer")
+        self.assertNotContains(page, "Asking to be a member")
+        self.pending(make_user("priya@example.com"))
+        self.assertContains(self.client.get(reverse("gyms:approvals")), "Asking to be a member")
+        self.assertContains(self.client.get(reverse("core:home")), '<span class="tile__num">2</span>', html=True)
+
+    def test_a_request_cannot_be_approved_as_the_other_role(self):
+        member = self.pending(make_user("priya@example.com"))
+        for name, role in (("gyms:approve_trainer", member), ("gyms:approve", self.request)):
+            with self.subTest(name):
+                self.assertEqual(self.client.post(reverse(name, args=[role.pk])).status_code, 404)
+                role.refresh_from_db()
+                self.assertEqual(role.status, Status.PENDING)
+
+    def test_reject_keeps_the_account(self):
+        self.client.post(reverse("gyms:reject", args=[self.request.pk]))
+        self.assertFalse(GymRole.objects.filter(user=self.karan).exists())
+        self.assertTrue(User.objects.filter(pk=self.karan.pk).exists())
+
+    def test_only_this_gyms_owner_can_approve(self):
+        url = reverse("gyms:approve_trainer", args=[self.request.pk])
+        for user, code in ((self.other_owner, 404), (self.karan, 403)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(url).status_code, code)
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Status.PENDING)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+
+class TrainersPageTests(TrainerLinkTestCase):
     def setUp(self):
         super().setUp()
         self.client.force_login(self.owner)
 
-    def invite(self, name="Karan Trainer", email="karan@example.com"):
-        return self.client.post(reverse("gyms:trainers"), {"name": name, "email": email})
+    def test_page_shows_the_trainer_link_and_only_this_gyms_trainers(self):
+        for name, gym in (("Karan Trainer", self.gym), ("Elsewhere Trainer", self.other_gym)):
+            user = make_user(f"{name[:5].lower()}@example.com", name=name)
+            GymRole.objects.create(user=user, gym=gym, role=Role.TRAINER, status=Status.ACTIVE)
+        page = self.client.get(reverse("gyms:trainers"))
+        self.assertContains(page, self.trainer_url())
+        self.assertNotContains(page, self.gym.invite_code)
+        self.assertContains(page, "Karan Trainer")
+        self.assertNotContains(page, "Elsewhere Trainer")
 
-    def test_new_trainer_gets_account_role_and_set_password_email(self):
-        response = self.invite(email="Karan@Example.com")
+    def test_controls_change_only_the_trainer_link(self):
+        old_url, member_code = self.trainer_url(), self.gym.invite_code
+        response = self.client.post(reverse("gyms:trainer_invite_toggle"), {"enabled": "0"})
         self.assertRedirects(response, reverse("gyms:trainers"))
-
-        karan = User.objects.get(email="karan@example.com")
-        self.assertFalse(karan.has_usable_password())  # can't log in until they set one
-        self.assertTrue(
-            GymRole.objects.filter(user=karan, gym=self.gym, role=Role.TRAINER, status=Status.ACTIVE).exists()
-        )
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["karan@example.com"])
-        self.assertIn("Iron Temple", mail.outbox[0].subject)
-
-        # The trainer follows the link, sets a password and is logged in.
+        self.gym.refresh_from_db()
+        self.assertEqual((self.gym.trainer_invite_enabled, self.gym.invite_enabled), (False, True))
         self.client.logout()
-        link = re.search(r"https?://[^/]+(/accounts/invite/\S+/)", mail.outbox[0].body).group(1)
-        page = self.client.get(link, follow=True)
-        self.assertContains(page, "Set your password")
-        response = self.client.post(
-            page.redirect_chain[-1][0],
-            {"new_password1": "bench-press-88", "new_password2": "bench-press-88"},
-        )
-        self.assertRedirects(response, reverse("core:home"))
-        karan.refresh_from_db()
-        self.assertTrue(karan.check_password("bench-press-88"))
-        self.assertContains(self.client.get(reverse("core:home")), "Training at Iron Temple")
+        self.assertEqual(self.client.get(old_url).status_code, 404)
 
-        # The link works only once.
+        self.client.force_login(self.owner)
+        self.client.post(reverse("gyms:trainer_invite_toggle"), {"enabled": "1"})
+        self.client.post(reverse("gyms:trainer_invite_regenerate"))
+        self.gym.refresh_from_db()
+        self.assertEqual(self.gym.invite_code, member_code)
         self.client.logout()
-        self.assertContains(self.client.get(link, follow=True), "expired")
+        self.assertEqual(self.client.get(old_url).status_code, 404)
+        self.assertEqual(self.client.get(self.trainer_url()).status_code, 200)
 
-    def test_existing_account_gets_role_and_login_email(self):
-        member = make_user("karan@example.com", name="Karan")
-        self.invite()
-        member.refresh_from_db()
-        self.assertTrue(member.check_password(PASSWORD))  # password untouched
-        self.assertTrue(GymRole.objects.filter(user=member, role=Role.TRAINER).exists())
-        self.assertIn(reverse("accounts:login"), mail.outbox[0].body)
-        self.assertNotIn("/accounts/invite/", mail.outbox[0].body)
 
-    def test_adding_again_before_password_is_set_resends(self):
-        self.invite()
-        self.invite()
-        self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(GymRole.objects.filter(role=Role.TRAINER, gym=self.gym).count(), 1)
+class TrainerLinkMigrationTests(TransactionTestCase):
+    """Gyms that exist before the update each get a working code of their own."""
 
-    def test_adding_an_active_trainer_again_is_an_error(self):
-        karan = make_user("karan@example.com", name="Karan")
-        GymRole.objects.create(user=karan, gym=self.gym, role=Role.TRAINER, status=Status.ACTIVE)
-        response = self.invite()
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("email", response.context["form"].errors)
-        self.assertEqual(len(mail.outbox), 0)
-
-    def test_list_shows_only_this_gyms_trainers(self):
-        elsewhere = make_user("elsewhere@example.com", name="Elsewhere Trainer")
-        GymRole.objects.create(user=elsewhere, gym=self.other_gym, role=Role.TRAINER, status=Status.ACTIVE)
-        self.invite()
-        response = self.client.get(reverse("gyms:trainers"))
-        self.assertContains(response, "Karan Trainer")
-        self.assertContains(response, "Invite sent")
-        self.assertNotContains(response, "Elsewhere Trainer")
+    def test_existing_gyms_get_different_codes(self):
+        executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(latest))
+        executor.migrate([("gyms", "0001_initial")])
+        OldGym = executor.loader.project_state([("gyms", "0001_initial")]).apps.get_model("gyms", "Gym")
+        for n in range(3):
+            OldGym.objects.create(name=f"Gym {n}", invite_code=new_invite_code())
+        MigrationExecutor(connection).migrate(latest)
+        gyms = list(Gym.objects.all())
+        self.assertEqual(len({g.trainer_invite_code for g in gyms}), 3)
+        for gym in gyms:
+            self.assertEqual(services.find_open_invite(gym.trainer_invite_code, Role.TRAINER), gym)
 
 
 # --- Home routing --------------------------------------------------------------------------

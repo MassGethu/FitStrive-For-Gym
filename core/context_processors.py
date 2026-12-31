@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from core.permissions import active_roles
 from gyms.models import GymRole
-from gyms.services import pending_members
+from gyms.services import pending_requests
 
 
 # Phone tabs: each role's most used pages, in order: (page, icon in tab_icon.html, short name).
@@ -68,7 +68,7 @@ def nav(request):
 
     sections = []
     if owner_gym:
-        pending = pending_members(owner_gym).count()
+        pending = pending_requests(owner_gym).count()
         sections.append({
             "title": owner_gym.name,
             "links": [

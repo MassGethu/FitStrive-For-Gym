@@ -137,7 +137,7 @@ def counts(gym) -> dict:
         "expiring": tally[Status.EXPIRING],
         "expired": tally[Status.EXPIRED],
         "no_membership": tally[NO_MEMBERSHIP],
-        "pending": gym_services.pending_members(gym).count(),
+        "pending": gym_services.pending_requests(gym).count(),
     }
 
 

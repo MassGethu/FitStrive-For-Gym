@@ -54,9 +54,8 @@ def dashboard(request):
     roles = list(active_roles(user))
 
     if not roles:
-        pending = GymRole.objects.filter(
-            user=user, role=GymRole.Role.MEMBER, status=GymRole.Status.PENDING
-        ).select_related("gym")
+        # Members and trainers alike: whoever asked through an invite link.
+        pending = GymRole.objects.filter(user=user, status=GymRole.Status.PENDING).select_related("gym")
         if pending:
             # PRD section 3: "A pending member can log in but sees only a
             # 'waiting for approval' screen."

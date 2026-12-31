@@ -2,10 +2,10 @@
 {% block title %}Join {{ gym.name }}{% endblock %}
 {% block topbar %}{% include "core/includes/brand_hero.html" %}{% endblock %}
 {% block content %}
-  {# Rendered by gyms.views.join: signup only happens through a gym's invite link. #}
+  {# Rendered by gyms.views.join: signup only happens through a gym's invite links. #}
   <p class="step">Step 1 of 2</p>
-  <h1>Join {{ gym.name }}</h1>
-  <p class="lead">Create your FitStrive account. It's yours: your workouts stay with you even if you change gyms.</p>
+  <h1>Join {{ gym.name }}{% if as_trainer %} as a trainer{% endif %}</h1>
+  <p class="lead">{% if as_trainer %}Create your FitStrive account. The gym approves you before you can train anyone here.{% else %}Create your FitStrive account. It's yours: your workouts stay with you even if you change gyms.{% endif %}</p>
 
   {% if form.email_taken %}
     {# PRD section 3: a second signup with the same email offers log-in, not a new account. #}
